@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "cml-gallery-preview",
+  "compatibility_date": "2026-11-01",
+  "assets": { "directory": "./dist-preview" },
+  "workers_dev": true,
+  "preview_urls": true,
+  "previews": {}
+}

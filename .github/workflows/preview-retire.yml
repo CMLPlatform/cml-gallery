@@ -1,0 +1,74 @@
+name: Retire preview
+
+# Deletes the pr-<number> Workers Preview of a pull request that closes or turns
+# draft. Marking it ready again, or reopening it, makes a new one (ci.yml).
+on:
+  pull_request:
+    types: [closed, converted_to_draft]
+
+permissions:
+  contents: read
+
+jobs:
+  retire:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    # Shared with ci.yml's preview job, so the delete waits for an upload in flight.
+    concurrency:
+      group: preview-${{ github.event.pull_request.number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: preview
+    steps:
+      - name: Check credentials
+        id: gate
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=""
+          [ -n "$TOKEN" ] || missing=CLOUDFLARE_API_TOKEN
+          [ -n "$ACCOUNT" ] || missing="${missing:+$missing and }CLOUDFLARE_ACCOUNT_ID"
+          if [ -n "$missing" ]; then
+            echo "::notice::Retire skipped: $missing not set in the preview environment."
+            echo "run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      # The base branch, not the pull request: a closed PR may have no merge ref left.
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.ref }}
+          persist-credentials: false
+      - if: steps.gate.outputs.run == 'true'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.gate.outputs.run == 'true'
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - if: steps.gate.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - if: steps.gate.outputs.run == 'true'
+        name: Delete the Preview
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |-
+          # A PR that was never previewed (a draft throughout, or opened before the
+          # secrets) has nothing to delete, and wrangler does not print the API's 404.
+          worker=$(jq -r .name wrangler.json)
+          api="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/workers/workers/$worker/previews/pr-$PR"
+          status=$(printf 'Authorization: Bearer %s\n' "$CLOUDFLARE_API_TOKEN" |
+            curl -sS -o /dev/null -w '%{http_code}' -H @- "$api")
+          case "$status" in
+            404) echo "::notice::No preview pr-$PR to retire."; exit 0 ;;
+            200) ;;
+            *) echo "::error::Checking preview pr-$PR returned HTTP $status."; exit 1 ;;
+          esac
+          pnpm exec wrangler preview delete --name "pr-$PR" --skip-confirmation
+          echo "Retired preview pr-$PR" >> "$GITHUB_STEP_SUMMARY"

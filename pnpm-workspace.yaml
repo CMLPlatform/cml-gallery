@@ -1,2 +1,5 @@
 allowBuilds:
   lefthook: true
+  # wrangler's dependencies: their install scripts only check the prebuilt binary.
+  esbuild: false
+  workerd: false

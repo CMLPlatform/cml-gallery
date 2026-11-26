@@ -62,7 +62,7 @@ pnpm run test:a11y # axe on the built site; needs `pnpm run build`, `pnpm exec a
 | [`src/pages/index.astro`](src/pages/index.astro) | Landing page: searchable, filterable project list. |
 | [`src/pages/projects/[slug].astro`](src/pages/projects/) | Per-project detail page. |
 | [`src/components/`](src/components/), [`src/scripts/filter.js`](src/scripts/filter.js) | Entry rows, filter bar, and the vanilla-JS filtering. |
-| [`.github/workflows/`](.github/workflows/) | CI, deploy to GitHub Pages, optional ingestion. |
+| [`.github/workflows/`](.github/workflows/) | CI with pull request previews, deploy to GitHub Pages, optional ingestion. |
 
 ### Design notes
 
@@ -91,7 +91,32 @@ Before the first deploy:
    **GitHub Actions**.
 
 For Cloudflare Pages instead: build command `pnpm run build`, output directory
-`dist/`. No Cloudflare config is included here.
+`dist/`.
+
+### Pull request previews
+
+Each open, non-draft pull request from a branch of this repo gets a public
+[Workers Preview](https://developers.cloudflare.com/workers/previews/) named
+`pr-<number>` on the `cml-gallery-preview` Worker (`wrangler.json`), at
+`https://pr-<number>-cml-gallery-preview.<subdomain>.workers.dev`. The PR links it
+as its `preview` deployment. CI's check job builds the copy with base `/`
+(`PREVIEW_BASE`); the `preview` job uploads it with the locked `wrangler preview`.
+Previews send `X-Robots-Tag: noindex`. Production stays on GitHub Pages: the Worker
+gets no production deployment.
+
+[`preview-retire.yml`](.github/workflows/preview-retire.yml) deletes the Preview
+when the PR closes or turns draft. Marking it ready again or reopening it makes a
+new one. Fork PRs run the checks only, without Cloudflare credentials.
+
+Setup, in the CMLPlatform org (repository settings → Environments):
+
+1. Create an environment named `preview`. Leave its deployment branches
+   unrestricted: PR jobs run on `refs/pull/<number>/merge`.
+2. Add two environment secrets: `CLOUDFLARE_ACCOUNT_ID`, and
+   `CLOUDFLARE_API_TOKEN` for an account API token with **Workers Scripts: Edit**.
+
+Without either secret, the preview and retire jobs end with a "skipped" notice.
+As of 2026-11-26 the repo has no `preview` environment, so no preview has run yet.
 
 ## Browser telemetry
 
