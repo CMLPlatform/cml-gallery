@@ -116,6 +116,9 @@ Setup, in the CMLPlatform org (repository settings → Environments):
    `CLOUDFLARE_API_TOKEN` for an account API token with **Workers Scripts: Edit**.
 
 Without either secret, the preview and retire jobs end with a "skipped" notice.
+So do Dependabot PRs, which cannot read environment secrets. The upload and
+delete run `wrangler.json`, the script and the locked wrangler from the base
+branch, so a change to them takes effect once it is on `main`.
 As of 2026-11-26 the repo has no `preview` environment, so no preview has run yet.
 
 ## Browser telemetry

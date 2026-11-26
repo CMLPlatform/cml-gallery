@@ -47,6 +47,7 @@ jobs:
           name: dist-preview
           path: dist-preview/
           retention-days: 7
+          overwrite: true # a re-run of this job uploads it again
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: lcov.info
@@ -88,10 +89,12 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # For wrangler.json and the locked wrangler. The site itself comes from the check job.
+      # The base branch's wrangler.json, script and locked wrangler: the token never
+      # meets code from the pull request. The site itself comes from the check job.
       - if: steps.gate.outputs.run == 'true'
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          ref: ${{ github.event.pull_request.base.ref }}
           persist-credentials: false
       - if: steps.gate.outputs.run == 'true'
         uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
@@ -124,14 +127,20 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          # This job may have queued behind a close or a draft switch: a retire that
-          # ran first must not be undone.
+          if [ ! -f wrangler.json ]; then
+            echo "::notice::Preview skipped: the base branch has no preview setup yet."
+            exit 0
+          fi
+          # This job may have queued behind a close or a draft switch, and may have
+          # replaced that retire while it was pending: so retire here instead.
           state=$(gh api "repos/$REPO/pulls/$PR" --jq '.state + " " + (.draft|tostring)')
           if [ "$state" != "open false" ]; then
             echo "::notice::Preview skipped: pull request $PR is no longer open and ready ($state)."
+            .github/scripts/preview-delete.sh
             exit 0
           fi
           out=$(pnpm exec wrangler preview --name "pr-$PR" --message "PR $PR at $SHA" --json)
-          url=$(jq -er '.preview.urls[0]' <<<"$out")
+          # From the first line that opens the JSON object, in case wrangler logs before it.
+          url=$(sed -n '/^{/,$p' <<<"$out" | jq -er '.preview.urls[0]')
           echo "url=$url" >> "$GITHUB_OUTPUT"
           echo "### Preview: $url" >> "$GITHUB_STEP_SUMMARY"
