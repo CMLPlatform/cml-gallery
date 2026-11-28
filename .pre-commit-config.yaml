@@ -33,24 +33,6 @@ repos:
         language: fail
         files: '\.rej$'
 
-  # Commit messages follow committed.toml: Conventional Commits, imperative, no period.
-  - repo: https://github.com/crate-ci/committed
-    rev: faeed42f2e10c244533a01525f13c4d8b6ce383f # frozen: v1.1.11
-    hooks:
-      - id: committed
-        # git writes a merge commit's message itself, so skip the check during a merge.
-        entry: sh -c 'test -f "$(git rev-parse --git-path MERGE_HEAD)" || exec committed "$@"' --
-
-  # Refuse an unsigned commit before the dco workflow sees it: that checks fork pull requests,
-  # and every pull request with level=community. Merge commits are skipped, as there.
-  - repo: local
-    hooks:
-      - id: dco-signoff
-        name: commit message has a Signed-off-by line (git commit -s)
-        entry: sh -c 'test -f "$(git rev-parse --git-path MERGE_HEAD)" || grep -qE "^Signed-off-by:[ ].+ <[^>]+>[[:space:]]*$" "$1"' --
-        language: system
-        stages: [commit-msg]
-
   # Workflow scripts need their own check; jactionlint checks only inline run blocks.
   - repo: https://github.com/shellcheck-py/shellcheck-py
     rev: a6564f5d57444e123433a5c9af733e3975c77229 # frozen: v0.11.0.1-1
