@@ -13,7 +13,8 @@ updates:
       - dependency-name: typescript
         update-types: ["version-update:semver-major"]
     cooldown:
-      default-days: 3
+      # Keep the gallery's three-day cooldown for weekly updates.
+      default-days: 3 # zizmor: ignore[dependabot-cooldown]
 
   - package-ecosystem: github-actions
     directory: "/"
@@ -23,4 +24,5 @@ updates:
       github-actions:
         patterns: ["*"]
     cooldown:
-      default-days: 3
+      # Keep the gallery's three-day cooldown for weekly updates.
+      default-days: 3 # zizmor: ignore[dependabot-cooldown]

@@ -33,7 +33,7 @@ fails the build with a clear message instead of shipping a broken card.
 Copy [`_TEMPLATE.md`](src/content/projects/_TEMPLATE.md), fill it in, open a PR.
 Full instructions: **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
-## Run locally
+## Development
 
 Requires **Node 24+**: the tests and the ingest script import TypeScript
 directly, which Node 22.12 cannot do without a flag. CI runs Node 26.
@@ -42,16 +42,26 @@ The `packageManager` field pins pnpm 12.18.0 for local development and CI.
 The `@emnapi/runtime` development dependency keeps Astro's checker on the same
 1.x runtime as its WebAssembly bridge.
 
-```bash
+```sh
 pnpm install --frozen-lockfile
-pnpm run dev      # dev server with hot reload
-pnpm run build    # production build to dist/ — also validates every entry
-pnpm run preview  # serve the production build
-pnpm run check    # astro check (types)
-pnpm test         # unit tests
-pnpm run og-card  # re-render public/og.png, the social card, from docs/og-card/
-pnpm run test:a11y # axe on the built site; needs `pnpm run build`, `pnpm exec astro preview` and `pnpm exec playwright install chromium`
+pnpm run check
+pnpm test
+pnpm run build
 ```
+
+Lefthook runs Astro check and Biome before a commit and the unit tests before
+a push. With [just](https://just.systems/) and [prek](https://prek.j178.dev/)
+installed, run `just hooks` for the repository and workflow checks run by CI.
+The weekly Copier update opens a pull request for new project-template tags.
+
+## Run locally
+
+`pnpm run dev` starts the development server. After a build, `pnpm run preview`
+serves the production site at `/cml-gallery/`. To run the light and dark axe
+checks, install Chromium with `pnpm exec playwright install chromium`, then
+run `pnpm run test:a11y` while the preview server is running.
+
+Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
 
 ## Project layout
 
