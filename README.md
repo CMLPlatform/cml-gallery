@@ -59,7 +59,10 @@ changes a workflow opens an issue with instructions for applying it locally.
 To automate workflow changes too, follow the [update App setup](https://github.com/simonvanlierde/project-templates/blob/v0.17.0/docs/updates.md#the-update-app).
 In this repository, create the `copier-update` environment under Settings →
 Environments and restrict deployment branches to `main` before adding the
-App credentials.
+App credentials. Enable the App only for template releases you trust. Workflows
+in a pull request that the App opens in this repository can run before review
+and access repository secrets. For other templates, keep the default token and
+review workflow changes locally before opening a pull request.
 
 ## Run locally
 
