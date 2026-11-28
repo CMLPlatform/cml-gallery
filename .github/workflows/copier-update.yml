@@ -197,8 +197,7 @@ jobs:
     if: needs.update.outputs.latest != ''
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    # The App's private key is a secret of this environment, which `just repo-settings`
-    # limits to main, so a workflow on another branch can't read it.
+    # Restrict this environment to main before adding the update App's credentials.
     environment: copier-update
     permissions:
       contents: write # without the App, GITHUB_TOKEN pushes the update branch

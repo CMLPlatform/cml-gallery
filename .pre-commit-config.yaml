@@ -78,3 +78,16 @@ repos:
     rev: a65ab044e916760429068fe5794b8306abdfcbb9 # frozen: v2.3.0
     hooks:
       - id: jactionlint
+
+  # Misspelt words in code, comments and docs. It fixes the ones it is sure of and
+  # fails, so you review the fix. List a word it must leave alone in _typos.toml.
+  - repo: https://github.com/crate-ci/typos
+    rev: 7f9d0819ca1c008ade73f4b41fa9d258d48f605b # frozen: v1.51.1
+    hooks:
+      - id: typos
+        # Copier writes the template's commit id here, and a hex id can spell a word
+        # typos rejects. typos knows English only, so it would rewrite valid words in
+        # translation catalogs: gettext .po files and anything in a locales/ directory.
+        # List other files with text in other languages under [files] extend-exclude in
+        # _typos.toml.
+        exclude: ^LICENSES/|^\.copier-answers\.yml$|\.po$|(^|/)locales/
