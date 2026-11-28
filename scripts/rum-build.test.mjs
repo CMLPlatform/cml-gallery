@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
@@ -10,7 +9,10 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const cli = join(root, 'node_modules/astro/bin/astro.mjs');
 
 test('built pages omit RUM by default, include the proxy when enabled, and reject unsafe endpoints', () => {
-  const output = mkdtempSync(join(tmpdir(), 'gallery-rum-build-'));
+  // Astro renames prerendered assets into the output directory, which must share its filesystem.
+  const cache = join(root, '.astro');
+  mkdirSync(cache, { recursive: true });
+  const output = mkdtempSync(join(cache, 'rum-build-'));
   try {
     for (const endpoint of ['', 'https://rum.example.org', 'http://rum.example.org', 'https://token@rum.example.org', 'https://rum.example.org?token=secret', 'https://rum.example.org#secret']) {
       const result = spawnSync(process.execPath, [cli, 'build', '--outDir', output], {
