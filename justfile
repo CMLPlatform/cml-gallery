@@ -10,4 +10,4 @@ check:
 
 # Check repository files and workflow definitions without installing Git hooks.
 hooks:
-    prek run --all-files
+    pnpm exec prek run -a

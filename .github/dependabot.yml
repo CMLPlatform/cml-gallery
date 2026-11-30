@@ -1,4 +1,11 @@
 version: 2
+
+# Actions and hook revs are CI and dev tooling, so they share one weekly PR.
+multi-ecosystem-groups:
+  actions-and-hooks:
+    schedule:
+      interval: weekly
+
 updates:
   - package-ecosystem: npm
     directory: "/"
@@ -18,11 +25,15 @@ updates:
 
   - package-ecosystem: github-actions
     directory: "/"
-    schedule:
-      interval: weekly
-    groups:
-      github-actions:
-        patterns: ["*"]
+    multi-ecosystem-group: actions-and-hooks
+    patterns: ["*"]
     cooldown:
-      # Keep the gallery's three-day cooldown for weekly updates.
+      default-days: 3 # zizmor: ignore[dependabot-cooldown]
+
+  # Version updates only. Dependabot has no security updates for this ecosystem.
+  - package-ecosystem: pre-commit
+    directory: "/"
+    multi-ecosystem-group: actions-and-hooks
+    patterns: ["*"]
+    cooldown:
       default-days: 3 # zizmor: ignore[dependabot-cooldown]
