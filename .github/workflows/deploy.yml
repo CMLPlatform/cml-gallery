@@ -6,10 +6,7 @@ on:
   workflow_dispatch:
 
 
-permissions:
-  contents: read
-  pages: write
-  id-token: write
+permissions: {}
 
 # Allow one concurrent deployment; don't cancel an in-progress one.
 concurrency:
@@ -18,15 +15,24 @@ concurrency:
 
 jobs:
   build:
+    permissions:
+      contents: read
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     env:
       PUBLIC_RUM_ENDPOINT: ${{ vars.PUBLIC_RUM_ENDPOINT }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
       # installs deps, builds, uploads the Pages artifact
       - uses: withastro/action@a8b97df764791eb61fbf3338ef713b0e61ae05c5 # v6.1.4
 
   deploy:
+    permissions:
+      pages: write
+      id-token: write
+    timeout-minutes: 15
     needs: build
     runs-on: ubuntu-latest
     environment:
