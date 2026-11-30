@@ -30,12 +30,12 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
-    "@axe-core/playwright": "^4.14.0",
-    "@biomejs/biome": "^2.6.8",
+    "@axe-core/playwright": "^4.14.1",
+    "@biomejs/biome": "^2.6.9",
     "@emnapi/runtime": "1.11.3",
     "@j178/prek": "^0.5.12",
-    "@types/node": "^26.6.6",
-    "lefthook": "^2.2.2",
+    "@types/node": "^26.6.11",
+    "lefthook": "^2.2.4",
     "playwright": "^1.65.1",
     "typescript": "^6.0.3",
     "yaml": "^2.9.0"
