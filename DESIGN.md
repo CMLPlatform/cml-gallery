@@ -11,6 +11,8 @@ colors:
   accent: "#3043a0"
   accent-hover: "#23347f"
   selection: "#dedff7"
+  research-paper: "#e9ebfb"
+  scenario-rise: "#9c4a2b"
   paper-dark: "#22211e"
   field-dark: "#2b2924"
   ink-dark: "#f4f0e5"
@@ -20,6 +22,8 @@ colors:
   accent-dark: "#b7c1ff"
   accent-hover-dark: "#d3d9ff"
   selection-dark: "#3e4679"
+  research-paper-dark: "#30375a"
+  scenario-rise-dark: "#f7ad83"
 typography:
   display:
     fontFamily: "Newsreader Variable, Georgia, serif"
@@ -120,6 +124,7 @@ Cobalt marks links, the lead destination, focus and the top edge of the masthead
 - **Rule and Control** separate content and outline inputs, respectively.
 - **Cobalt and Cobalt Hover** mark action. A project title starts in ink with a cobalt underline, then turns cobalt on hover or focus.
 - **Selection** is the tinted background for selected text, not a second action colour.
+- **Research paper** sets off the teardown figure and the selected scenario row. Cobalt marks decreases and copper marks increases in the scenario figure. Signed labels and the zero line carry the same meaning without colour.
 
 ## Typography
 
@@ -151,7 +156,7 @@ Put the linked gallery name next to “Prototype. Not an official CML site.” K
 
 ### Index controls
 
-Keep search and Filters in a single row. The filter button stays in its cell when the panel opens below both controls. Use the field colour for the expanded state, native selects for type and department, and checkboxes inside the Topics disclosure. Show the count and any active filters as text. Keep the static register visible when JavaScript is unavailable.
+Keep search and Filters in a single row. The filter button stays in its cell when the panel opens below both controls. Use the field colour for the expanded state, native selects for type and department, and checkboxes inside the Topics disclosure. Show the count and any active filters as text. Let the panel settle on open in 140 ms, with no transition under reduced motion. Closing, searching and resetting are immediate. Keep the static register visible when JavaScript is unavailable.
 
 ### Register row
 
@@ -159,7 +164,7 @@ Start with the underlined name and a short summary. Group the type and credit to
 
 ### Research figures
 
-Use a captioned figure when it lets readers see an actual observation or result. Keep the numbers and units in text and link to the source alongside the figure. The desktop index can preview one figure inside the relevant project row. The full figure stays on the project page at every width.
+Use a captioned figure when it lets readers see an actual observation or result. Keep the numbers and units in text and link to the source alongside the figure. The desktop index can preview one figure inside the relevant project row. The full figure stays on the project page at every width. In the scenario comparison, a labelled native select can highlight one region and explain its result. Keep the other results and the source visible, even without JavaScript.
 
 ### Project links
 

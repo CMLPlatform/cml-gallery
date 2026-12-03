@@ -191,3 +191,46 @@ test('research figures and their source links work without JavaScript', async (t
     'https://doi.org/10.1111/jiec.13046');
   await assertNoOverflow(page);
 });
+
+test('the Filters panel settles without moving its trigger and respects reduced motion', async (t) => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const page = await openPage(t, { reducedMotion });
+    await openIndex(page);
+    const trigger = page.getByRole('button', { name: 'Filters', exact: true });
+    const panel = page.locator('#filter-options');
+    const before = await trigger.boundingBox();
+    await trigger.click();
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+    assert.deepEqual(await trigger.boundingBox(), before);
+    const duration = await panel.evaluate((element) => getComputedStyle(element).animationDuration);
+    assert.equal(duration, reducedMotion === 'reduce' ? '0s' : '0.14s');
+    await trigger.click();
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    assert.equal(await panel.isVisible(), false);
+  }
+});
+
+test('scenario selection explains one region without hiding the comparison', async (t) => {
+  const page = await openPage(t);
+  const route = new URL('projects/ramascene/', root);
+  await page.goto(route.href);
+  const picker = page.getByLabel('Explore a region');
+  const comparison = page.locator('.comparison');
+  assert.ok(await picker.isVisible());
+  await picker.focus();
+  await picker.press('End');
+  assert.equal(await picker.inputValue(), 'United States');
+  assert.match(await page.getByRole('status').innerText(), /United States.*0\.01% higher/);
+  assert.match(await comparison.locator('[data-selected]').innerText(), /United States/);
+  assert.equal(await comparison.getByRole('listitem').count(), 3);
+  assert.ok(await page.getByRole('link', { name: /Donati et al/ }).isVisible());
+  await picker.press('Home');
+  assert.equal(await picker.inputValue(), '');
+  assert.equal(await comparison.locator('[data-selected]').count(), 0);
+  assert.match(await page.getByRole('status').innerText(), /Two regions show a small decrease/);
+
+  const fallback = await openPage(t, { javaScriptEnabled: false });
+  await fallback.goto(route.href);
+  assert.equal(await fallback.getByLabel('Explore a region').isVisible(), false);
+  assert.equal(await fallback.locator('.comparison').getByRole('listitem').count(), 3);
+});

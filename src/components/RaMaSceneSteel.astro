@@ -1,35 +1,70 @@
 ---
 const regions = [
-  { name: 'Rest of Europe', change: -0.03 },
-  { name: 'China', change: -0.02 },
-  { name: 'United States', change: 0.01 },
+  { name: 'Rest of Europe', place: 'the rest of Europe', change: -0.03 },
+  { name: 'China', place: 'China', change: -0.02 },
+  { name: 'United States', place: 'the United States', change: 0.01 },
 ];
 const limit = 0.04;
+const summary = 'Two regions show a small decrease. The United States shows a small increase.';
+const reading = ({ place, change }: (typeof regions)[number]) =>
+  `In ${place}, modelled emissions were ${Math.abs(change).toFixed(2)}% ${change < 0 ? 'lower' : 'higher'} than the baseline.`;
 ---
 
-<figure class="scenario" aria-labelledby="steel-scenario">
+<figure class="scenario" aria-labelledby="steel-scenario" data-steel-scenario>
   <figcaption id="steel-scenario">
     <strong>Using more recycled steel in electrical machinery</strong>
     <span>Modelled change in greenhouse gas emissions from the baseline</span>
   </figcaption>
   <ul class="comparison" role="list">
-    {regions.map(({ name, change }) => (
-      <li>
-        <span>{name}</span>
-        <strong>{change < 0 ? '−' : '+'}{Math.abs(change).toFixed(2)}%</strong>
-        <span
-          class:list={['comparison-track', { decrease: change < 0 }]}
-          style={`--span: ${(Math.abs(change) / limit) * 50}%`}
-          aria-hidden="true"
-        ></span>
-      </li>
-    ))}
+    {regions.map((region) => {
+      const { name, change } = region;
+      return (
+        <li data-region={name} data-reading={reading(region)}>
+          <span>{name}</span>
+          <strong>{change < 0 ? '−' : '+'}{Math.abs(change).toFixed(2)}%</strong>
+          <span
+            class:list={['comparison-track', { decrease: change < 0 }]}
+            style={`--span: ${(Math.abs(change) / limit) * 50}%`}
+            aria-hidden="true"
+          ></span>
+        </li>
+      );
+    })}
   </ul>
+  <div class="scenario-explorer" hidden>
+    <label for="steel-region">Explore a region</label>
+    <select id="steel-region">
+      <option value="">All three regions</option>
+      {regions.map(({ name }) => <option value={name}>{name}</option>)}
+    </select>
+    <p role="status">{summary}</p>
+  </div>
   <p class="scenario-source">
     Three regions from a published RaMa-Scene scenario, not a forecast.{' '}
     <a href="https://doi.org/10.1111/jiec.13046">Donati et al. (2021), section 4.3</a>.
   </p>
 </figure>
+
+<script>
+  const figure = document.querySelector<HTMLElement>('[data-steel-scenario]');
+  const explorer = figure?.querySelector<HTMLDivElement>('.scenario-explorer');
+  const picker = explorer?.querySelector('select');
+  const status = explorer?.querySelector<HTMLElement>('[role="status"]');
+
+  if (figure && explorer && picker && status) {
+    const rows = [...figure.querySelectorAll<HTMLLIElement>('[data-region]')];
+    const summary = status.textContent;
+    const showSelection = () => {
+      for (const row of rows) row.toggleAttribute('data-selected', row.dataset.region === picker.value);
+      const selected = rows.find((row) => row.hasAttribute('data-selected'));
+      status.textContent = selected?.dataset.reading ?? summary;
+    };
+
+    picker.addEventListener('change', showSelection);
+    showSelection();
+    explorer.hidden = false;
+  }
+</script>
 
 <style>
   .scenario {
@@ -68,6 +103,12 @@ const limit = 0.04;
     font-variant-numeric: tabular-nums;
   }
 
+  .comparison li[data-selected] {
+    outline: 1px solid var(--accent);
+    outline-offset: 0.25rem;
+    background: var(--research-paper);
+  }
+
   .comparison-track {
     position: relative;
     grid-column: 1 / -1;
@@ -92,7 +133,7 @@ const limit = 0.04;
   .comparison-track::after {
     left: 50%;
     width: var(--span);
-    background: var(--ink);
+    background: var(--scenario-rise);
   }
 
   .comparison-track.decrease::after {
@@ -101,7 +142,38 @@ const limit = 0.04;
     background: var(--accent);
   }
 
+  .scenario-explorer:not([hidden]) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.4rem 0.7rem;
+    align-items: center;
+    border-top: 1px solid var(--rule);
+    padding-block: 0.55rem 0.7rem;
+  }
+
+  .scenario-explorer select {
+    min-height: 2.75rem;
+    min-width: 0;
+    width: 100%;
+    max-width: 20ch;
+    border: 1px solid var(--control);
+    border-radius: 0.22rem;
+    background: var(--paper);
+    padding-inline: 0.4rem;
+  }
+
+  .scenario-explorer p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+
   .scenario-source {
     margin: 0;
+  }
+
+  @media (max-width: 24rem) {
+    .scenario-explorer:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
   }
 </style>
