@@ -126,9 +126,10 @@ fit within two lines from 320 CSS pixels at the default size. Let them wrap
 at larger text sizes without line clamping.
 
 Put Search and Filters side by side with at least 8 CSS pixels between
-their 44-pixel targets. With Filters open, a complete first
-project summary must fit on a 320 × 680 viewport without scrolling, even
-in the topic picker. Test with an active saved topic, not just an empty form.
+their 44-pixel targets. Filters opens in an overlay below the trigger.
+Keep it inside the viewport from 320 CSS pixels and never move the
+underlying register when it opens or closes. Test with an active saved topic,
+not just an empty form.
 
 From 48rem, give records a steady secondary column for type and authors.
 Stack that column below the summary on narrow screens. On wider detail pages
@@ -139,8 +140,9 @@ than filling its grid column.
 ## Elevation & Depth
 
 Keep the index flat. Rules separate entries and the inset form field colours
-distinguish the controls from the background. Opening Filters moves the
-results down a short distance. It never covers them.
+distinguish the controls from the background. The Filters overlay uses a
+soft shadow to separate it from the underlying register. The rest of the
+page does not dim or move.
 
 ## Shapes
 
@@ -179,12 +181,12 @@ share art when it shows the project more clearly.
 
 ### Index controls
 
-Start with Filters collapsed, even on a shared URL. Put Project type,
-Department and Topics in one row. Topics replaces that row with a local
-search and a short list of native checkboxes, so two panels never stack.
-Use 44-pixel options with a checkmark and sea-glass fill for selections.
-Back or Escape returns to the first filter view. Escape there closes
-Filters. Results update as each filter changes, with no submit step.
+Start with Filters closed, even on a shared URL. Open one native popover
+with Project type and Department above the searchable topic list. The
+topic search never hides the other facets or changes project results by
+itself. Use 44-pixel topic rows with a checkmark and sea-glass fill for
+selections. Close with the close button, Escape, or a click outside. Results
+update as each filter changes, with no submit step.
 
 Keep the unfiltered index browsable without JavaScript. Rank exact DOIs
 and matching project names first and keep visual and keyboard order the

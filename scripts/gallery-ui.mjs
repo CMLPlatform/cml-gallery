@@ -28,7 +28,7 @@ function projectLink(page, project) {
 }
 
 function search(page) {
-  return page.getByRole('searchbox');
+  return page.getByRole('searchbox', { name: 'Search projects' });
 }
 
 async function openPage(t, options = {}) {
@@ -142,7 +142,7 @@ test('search is shareable and Back to results restores the filtered index', asyn
   await projectLink(page, second).waitFor({ state: 'hidden' });
 });
 
-test('open mobile Filters leaves results and reset clickable', async (t) => {
+test('mobile filters preserve the filtered result and reset paths', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
   const term = r9lab.summary;
@@ -152,12 +152,14 @@ test('open mobile Filters leaves results and reset clickable', async (t) => {
   await filters.click();
   await type.selectOption({ label: 'Software' });
   await page.waitForURL((url) => url.searchParams.get('type') === 'software');
+  await page.getByRole('button', { name: 'Close filters', exact: true }).click();
   await projectLink(page, r9lab).click();
   await page.getByRole('link', { name: /back to results/i }).click();
   await page.waitForURL((url) => url.pathname === root.pathname &&
     url.searchParams.get('q') === term && url.searchParams.get('type') === 'software');
   if (!(await type.isVisible())) await filters.click();
   assert.equal(await type.inputValue(), 'software');
+  await page.getByRole('button', { name: 'Close filters', exact: true }).click();
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('type'), null);
   assert.equal(await search(page).inputValue(), term, 'Clearing facets preserves the search');
@@ -199,7 +201,6 @@ test('a long unlisted topic is explained without widening mobile Filters', async
   await openIndex(page, `?tags=${topic}`);
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const legacy = page.getByRole('checkbox', { name: `${topic} (no projects)`, exact: true });
-  await page.getByRole('button', { name: 'Topics', exact: true }).click();
   assert.ok(await legacy.isChecked(), 'The unlisted topic stays selected with a visible explanation');
   assert.equal(new URL(page.url()).searchParams.get('tags'), topic);
   await assertNoOverflow(page);
@@ -267,7 +268,7 @@ test('the Filters panel settles without moving its trigger and respects reduced 
     assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
     assert.deepEqual(await trigger.boundingBox(), before);
     const duration = await panel.evaluate((element) => getComputedStyle(element).animationDuration);
-    assert.equal(duration, reducedMotion === 'reduce' ? '0s' : '0.14s');
+    assert.equal(duration, reducedMotion === 'reduce' ? '0s' : '0.12s');
     await trigger.click();
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
     assert.equal(await panel.isVisible(), false);
@@ -339,68 +340,43 @@ test('one compact title explains the catalogue and leaves room for results', asy
   }
 });
 
-test('opening Filters leaves a complete result in view, including with a restored topic', async (t) => {
-  for (const viewport of [{ width: 320, height: 680 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-    const page = await openPage(t, { viewport });
+test('opening Filters overlays the results without moving them at any tested width', async (t) => {
+  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const page = await openPage(t, { viewport, reducedMotion: 'reduce' });
     await openIndex(page, '?tags=circular-economy');
     const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-    const panel = page.locator('#filter-options');
-    assert.equal(await panel.isVisible(), false, 'Filters start collapsed');
-    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
-    const before = await trigger.boundingBox();
-    const searchBox = await search(page).boundingBox();
-    assert.ok(before && searchBox && Math.abs(before.y - searchBox.y) < 3, 'Search and Filters are on one line');
+    const panel = page.getByRole('dialog', { name: 'Filter projects' });
+    const first = projectLink(page, r9lab);
+    const before = await first.boundingBox();
+    assert.equal(await panel.isVisible(), false);
     await trigger.click();
-    assert.deepEqual(await trigger.boundingBox(), before);
-    const title = await projectLink(page, r9lab).boundingBox();
-    const summary = await page.getByText(r9lab.summary, { exact: true }).boundingBox();
-    assert.ok(title && summary && title.y >= 0 && summary.y + summary.height < viewport.height,
-      `Open Filters must leave the entire first project summary in view at ${viewport.width}px`);
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
+    assert.deepEqual(await first.boundingBox(), before, 'Opening Filters must not shift the results');
     assert.equal(await page.evaluate(() => scrollY), 0);
-    const topics = panel.getByRole('button', { name: 'Topics', exact: true });
-    const pane = panel.locator('#topic-pane');
-    assert.equal(await pane.isVisible(), false, 'A saved topic does not open the picker');
-    const filtersBox = await panel.boundingBox();
-    assert.ok(filtersBox && filtersBox.height <= 88, 'The basic filters take one compact row');
-    await topics.click();
-    const topicsBox = await panel.boundingBox();
-    assert.ok(topicsBox && topicsBox.height <= (viewport.width >= 768 ? 128 : 180), 'Topics stay compact');
-    assert.equal(await panel.getByRole('combobox', { name: 'Project type' }).count(), 0, 'Topics replace the basic filters');
-    const expandedSummary = await page.getByText(r9lab.summary, { exact: true }).boundingBox();
-    assert.ok(expandedSummary && expandedSummary.y + expandedSummary.height < viewport.height,
-      `Open Topics must leave the entire first project summary in view at ${viewport.width}px`);
-    assert.equal(await panel.getByRole('button', { name: 'Show results', exact: true }).count(), 0);
-    const back = pane.getByRole('button', { name: 'Back to filters' });
-    await back.press('Escape');
-    assert.equal(await pane.isVisible(), false);
-    assert.ok(await topics.evaluate((button) => button === document.activeElement));
-    await topics.press('Escape');
+    const rect = await panel.boundingBox();
+    assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= viewport.width && rect.y >= 0
+      && rect.y + rect.height <= viewport.height, 'The overlay fits short and wide viewports');
+    assert.ok(await panel.getByRole('combobox', { name: 'Project type' }).isVisible());
+    assert.ok(await panel.getByRole('combobox', { name: 'Department' }).isVisible());
+    assert.ok(await panel.getByRole('searchbox', { name: 'Find a topic' }).isVisible());
+    assert.ok(await panel.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
+    await page.keyboard.press('Escape');
     assert.equal(await panel.isVisible(), false);
     assert.ok(await trigger.evaluate((button) => button === document.activeElement));
     await assertNoOverflow(page);
   }
 });
 
-test('Escape brings the Filters trigger back when it is offscreen', async (t) => {
-  const page = await openPage(t, { viewport: { width: 390, height: 844 } });
-  await openIndex(page);
+test('clicking outside dismisses Filters without changing the selections', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?tags=circular-economy');
   const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-  const panel = page.locator('#filter-options');
+  const panel = page.getByRole('dialog', { name: 'Filter projects' });
   await trigger.click();
-  await panel.getByRole('button', { name: 'Topics', exact: true }).click();
-  const topic = panel.getByRole('checkbox', { name: 'circular economy', exact: true });
-  await topic.focus();
-  await page.evaluate(() => scrollTo(0, 350));
-  const belowTop = await trigger.boundingBox();
-  assert.ok(belowTop && belowTop.y + belowTop.height < 0);
-  await page.keyboard.press('Escape');
-  assert.equal(await panel.locator('#topic-pane').isVisible(), false);
-  await page.evaluate(() => scrollTo(0, 350));
-  await page.keyboard.press('Escape');
+  await search(page).click();
   assert.equal(await panel.isVisible(), false);
-  assert.ok(await trigger.evaluate((button) => button === document.activeElement));
-  const returned = await trigger.boundingBox();
-  assert.ok(returned && returned.y >= 0);
+  assert.ok(await search(page).evaluate((input) => input === document.activeElement));
+  assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
 });
 
 test('one theme button cycles all three modes and persists an override', async (t) => {
@@ -672,11 +648,10 @@ test('related project links carry the filters back to the original search', asyn
 test('topic search is local to the picker and a checkbox applies immediately', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page);
-  await page.getByRole('button', { name: 'Filters', exact: true }).click();
-  const topics = page.getByRole('button', { name: 'Topics', exact: true });
-  await topics.click();
+  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
+  await trigger.click();
   const topicSearch = page.getByRole('searchbox', { name: 'Find a topic' });
-  assert.equal(await page.locator('#topic-back').evaluate((back) => back === document.activeElement), true);
+  assert.ok(await page.getByRole('button', { name: 'Close filters' }).evaluate((close) => close === document.activeElement));
   await topicSearch.fill('CIRCULAR-econ');
   assert.equal(new URL(page.url()).search, '');
   assert.equal(await page.getByRole('checkbox', { name: 'artificial intelligence' }).count(), 0);
@@ -694,23 +669,18 @@ test('topic search is local to the picker and a checkbox applies immediately', a
   assert.ok(await projectLink(page, r9lab).isVisible());
   await topicSearch.press('Escape');
   assert.equal(await topicSearch.isVisible(), false);
-  assert.equal(await topics.evaluate((button) => button === document.activeElement), true);
+  assert.ok(await trigger.evaluate((button) => button === document.activeElement));
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
 });
 
-test('phone topics fit two columns and close from the main disclosure', async (t) => {
-  const page = await openPage(t, { viewport: { width: 320, height: 680 } });
+test('the mobile overlay has an explicit close action and no apply step', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 568 } });
   await openIndex(page, '?q=unmatched-test-query-9595');
   const trigger = page.getByRole('button', { name: 'Filters', exact: true });
   await trigger.click();
-  const panel = page.locator('#filter-options');
-  await panel.getByRole('button', { name: 'Topics', exact: true }).click();
-  const labels = panel.locator('.topic-options label');
-  const firstTopic = await labels.nth(0).boundingBox();
-  const secondTopic = await labels.nth(1).boundingBox();
-  assert.equal(firstTopic?.y, secondTopic?.y, 'The topic chooser fits two columns at 320px');
+  const panel = page.getByRole('dialog', { name: 'Filter projects' });
   assert.equal(await panel.getByRole('button', { name: 'Show results', exact: true }).count(), 0);
-  await trigger.click();
+  await panel.getByRole('button', { name: 'Close filters' }).click();
   assert.equal(await panel.isVisible(), false);
   assert.ok(await trigger.evaluate((element) => element === document.activeElement));
   await assertNoOverflow(page);
@@ -723,7 +693,8 @@ test('many active filters stay compact and can be removed individually with the 
   assert.equal(await trigger.locator('#filter-count').innerText(), '8');
   await trigger.click();
   const summary = await page.locator('#project-register li:not([hidden]) .project-summary').first().boundingBox();
-  assert.ok(summary && summary.y + summary.height < 680, 'A complete result fits even with many active filters');
+  assert.ok(summary && summary.y + summary.height < 680, 'Opening the overlay does not push results down');
+  await page.getByRole('button', { name: 'Close filters', exact: true }).click();
   const remove = page.getByRole('button', { name: 'Remove project type: Software', exact: true });
   await remove.focus();
   await remove.press('Enter');

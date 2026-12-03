@@ -5,17 +5,15 @@ const form = document.getElementById("project-filters");
 const q = form.elements.namedItem("q");
 const dept = form.elements.namedItem("dept");
 const typeFilter = form.elements.namedItem("type");
-const categories = document.getElementById("filter-categories");
-const topicTrigger = document.getElementById("topic-trigger");
-const topicPane = document.getElementById("topic-pane");
-const topicBack = document.getElementById("topic-back");
+const topicsField = document.getElementById("project-topics");
 const topicSearch = document.getElementById("topic-search");
-const topicList = topicPane.querySelector(".topic-options");
+const topicList = topicsField.querySelector(".topic-options");
 const topicEmpty = document.getElementById("topic-empty");
 const topicSearchStatus = document.getElementById("topic-search-status");
 const topicWordBreak = /[\s-]+/;
 const trigger = document.getElementById("filter-trigger");
 const panel = document.getElementById("filter-options");
+panel.hidden = typeof panel.showPopover !== "function";
 const activeCount = document.getElementById("filter-count");
 const activeCountDetail = document.getElementById("filter-count-detail");
 const actions = form.querySelector(".filter-actions");
@@ -81,13 +79,13 @@ function restoreTopics(values) {
       input.value = value;
       const text = document.createElement("span");
       text.textContent = `${value.replaceAll("-", " ")} (no projects)`;
-      label.append(input, text);
+      label.append(text, input);
       topicList.append(label);
       unlisted.push(label);
     }
     input.checked = true;
   }
-  if (values.length) topicTrigger.hidden = false;
+  if (values.length) topicsField.hidden = false;
 }
 
 q.value = initial.q;
@@ -174,7 +172,7 @@ function apply() {
   const facetCount = updateActiveFacets(topics);
   clearSearch.hidden = !q.value;
   if (proposalNote) proposalNote.hidden = !results.some(({ element }) => element.hasAttribute("data-proposal"));
-  trigger.hidden = !panel.querySelector("[data-facet]:not([hidden])");
+  trigger.hidden = panel.hidden || !panel.querySelector("[data-facet]:not([hidden])");
 
   const count = `${cards.length} ${cards.length === 1 ? "project" : "projects"}`;
   const shown = results.length;
@@ -202,46 +200,35 @@ function filterTopics() {
   topicList.scrollTop = 0;
 }
 
-function setTopicPane(open) {
-  categories.hidden = open;
-  topicPane.hidden = !open;
-  if (!open) {
+topicSearch.addEventListener("input", filterTopics);
+
+function closeFilters() {
+  if (panel.hidePopover && panel.matches(":popover-open")) panel.hidePopover();
+}
+
+topicSearch.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !event.isComposing) {
+    event.preventDefault();
+    closeFilters();
+  }
+});
+
+panel.addEventListener("beforetoggle", ({ newState }) => {
+  const open = newState === "open";
+  trigger.setAttribute("aria-expanded", String(open));
+  panel.toggleAttribute("data-open", open);
+  if (!open && topicSearch.value) {
     topicSearch.value = "";
     filterTopics();
   }
-}
-
-topicTrigger.addEventListener("click", () => {
-  setTopicPane(true);
-  topicBack.focus();
 });
 
-topicBack.addEventListener("click", () => {
-  setTopicPane(false);
-  topicTrigger.focus();
-});
-
-topicSearch.addEventListener("input", filterTopics);
-
-function setPanelOpen(open) {
-  panel.hidden = !open;
-  trigger.setAttribute("aria-expanded", String(open));
-  if (!open) setTopicPane(false);
-}
-
-trigger.addEventListener("click", () => {
-  const open = panel.hidden;
-  if (!open && panel.contains(document.activeElement)) {
-    trigger.focus({ preventScroll: true });
-  }
-  setPanelOpen(open);
-});
 form.addEventListener("submit", (event) => {
   event.preventDefault();
   if (document.activeElement === topicSearch) {
     topicList.querySelector("label:not([hidden]) input")?.focus();
   } else if (document.activeElement === q && q.value.trim() && firstResult) {
-    setPanelOpen(false);
+    closeFilters();
     firstResult.focus();
   }
 });
@@ -256,21 +243,6 @@ form.addEventListener("change", (event) => {
   if (event.target !== q && event.target !== topicSearch) apply();
 });
 
-form.addEventListener("keydown", (event) => {
-  if (
-    event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !panel.hidden &&
-    (panel.contains(event.target) || event.target === trigger)
-  ) {
-    event.preventDefault();
-    if (!topicPane.hidden && topicPane.contains(event.target)) {
-      topicBack.click();
-    } else {
-      setPanelOpen(false);
-      focusFilters();
-    }
-  }
-});
-
 clearSearch.addEventListener("click", () => {
   q.value = "";
   q.focus();
@@ -278,7 +250,7 @@ clearSearch.addEventListener("click", () => {
 });
 
 function resetFilters(searchText) {
-  setPanelOpen(false);
+  closeFilters();
   form.reset();
   q.value = searchText;
   for (const item of unlisted.splice(0)) item.remove();

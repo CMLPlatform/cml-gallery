@@ -48,12 +48,7 @@ for (const colorScheme of ['light', 'dark']) {
     await filters.click();
     await audit(page, `${colorScheme} / with Filters open`);
     filterStates++;
-    const topics = page.getByRole('button', { name: 'Topics', exact: true });
-    if (await topics.isVisible()) {
-      await topics.click();
-      await audit(page, `${colorScheme} / with topic picker open`);
-      filterStates++;
-    }
+
   }
   await context.close();
 }
