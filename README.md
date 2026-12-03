@@ -74,6 +74,7 @@ Run `node scripts/gallery-ui.mjs` against the same preview to check mobile layou
 filtering, keyboard recovery and browsing without JavaScript.
 
 Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
+The renderer checks the centred square crop and wide-frame text insets.
 
 ## Project layout
 

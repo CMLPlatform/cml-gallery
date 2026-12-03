@@ -169,11 +169,13 @@ JavaScript is off.
 
 ### Share card
 
-Use the Gallery wordmark, the catalogue headline, a short description and
-one large Datum. Keep the prototype qualifier legible at thumbnail size.
-The default share image is 1200 × 630 pixels and uses the same SVG and
-typefaces as the site. Keep project-specific share art when it shows the
-project more clearly.
+The 1200 × 630 default card puts the Gallery name and Datum inside the
+centre 630 × 630 pixels so a square thumbnail still identifies the Gallery.
+Use the same SVG and fonts as the site. Keep the headline, description,
+address and prototype qualifier at least 60 pixels from the frame edges
+and set essential text at 36 pixels or larger. Check both the 255-pixel
+wide frame and the 72–144 pixel square thumbnails. Keep project-specific
+share art when it shows the project more clearly.
 
 ### Index controls
 
