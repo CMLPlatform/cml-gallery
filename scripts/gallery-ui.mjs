@@ -1,0 +1,167 @@
+#!/usr/bin/env node
+// Run against the built site: node scripts/gallery-ui.mjs [http://localhost:4321/cml-gallery/]
+import assert from 'node:assert/strict';
+import { after, test } from 'node:test';
+import { chromium } from 'playwright';
+
+const root = new URL(process.argv[2] ?? 'http://localhost:4321/cml-gallery/');
+const response = await fetch(new URL('projects.json', root));
+assert.ok(response.ok, `Could not read published projects (${response.status})`);
+const projects = await response.json();
+const first = projects[0];
+const second = projects[1];
+const r9lab = projects.find(({ id }) => id === 'r9lab');
+assert.ok(first && second && r9lab?.links.demo && r9lab.doi, 'Expected gallery records and a project with a demo and DOI');
+
+const viewport = { width: 390, height: 844 };
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
+after(() => browser.close());
+
+function projectPath(project) {
+  return new URL(project.url).pathname;
+}
+
+function projectLink(page, project) {
+  return page.getByRole('main').locator(`a[href^="${projectPath(project)}"]`);
+}
+
+function search(page) {
+  return page.getByRole('searchbox');
+}
+
+async function openPage(t, options = {}) {
+  const page = await browser.newPage({ viewport, ...options });
+  page.setDefaultTimeout(5000);
+  t.after(() => page.close());
+  return page;
+}
+
+async function openIndex(page, query = '') {
+  const url = new URL(root);
+  url.search = query;
+  await page.goto(url.href);
+  await page.evaluate(() => document.fonts.ready);
+}
+
+async function assertNoOverflow(page) {
+  const { scrollWidth, clientWidth } = await page.evaluate(() => {
+    const { scrollWidth, clientWidth } = document.documentElement;
+    return { scrollWidth, clientWidth };
+  });
+  assert.ok(scrollWidth <= clientWidth, `Page is ${scrollWidth - clientWidth}px wider than the viewport`);
+}
+
+async function assertFullyShown(locator, label) {
+  const bounds = await locator.boundingBox();
+  assert.ok(bounds && bounds.y >= 0 && bounds.y + bounds.height <= viewport.height, `${label} must fit in the initial viewport`);
+  const bottom = await locator.evaluate((element) => {
+    const range = document.createRange();
+    range.selectNodeContents(element);
+    return range.getBoundingClientRect().bottom;
+  });
+  assert.ok(bottom <= bounds.y + bounds.height + 1, `${label} is clipped`);
+}
+
+test('390px index shows the complete first summary and second title without scrolling', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  await assertNoOverflow(page);
+  const summary = page.getByRole('main').getByText(first.summary, { exact: true });
+  assert.equal(await summary.count(), 1, 'The first project has a visible summary');
+  await assertFullyShown(summary, 'First project summary');
+  await assertFullyShown(projectLink(page, second), 'Second project title');
+});
+
+test('search is shareable and Back to results restores the filtered index', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  await search(page).fill(first.name);
+  await page.waitForURL((url) => url.searchParams.get('q') === first.name);
+  await projectLink(page, second).waitFor({ state: 'hidden' });
+  await page.reload();
+  assert.equal(await search(page).inputValue(), first.name);
+  await projectLink(page, second).waitFor({ state: 'hidden' });
+  await projectLink(page, first).click();
+  await page.waitForURL((url) => url.pathname === projectPath(first));
+  const back = page.getByRole('link', { name: /back to results/i });
+  assert.ok(await back.isVisible(), 'The detail page has a visible Back to results link');
+  await back.click();
+  await page.waitForURL((url) => url.pathname === root.pathname && url.searchParams.get('q') === first.name);
+  assert.equal(await search(page).inputValue(), first.name);
+  assert.ok(await projectLink(page, first).isVisible());
+  await projectLink(page, second).waitFor({ state: 'hidden' });
+});
+
+test('open mobile Filters leaves results and reset clickable', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  const term = r9lab.summary;
+  await search(page).fill(term);
+  const filters = page.getByRole('button', { name: 'Filters', exact: true });
+  const type = page.getByLabel('Project type');
+  await filters.click();
+  await type.selectOption({ label: 'Software' });
+  await page.waitForURL((url) => url.searchParams.get('type') === 'software');
+  await projectLink(page, r9lab).click();
+  await page.getByRole('link', { name: /back to results/i }).click();
+  await page.waitForURL((url) => url.pathname === root.pathname &&
+    url.searchParams.get('q') === term && url.searchParams.get('type') === 'software');
+  if (!(await type.isVisible())) await filters.click();
+  assert.equal(await type.inputValue(), 'software');
+  await page.getByRole('button', { name: /clear filters/i }).click();
+  assert.equal(new URL(page.url()).search, '');
+  assert.ok(await search(page).evaluate((element) => element === document.activeElement));
+});
+
+test('keyboard reset from zero results restores records and a useful focus target', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?q=unmatched-test-query-9595');
+  await projectLink(page, first).waitFor({ state: 'hidden' });
+  const reset = page.getByRole('button', { name: /clear|reset/i });
+  assert.ok(await reset.isVisible(), 'The reset button is visible from the zero-result state');
+  assert.ok(await reset.evaluate((button) => button.tabIndex >= 0), 'The reset button is tabbable');
+  await reset.focus();
+  await page.keyboard.press('Enter');
+  await page.waitForURL((url) => !url.searchParams.has('q'));
+  assert.equal(await search(page).inputValue(), '');
+  assert.ok(await projectLink(page, first).isVisible());
+  const focusIsUseful = await page.evaluate(() => {
+    const focused = document.activeElement;
+    return focused?.matches('input[type="search"], [role="searchbox"]') ||
+      (focused?.matches('h2, [role="heading"]') && /projects|results/.test(focused.textContent.toLowerCase()));
+  });
+  assert.ok(focusIsUseful, 'Focus should land on Search or the results heading');
+});
+
+test('a long unlisted topic is explained without widening mobile Filters', async (t) => {
+  const page = await openPage(t);
+  const topic = 'a'.repeat(90);
+  await openIndex(page, `?tags=${topic}`);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const legacy = page.getByRole('checkbox', { name: `${topic} (no projects)`, exact: true });
+  if (!(await legacy.isVisible())) await page.getByText('Topics', { exact: true }).first().click();
+  assert.ok(await legacy.isChecked(), 'The unlisted topic stays selected with a visible explanation');
+  assert.equal(new URL(page.url()).searchParams.get('tags'), topic);
+  await assertNoOverflow(page);
+});
+
+test('the no-JavaScript index keeps every published project visible', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await openIndex(page, '?q=unmatched-test-query-9595');
+  assert.equal(await search(page).count(), 0, 'No inert search box is exposed');
+  for (const project of projects) {
+    assert.ok(await projectLink(page, project).isVisible(), `${project.name} is missing from the no-JavaScript index`);
+  }
+  await assertNoOverflow(page);
+});
+
+test('mobile detail puts the primary action above the DOI without horizontal scrolling', async (t) => {
+  const page = await openPage(t);
+  await page.goto(new URL(projectPath(r9lab), root).href);
+  const primary = page.getByRole('main').locator(`a[href="${r9lab.links.demo}"]`).first();
+  const doi = page.getByRole('main').locator(`a[href="https://doi.org/${r9lab.doi}"]`).first();
+  assert.ok(await primary.isVisible(), 'The project demo is visible');
+  assert.ok(await doi.isVisible(), 'The project DOI remains available');
+  assert.ok((await primary.boundingBox()).y < (await doi.boundingBox()).y, 'The demo goes above ancillary metadata');
+  await assertNoOverflow(page);
+});

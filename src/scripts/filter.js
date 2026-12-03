@@ -1,90 +1,136 @@
-// Client-side gallery filtering. Pure DOM: reads data-* attributes off the
-// pre-rendered cards and toggles [hidden]. No framework, no search index.
-// The grid renders fully server-side, so it still works with JS disabled;
-// this only adds interactivity on top. The filter state lives in the URL query
-// (?q=&dept=&type=&tags=a,b), so a filtered view can be linked.
+import { filterQuery, matches, readFilters } from "../lib/filter.ts";
 
-import { filterQuery, matches, readFilters } from '../lib/filter.ts';
+const form = document.getElementById("project-filters");
+const q = form.elements.namedItem("q");
+const dept = form.elements.namedItem("dept");
+const typeFilter = form.elements.namedItem("type");
+const topicFacet = form.querySelector(".topic-facet");
+const topicList = topicFacet.querySelector(".topic-options");
+const trigger = document.getElementById("filter-trigger");
+const panel = document.getElementById("filter-options");
+const actions = form.querySelector(".filter-actions");
+const activeFacets = document.getElementById("active-facets");
+const resultLine = document.getElementById("result-line");
+const empty = document.getElementById("empty");
+const cards = [...document.querySelectorAll(".project-entry")].map((element) => {
+  const { search, department, type, tags } = element.dataset;
+  const link = element.querySelector("a");
+  return {
+    element,
+    link,
+    href: link.getAttribute("href"),
+    data: { search, department, type, tags: tags.split("|").filter(Boolean) },
+  };
+});
 
-const q = document.getElementById('q');
-const dept = document.getElementById('dept');
-const type = document.getElementById('type');
-const cards = [...document.querySelectorAll('.row')];
-const tagButtons = [...document.querySelectorAll('.tag-toggle')];
-const resultLine = document.getElementById('result-line');
-const srStatus = document.getElementById('sr-status');
-const empty = document.getElementById('empty');
-
-const activeTags = new Set();
-
-// Restore the filters from the URL; a tag no button carries is dropped.
 const initial = readFilters(location.search);
-if (q) q.value = initial.q;
-// A value with no option leaves the select blank (selectedIndex -1), so fall back to "all".
+const unlisted = [];
+const defaultHidden = [...panel.querySelectorAll("[data-facet][hidden]")];
+
 function restoreSelect(select, value) {
-  if (!select) return;
+  if (![...select.options].some((option) => option.value === value)) {
+    const option = new Option(`${value} (no projects)`, value);
+    unlisted.push(option);
+    select.add(option);
+  }
   select.value = value;
-  if (select.selectedIndex < 0) select.value = '';
+  if (value) select.closest("[data-facet]").hidden = false;
 }
-restoreSelect(dept, initial.dept);
-restoreSelect(type, initial.type);
-for (const btn of tagButtons) {
-  if (initial.tags.includes(btn.dataset.tag)) {
-    activeTags.add(btn.dataset.tag);
-    btn.setAttribute('aria-pressed', 'true');
+
+function restoreTopics(values) {
+  const topics = new Map(
+    [...topicList.querySelectorAll("input")].map((input) => [input.value, input]),
+  );
+  for (const value of new Set(values)) {
+    let input = topics.get(value);
+    if (!input) {
+      const label = document.createElement("label");
+      input = document.createElement("input");
+      input.type = "checkbox";
+      input.name = "tags";
+      input.value = value;
+      label.append(input, ` ${value.replaceAll("-", " ")} (no projects)`);
+      topicList.append(label);
+      unlisted.push(label);
+    }
+    input.checked = true;
+  }
+  if (values.length) {
+    topicFacet.hidden = false;
+    topicFacet.open = true;
   }
 }
+
+q.value = initial.q;
+restoreSelect(dept, initial.dept);
+restoreSelect(typeFilter, initial.type);
+restoreTopics(initial.tags);
 
 function apply() {
-  const filters = { q: q?.value || '', dept: dept?.value || '', type: type?.value || '', tags: [...activeTags] };
+  const topics = [...topicList.querySelectorAll("input:checked")];
+  const filters = {
+    q: q.value,
+    dept: dept.value,
+    type: typeFilter.value,
+    tags: topics.map((input) => input.value),
+  };
+  const query = filterQuery(filters);
+  const search = filterQuery(filters, location.search);
   let shown = 0;
 
-  for (const card of cards) {
-    const show = matches(
-      {
-        search: card.dataset.search || '',
-        department: card.dataset.department || '',
-        type: card.dataset.type || '',
-        tags: (card.dataset.tags || '').split('|').filter(Boolean),
-      },
-      filters,
-    );
-    card.hidden = !show;
-    if (show) shown++;
+  for (const { element, link, href, data } of cards) {
+    element.hidden = !matches(data, filters);
+    if (!element.hidden) shown++;
+    link.setAttribute("href", href + query);
   }
-  history.replaceState(history.state, '', `${location.pathname}${filterQuery(filters, location.search)}${location.hash}`);
 
-  if (resultLine) {
-    resultLine.textContent = `${shown} of ${cards.length} shown`;
+  if (search !== location.search) {
+    history.replaceState(history.state, "", location.pathname + search + location.hash);
   }
-  if (srStatus) {
-    srStatus.textContent = shown === 0 ? 'No entries match those filters.' : `${shown} of ${cards.length} entries shown.`;
-  }
-  if (empty) empty.hidden = shown !== 0;
+
+  const facets = [
+    ...(dept.value ? [dept.selectedOptions[0].text] : []),
+    ...(typeFilter.value ? [typeFilter.selectedOptions[0].text] : []),
+    ...topics.map((input) => input.parentElement.textContent.trim()),
+  ];
+  activeFacets.hidden = facets.length === 0;
+  activeFacets.textContent = facets.length ? `Active filters: ${facets.join(", ")}` : "";
+  actions.hidden = !query;
+  trigger.hidden = !panel.querySelector("[data-facet]:not([hidden])");
+
+  const count = `${cards.length} ${cards.length === 1 ? "project" : "projects"}`;
+  if (!query) resultLine.textContent = count;
+  else resultLine.textContent = shown ? `${shown} of ${count}` : "No matching projects";
+  empty.hidden = shown !== 0 || !query;
 }
 
-q?.addEventListener('input', apply);
-dept?.addEventListener('change', apply);
-type?.addEventListener('change', apply);
+function setPanelOpen(open) {
+  panel.hidden = !open;
+  trigger.setAttribute("aria-expanded", String(open));
+}
 
-document.getElementById('clear-filters')?.addEventListener('click', () => {
-  if (q) q.value = '';
-  if (dept) dept.value = '';
-  if (type) type.value = '';
-  activeTags.clear();
-  for (const btn of tagButtons) btn.setAttribute('aria-pressed', 'false');
+trigger.addEventListener("click", () => setPanelOpen(panel.hidden));
+form.addEventListener("submit", (event) => event.preventDefault());
+q.addEventListener("input", apply);
+form.addEventListener("change", (event) => {
+  if (event.target !== q) apply();
+});
+
+document.getElementById("show-results").addEventListener("click", () => {
+  setPanelOpen(false);
+  if (empty.hidden) resultLine.focus();
+  else q.focus();
+});
+
+document.getElementById("clear-filters").addEventListener("click", () => {
+  setPanelOpen(false);
+  topicFacet.open = false;
+  form.reset();
+  for (const item of unlisted) item.remove();
+  for (const facet of defaultHidden) facet.hidden = true;
+  q.focus();
   apply();
 });
 
-for (const btn of tagButtons) {
-  btn.addEventListener('click', () => {
-    const tag = btn.dataset.tag;
-    const pressed = btn.getAttribute('aria-pressed') === 'true';
-    btn.setAttribute('aria-pressed', String(!pressed));
-    if (pressed) activeTags.delete(tag);
-    else activeTags.add(tag);
-    apply();
-  });
-}
-
 apply();
+form.hidden = false;

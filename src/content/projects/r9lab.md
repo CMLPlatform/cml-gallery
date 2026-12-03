@@ -1,6 +1,6 @@
 ---
 name: R9lab
-summary: Open-source research platform for collecting and publicly sharing product disassembly data.
+summary: Record what products are made of and how they come apart, for research into repair, reuse and recycling.
 authors:
   - Simon van Lierde
 department: Industrial Ecology
@@ -17,11 +17,13 @@ links:
   repo: https://github.com/CMLPlatform/r9lab
   demo: https://r9lab.io
   docs: https://docs.r9lab.io
-featured: false
+featured: true
 ---
 
-R9lab is an open-source research platform for recording how durable products are built and how they come apart. Users break a product down into components and record materials, weight, dimensions, photographs and notes on recyclability, disassemblability and remanufacturability. The records are to be released as a citable dataset under CC BY 4.0.
+Take a product apart and record its components in R9lab. In the collection app you can log materials, weight, dimensions and photos. You can also note how the product comes apart and whether its parts can be recycled or remanufactured. The plan is to release the records as a citable dataset under CC BY 4.0.
 
-It is built to turn the routine work of repairers, refurbishers and recyclers into primary data for industrial ecology and circular economy research, such as life cycle assessment and computer vision.
+To automate photo capture, use [r9cam to pair a Raspberry Pi camera with R9lab](https://docs.r9lab.io/user-guides/r9cam/).
 
-It combines a FastAPI backend, an Expo / React Native app for data collection, an Astro site for viewing project and dataset information, and a docs site.
+The project aims to turn the work repairers, refurbishers and recyclers already do into data for industrial ecology and circular economy research. That includes life cycle assessment and using computer vision to analyse images.
+
+R9lab is open source. It uses FastAPI for the backend and Expo and React Native for the collection app. An Astro site explains the project and dataset, and a separate documentation site covers how to use it.

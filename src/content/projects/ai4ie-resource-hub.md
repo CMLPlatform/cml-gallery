@@ -1,6 +1,6 @@
 ---
 name: AI4IE Resource Hub
-summary: A guide to AI in industrial ecology research, from an applications map and reading list to tooling guidance and in-browser demos.
+summary: Find AI methods for studying the environmental impacts of products and industries, with a reading list, advice on tools and browser demos.
 authors:
   - Simon van Lierde
 department: Industrial Ecology
@@ -16,6 +16,8 @@ links:
   repo: https://github.com/simonvanlierde/awesome-ai4ie
 ---
 
-Researchers who reach for AI methods in industrial ecology mostly start from the same few questions: which technique fits this problem, who has done it before, what runs locally, and how do I check the output. The hub collects answers in one place: a map of AI applications by field and technique, a reading list of more than 100 papers that filters by field, topic and technique and exports BibTeX or RIS, tooling and local-hardware guidance, verification checklists, and demos that run in the browser.
+The hub maps where researchers use AI in industrial ecology and helps you find methods for your own work. The reading list covers more than 100 papers. You can filter it by field, topic or technique and export the references as BibTeX or RIS.
 
-New papers come in through a weekly OpenAlex search that proposes leads for a person to read before anything is listed. The site is built with Astro and Starlight from Markdown and YAML files, so contributing means editing a file and opening a pull request. The code is MIT and the content CC BY 4.0. It is offered to the AI4IE working group and hosted from a personal account.
+The guides cover which tools can run on your own hardware and include checklists for verifying results. The demos run in the browser. A weekly OpenAlex search suggests papers, which a person reads before they are added to the list.
+
+The hub uses Astro and Starlight. To contribute, edit the Markdown or YAML files and open a pull request. The code is MIT and the content is CC BY 4.0. The hub is offered to the AI4IE working group and hosted from a personal account.

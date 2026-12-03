@@ -1,6 +1,6 @@
 ---
 name: RaMa-Scene
-summary: A web-platform to analyse Environmentally Extended Input-Output data and generate scenarios.
+summary: Explore how industries affect the environment and model what could change under different scenarios.
 authors:
   - Sidney Niccolson
   - Bart Daniels
@@ -20,8 +20,9 @@ links:
   repo: https://github.com/simonvanlierde/ramascene
   demo: https://www.ramascene.eu/
   docs: https://rama-scene.readthedocs.io/en/latest/
+featured: true
 ---
 
-RaMa-Scene is a Django web application for analysing Environmentally Extended Input-Output (EEIO) tables using EXIOBASE v3.3. It provides interactive visualisation and scenario modelling for circular economy analysis.
+RaMa-Scene uses EXIOBASE v3.3 to link economic activity across sectors with environmental impacts. You can explore these links in interactive visualisations and model scenarios for circular economy research. The underlying method is Environmentally Extended Input-Output (EEIO) analysis, and the web application is built with Django.
 
-Credits from the repository's `contributors.txt`: back-end developer Sidney Niccolson (CML); front-end developer Bart Daniels (VITO); architecture by João Dias Rodrigues, Sidney Niccolson and Arjan de Koning (CML); IO calculations by Arjan de Koning (CML); project manager and modelling Franco Donati (CML).
+The repository's `contributors.txt` credits Sidney Niccolson (CML) for the backend and Bart Daniels (VITO) for the frontend. João Dias Rodrigues, Sidney Niccolson and Arjan de Koning (CML) designed the architecture. Arjan de Koning (CML) implemented the input-output calculations. Franco Donati (CML) managed the project and worked on the modelling.

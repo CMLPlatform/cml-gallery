@@ -1,9 +1,8 @@
 ---
 import { render } from 'astro:content';
-import Base from '../../layouts/Base.astro';
-import Tag from '../../components/Tag.astro';
 import Embed from '../../components/Embed.astro';
 import Figure from '../../components/Figure.astro';
+import Base from '../../layouts/Base.astro';
 import { asset, href } from '../../lib/format';
 import { publishedProjects } from '../../lib/projects';
 
@@ -16,24 +15,40 @@ const { project } = Astro.props;
 const { data } = project;
 const { Content } = await render(project);
 
-// Only render the links a project actually has.
-const links = [
-  ['Repository', data.links.repo],
-  ['Live demo', data.links.demo],
-  ['Documentation', data.links.docs],
-  ['Paper', data.links.paper],
-].filter(([, url]) => url) as [string, string][];
+const destinations = [
+  ['demo', `Open ${data.name}`],
+  ['docs', 'Read the documentation'],
+  ['repo', 'View source code'],
+  ['paper', 'Read the paper'],
+] as const;
+const trailingSlash = /\/$/;
+const siteBase = new URL(href('/'), Astro.site).href.replace(trailingSlash, '');
+const links = destinations.flatMap(([key, label]) => {
+  const url = data.links[key];
+  if (!url || (key === 'demo' && new URL(url).href.replace(trailingSlash, '') === siteBase)) return [];
+  return [{ label, url }];
+});
 ---
 
 <Base title={`${data.name} · CML Project Gallery`} description={data.summary}>
   <article class="detail wrap">
-    <a class="back" href={href('/')}>&larr; All projects</a>
-    <p class="eyebrow" data-department={data.department}>
-      {data.department} · {data.type}
-      {data.status === 'proposal' && <span>{' · '}Proposed listing</span>}
-    </p>
-    <h1>{data.name}</h1>
-    <p class="lede">{data.summary}</p>
+    <a class="back" id="project-back" href={href('/')}>All projects</a>
+    <header class="detail-head">
+      <h1>{data.name}</h1>
+      <p class="detail-summary">{data.summary}</p>
+      {data.status === 'proposal' && <p class="proposal-note">Proposed listing for the official gallery.</p>}
+      {
+        links.length > 0 && (
+          <nav class="project-actions" aria-label="Project links">
+            {links.map(({ label, url }, index) => (
+              <a class:list={{ 'primary-action': index === 0 }} href={url} rel="noopener noreferrer">
+                {label}
+              </a>
+            ))}
+          </nav>
+        )
+      }
+    </header>
 
     {
       data.links.image && (
@@ -41,67 +56,74 @@ const links = [
       )
     }
 
-    <dl class="meta">
-      <div>
-        <dt>Authors</dt>
-        <dd>{data.authors.join(', ')}</dd>
-      </div>
-      <div>
-        <dt>Department</dt>
-        <dd>{data.department}</dd>
-      </div>
-      <div>
-        <dt>Type</dt>
-        <dd>{data.type}</dd>
-      </div>
-      {
-        data.tags.length > 0 && (
+    <div class="detail-grid">
+      <section class="prose" aria-labelledby="about-project">
+        <h2 id="about-project">About the project</h2>
+        <Content components={{ Embed, Figure }} />
+      </section>
+      <section class="reference" aria-labelledby="project-details">
+        <h2 id="project-details">Project details</h2>
+        <dl class="meta">
           <div>
-            <dt>Tags</dt>
-            <dd>
-              <ul class="tags">
-                {data.tags.map((t) => <Tag tag={t} />)}
-              </ul>
-            </dd>
+            <dt>{data.authors.length === 1 ? 'Author' : 'Authors'}</dt>
+            <dd>{data.authors.join(', ')}</dd>
           </div>
-        )
-      }
-      {
-        data.license && (
           <div>
-            <dt>Licence</dt>
-            <dd>
-              <a href={`https://spdx.org/licenses/${data.license}.html`}>{data.license}</a>
-            </dd>
+            <dt>Department</dt>
+            <dd>{data.department}</dd>
           </div>
-        )
-      }
-      {
-        data.doi && (
-          <div>
-            <dt>DOI</dt>
-            <dd>
-              <a href={`https://doi.org/${data.doi}`}>{data.doi}</a>
-            </dd>
-          </div>
-        )
-      }
-    </dl>
-
-    {
-      links.length > 0 && (
-        <div class="linkrow">
-          {links.map(([label, url]) => (
-            <a href={url} rel="noopener noreferrer">
-              {label} &nearr;
-            </a>
-          ))}
-        </div>
-      )
-    }
-
-    <div class="prose">
-      <Content components={{ Embed, Figure }} />
+          {
+            data.type !== 'other' && (
+              <div>
+                <dt>Type</dt>
+                <dd>{data.type[0].toUpperCase() + data.type.slice(1)}</dd>
+              </div>
+            )
+          }
+          {
+            data.license && (
+              <div>
+                <dt>Licence</dt>
+                <dd>
+                  <a href={`https://spdx.org/licenses/${data.license}.html`}>{data.license}</a>
+                </dd>
+              </div>
+            )
+          }
+          {
+            data.doi && (
+              <div>
+                <dt>DOI</dt>
+                <dd>
+                  <a href={`https://doi.org/${data.doi}`}>{data.doi}</a>
+                </dd>
+              </div>
+            )
+          }
+          {
+            data.tags.length > 0 && (
+              <div>
+                <dt>Topics</dt>
+                <dd>{data.tags.map((tag) => tag.replaceAll('-', ' ')).join(', ')}</dd>
+              </div>
+            )
+          }
+        </dl>
+      </section>
     </div>
   </article>
 </Base>
+
+<script>
+  import { filterQuery, readFilters } from '../../lib/filter.ts';
+
+  const query = filterQuery(readFilters(location.search));
+  const back = document.querySelector<HTMLAnchorElement>('#project-back');
+  if (query && back) {
+    const results = new URL(back.href);
+    results.search = query;
+    results.hash = 'projects';
+    back.href = results.href;
+    back.textContent = 'Back to results';
+  }
+</script>

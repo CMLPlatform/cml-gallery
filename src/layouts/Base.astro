@@ -9,6 +9,7 @@ interface Props {
   title: string;
   description?: string;
 }
+const isIndex = Astro.url.pathname === href('/');
 const { title, description = 'Software, data, and models from the Institute of Environmental Sciences (CML), Leiden University.' } =
   Astro.props;
 
@@ -16,7 +17,7 @@ const { title, description = 'Software, data, and models from the Institute of E
 const ogHash = createHash('sha256').update(readFileSync('public/og.png')).digest('hex').slice(0, 8);
 const ogImage = new URL(`${import.meta.env.BASE_URL}og.png?v=${ogHash}`, Astro.site).href;
 const ogAlt =
-  'CML Project Gallery: software, data and models built at CML, in one place. A ledger lists the first five entries: R9lab, r9cam, monitoring, RaMa-Scene and CML Project Gallery, each tagged software. Marked as a prototype, not an official CML site.';
+  'CML Project Gallery. Software, data and models for environmental research. A prototype, not an official CML site.';
 ---
 
 <!doctype html>
@@ -45,15 +46,8 @@ const ogAlt =
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href={href('/')} aria-label="CML Project Gallery, home">
-          <svg class="brand-mark" width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
-            <rect width="32" height="32" rx="6" fill="#2f6b4f"></rect>
-            <path d="M16 6C10 10 8 14 8 19a8 8 0 0 0 16 0c0-5-2-9-8-13z" fill="#f2f4f1"></path>
-            <path d="M16 9v14" stroke="#2f6b4f" stroke-width="1.4" fill="none"></path>
-          </svg>
-          <span class="brand-word">CML</span>
-        </a>
-        <span class="eyebrow">Project Gallery</span>
+        <a class="brand" href={href('/')}>CML Project Gallery</a>
+        <span class="header-context">Prototype. Not an official CML site.</span>
       </div>
     </header>
 
@@ -63,11 +57,12 @@ const ogAlt =
 
     <footer class="site-footer">
       <div class="wrap">
-        <span>Prototype for discussion: not an official CML site.</span>
-        <span>
-          Data: <a href={href('projects.json')}>projects.json</a>{' · '}<a href={href('schema.json')}>schema.json</a>
-        </span>
-        <a href="https://github.com/CMLPlatform">CMLPlatform on GitHub</a>
+        <nav class="footer-links" aria-label="Gallery resources">
+          {!isIndex && <a href="https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md">Contribute a project</a>}
+          <a href={href('projects.json')}>Project index (JSON)</a>
+          <a href={href('schema.json')}>Entry schema</a>
+          <a href="https://github.com/CMLPlatform">CMLPlatform on GitHub</a>
+        </nav>
       </div>
     </footer>
   </body>

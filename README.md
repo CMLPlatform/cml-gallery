@@ -26,7 +26,7 @@ review.
 
 The file *is* the contract: each entry is validated at build time against a typed
 schema ([`src/lib/entry.ts`](src/lib/entry.ts)), so a malformed entry
-fails the build with a clear message instead of shipping a broken card.
+fails the build with a clear message instead of publishing an incomplete entry.
 
 ## Add a project
 
@@ -70,6 +70,8 @@ review workflow changes locally before opening a pull request.
 serves the production site at `/cml-gallery/`. To run the light and dark axe
 checks, install Chromium with `pnpm exec playwright install chromium`, then
 run `pnpm run test:a11y` while the preview server is running.
+Run `node scripts/gallery-ui.mjs` against the same preview to check mobile layout,
+filtering, keyboard recovery and browsing without JavaScript.
 
 Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
 
@@ -81,7 +83,7 @@ Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
 | [`src/content/projects/`](src/content/projects/) | One Markdown file per project. `_TEMPLATE.md` is the template. |
 | [`src/pages/index.astro`](src/pages/index.astro) | Landing page: searchable, filterable project list. |
 | [`src/pages/projects/[slug].astro`](src/pages/projects/) | Per-project detail page. |
-| [`src/components/`](src/components/), [`src/scripts/filter.js`](src/scripts/filter.js) | Entry rows, filter bar, and the vanilla-JS filtering. |
+| [`src/components/`](src/components/), [`src/scripts/filter.js`](src/scripts/filter.js) | Project abstracts, filter controls, and the browser-side filtering. |
 | [`.github/workflows/`](.github/workflows/) | CI, deploy to GitHub Pages, optional ingestion. |
 
 ### Design notes
@@ -89,9 +91,10 @@ Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
 - **Astro static site**, typed content collections, **zero client framework**.
   Filtering and search are plain DOM over the server-rendered list, so the
   gallery still works with JavaScript disabled (the filter bar is hidden then).
+  Each entry shows its summary before category and credit. Project pages put
+  available actions before the reference details.
 - **Accessible by default:** semantic HTML, labelled and keyboard-navigable
-  filters, visible focus, WCAG-AA contrast, and colourblind-safe (Okabe-Ito)
-  category colours that are always paired with text. CI runs axe (WCAG 2.2 AA)
+  filters, visible focus, and light and dark colour schemes. CI runs axe (WCAG 2.2 AA)
   on every built page in light and dark mode.
 - **Fonts are self-hosted** (`@fontsource`), so fonts make no third-party
   requests. Optional browser telemetry sends data to the configured ingestion proxy.

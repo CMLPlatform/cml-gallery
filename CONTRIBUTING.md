@@ -13,7 +13,7 @@ flow is: **copy the template, fill it in, open a pull request.**
    ignored, which is why the template never shows up on the site.)
 
 2. **Fill in the fields.** The frontmatter (between the `---` lines) holds the
-   card details; the text below the second `---` is the longer description shown
+   project details; the text below the second `---` is the longer description shown
    on the project's own page.
 
    | Field | Required | Notes |
@@ -73,7 +73,7 @@ After launch, get the same confirmation before adding a new public card.
   the file next to your entry and link it relatively
   (`![describe the image](./my-project/chart.png)` for
   `src/content/projects/my-project/chart.png`); the site resizes it for you.
-  For the card/detail preview (`links.image`) or a `<Figure>`, put the file
+  For the project detail image (`links.image`) or a `<Figure>`, put the file
   under `public/images/` and write `/images/my-project/chart.png`. A path
   starting with `/` only works in those two places: in Markdown text it would
   point outside the gallery. Images are lazy-loaded automatically.
@@ -106,7 +106,7 @@ to its frontmatter.
 
 - **Reuse tags.** Before inventing a tag, glance at what existing projects use:
   shared tags make the filter far more useful.
-- **Keep the summary to one line.** It's the hook on the card; the detail comes
+- **Keep the summary to one line.** It tells readers what the project does in the index. The detail comes
   in the body.
 - **No login, no CMS.** A file and a PR is the entire contribution mechanism, on
   purpose: it keeps the site low-maintenance and every change reviewable.

@@ -1,50 +1,39 @@
 ---
-import type { CollectionEntry } from 'astro:content';
-import { deptColor, href } from '../lib/format';
+import type { CollectionEntry } from "astro:content";
+import { href } from "../lib/format";
 
 interface Props {
-  project: CollectionEntry<'projects'>;
-  n: number;
+  project: CollectionEntry<"projects">;
+  kind: string;
 }
-const { project, n } = Astro.props;
+
+const { project, kind } = Astro.props;
 const { data, id } = project;
-const search = `${data.name} ${data.summary} ${data.authors.join(' ')} ${data.tags.join(' ')}`.toLowerCase();
-const accession = String(n).padStart(2, '0');
+const search = [
+  data.name,
+  data.summary,
+  ...data.authors,
+  ...data.tags,
+  ...data.tags.map((tag) => tag.replaceAll("-", " ")),
+]
+  .join(" ")
+  .toLowerCase();
 ---
 
 <li
-  class="row"
-  style={`--dept:${deptColor(data.department)}`}
+  class="project-entry"
   data-department={data.department}
   data-type={data.type}
   data-tags={data.tags.join('|')}
   data-search={search}
 >
-  <span class="row-no" aria-hidden="true">{accession}</span>
-
-  <h2 class="row-name">
-    <a href={href(`projects/${id}/`)}>{data.name}</a>
-    {data.featured && (
-      <>
-        <span class="row-star" title="Featured" aria-hidden="true">★</span>
-        <span class="sr-only">Featured</span>
-      </>
-    )}
-  </h2>
-
-  <span class="row-type">{data.type}</span>
-
-  <p class="row-meta">
-    {/* explicit separator: Astro collapses the whitespace around a bare "·" */}
-    {data.status === 'proposal' && <span>Proposed listing{' · '}</span>}
-    <span class="dept-name">{data.department}</span>{' · '}<span class="authors">{data.authors.join(', ')}</span>
-  </p>
-
-  {
-    data.tags.length > 0 && (
-      <ul class="row-tags" aria-label="Tags">
-        {data.tags.map((t) => <li>{t}</li>)}
-      </ul>
-    )
-  }
+  <div class="project-main">
+    <h3><a href={href(`projects/${id}/`)}>{data.name}</a></h3>
+    <p class="project-summary">{data.summary}</p>
+  </div>
+  <div class="project-aside">
+    <p class="project-kind">{kind}</p>
+    <p class="project-credit">{data.authors.join(', ')}</p>
+    {data.status === 'proposal' && <p>Proposed listing</p>}
+  </div>
 </li>

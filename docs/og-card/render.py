@@ -1,12 +1,24 @@
-import os, pathlib
+"""Render the social preview and record its local source."""
+
+import os
+from pathlib import Path
+from struct import pack
+from zlib import crc32
+
 from playwright.sync_api import sync_playwright
 
-d = pathlib.Path(__file__).parent
-out = d.parent.parent / "public" / "og.png"
-with sync_playwright() as p:
-    b = p.chromium.launch(executable_path=os.environ.get("CHROME"))
-    pg = b.new_page(viewport={"width": 1200, "height": 630})
-    pg.goto(f"file://{d}/og-card.html")
-    pg.evaluate("document.fonts.ready")
-    pg.screenshot(path=str(out))
-    b.close()
+directory = Path(__file__).parent.resolve()
+source = directory / "og-card.html"
+output = directory.parent.parent / "public" / "og.png"
+with sync_playwright() as playwright:
+    browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME"))
+    page = browser.new_page(viewport={"width": 1200, "height": 630})
+    page.goto(source.as_uri())
+    page.evaluate("document.fonts.ready")
+    png = page.screenshot()
+    browser.close()
+
+# Record the local template in a standard PNG text chunk before IEND.
+origin = b"Source\0Chromium rendering of docs/og-card/og-card.html and base.css"
+chunk = b"tEXt" + origin
+output.write_bytes(png[:-12] + pack(">I", len(origin)) + chunk + pack(">I", crc32(chunk)) + png[-12:])

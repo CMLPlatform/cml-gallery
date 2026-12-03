@@ -1,62 +1,60 @@
 ---
 interface Props {
   departments: readonly string[];
-  types: readonly string[];
-  tags: string[];
-  contribute?: string;
+  types: { value: string; label: string }[];
+  tags: readonly string[];
 }
-const { departments, types, tags, contribute } = Astro.props;
+
+const { departments, types, tags } = Astro.props;
 ---
 
-<!-- The controls need filter.js; without JavaScript the full list shows and they would do nothing. -->
-<noscript><style>.console { display: none; }</style></noscript>
-<section class="console" aria-label="Filter the gallery">
-  <div class="wrap">
-    <div class="console-grid">
-      <div class="field search">
-        <label for="q">Find</label>
-        <input
-          type="search"
-          id="q"
-          name="q"
-          placeholder="name, author, keyword…"
-          autocomplete="off"
-        />
-      </div>
-      <div class="field">
-        <label for="dept">Dept</label>
-        <select id="dept" name="dept">
-          <option value="">all</option>
-          {departments.map((d) => <option value={d}>{d}</option>)}
-        </select>
-      </div>
-      <div class="field">
-        <label for="type">Type</label>
-        <select id="type" name="type">
-          <option value="">all</option>
-          {types.map((t) => <option value={t}>{t}</option>)}
-        </select>
-      </div>
-      {
-        contribute && (
-          <a class="add" href={contribute}>
-            + add via pull request
-          </a>
-        )
-      }
-    </div>
+<form class="index-tools" id="project-filters" role="search" aria-label="Projects" hidden>
+  <label class="search-field">
+    <span class="sr-only">Search projects</span>
+    <input type="search" id="q" name="q" placeholder="Search projects" autocomplete="off" />
+  </label>
 
-    {
-      tags.length > 0 && (
-        <div class="tagfilter" role="group" aria-label="Filter by tag">
-          <span class="eyebrow">Tags</span>
-          {tags.map((t) => (
-            <button type="button" class="tag-toggle" data-tag={t} aria-pressed="false">
-              {t}
-            </button>
+  <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options">
+    Filters
+  </button>
+
+  <div class="filter-options" id="filter-options" hidden>
+    <label data-facet hidden={types.length < 2}>
+      <span>Project type</span>
+      <select name="type">
+        <option value="">All types</option>
+        {types.map(({ value, label }) => <option value={value}>{label}</option>)}
+      </select>
+    </label>
+    <label data-facet hidden={departments.length < 2}>
+      <span>Department</span>
+      <select name="dept">
+        <option value="">All departments</option>
+        {departments.map((dept) => <option value={dept}>{dept}</option>)}
+      </select>
+    </label>
+    <details class="topic-facet" data-facet hidden={tags.length === 0}>
+      <summary>Topics</summary>
+      <fieldset id="project-topics" aria-describedby="topic-hint">
+        <legend class="sr-only">Topics</legend>
+        <p class="topic-hint" id="topic-hint">Projects can match any selected topic.</p>
+        <div class="topic-options">
+          {tags.map((tag) => (
+            <label>
+              <input type="checkbox" name="tags" value={tag} />
+              {tag.replaceAll('-', ' ')}
+            </label>
           ))}
         </div>
-      )
-    }
+      </fieldset>
+    </details>
+    <div class="filter-panel-actions">
+      <button type="button" id="show-results">Show results</button>
+    </div>
   </div>
-</section>
+
+  <div class="filter-actions" hidden>
+    <span id="active-facets" hidden></span>
+    <button type="button" id="clear-filters">Clear filters</button>
+  </div>
+</form>
