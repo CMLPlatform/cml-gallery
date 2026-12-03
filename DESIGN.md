@@ -1,37 +1,43 @@
 ---
 name: CML Project Gallery
-description: A working index of tools for environmental research.
+description: A catalogue of environmental research projects. The work goes first.
 colors:
-  paper: "#f7f5ef"
-  field: "#fffcf7"
-  ink: "#211f1a"
-  secondary: "#56544b"
-  rule: "#cec9be"
-  control: "#8a8477"
-  accent: "#3043a0"
-  accent-hover: "#23347f"
-  selection: "#dedff7"
-  research-paper: "#e9ebfb"
+  paper: "#eef1e8"
+  paper-dark: "#202521"
+  field: "#f8faf4"
+  field-dark: "#292f2a"
+  ink: "#202922"
+  ink-dark: "#f1f1e4"
+  secondary: "#4c584e"
+  secondary-dark: "#c3cabe"
+  rule: "#c7cbbd"
+  rule-dark: "#505c52"
+  control: "#758174"
+  control-dark: "#8c9a8d"
+  accent: "#23604c"
+  accent-dark: "#a7d6bb"
+  accent-hover: "#174634"
+  accent-hover-dark: "#c2e8d0"
+  selection: "#daeadc"
+  selection-dark: "#384e41"
+  research-paper: "#e6ede1"
+  research-paper-dark: "#303e34"
   scenario-rise: "#9c4a2b"
-  paper-dark: "#22211e"
-  field-dark: "#2b2924"
-  ink-dark: "#f4f0e5"
-  secondary-dark: "#c3beb0"
-  rule-dark: "#544f46"
-  control-dark: "#958d7e"
-  accent-dark: "#b7c1ff"
-  accent-hover-dark: "#d3d9ff"
-  selection-dark: "#3e4679"
-  research-paper-dark: "#30375a"
   scenario-rise-dark: "#f7ad83"
 typography:
-  display:
+  index-heading:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "clamp(1.9rem, 6.6vw, 3.55rem)"
+    fontWeight: 570
+    lineHeight: 1.06
+    letterSpacing: "-0.035em"
+  detail-heading:
     fontFamily: "Newsreader Variable, Georgia, serif"
     fontSize: "clamp(2.55rem, 6.25vw, 5.5rem)"
     fontWeight: 570
     lineHeight: 1.06
     letterSpacing: "-0.035em"
-  title:
+  record-title:
     fontFamily: "Newsreader Variable, Georgia, serif"
     fontSize: "clamp(1.65rem, 3vw, 2.4rem)"
     fontWeight: 570
@@ -40,144 +46,118 @@ typography:
   body:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "1.0625rem"
-    fontWeight: 400
     lineHeight: 1.53
-  label:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.9rem"
     fontWeight: 400
-    lineHeight: 1.53
-  figure-title:
-    fontFamily: "Newsreader Variable, Georgia, serif"
-    fontSize: "1.55rem"
-  figure-preview-title:
-    fontFamily: "Newsreader Variable, Georgia, serif"
-    fontSize: "1.2rem"
-    lineHeight: 1.05
-  figure-preview-label:
-    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
-    fontSize: "0.84rem"
-    lineHeight: 1.25
 rounded:
   control: "0.22rem"
 spacing:
-  gutter: "clamp(1.25rem, 5vw, 4rem)"
+  gutter: "clamp(1rem, 5vw, 4rem)"
   frame: "70rem"
   measure: "68ch"
-  control-gap: "0.4rem"
-  panel-inset: "0.75rem"
-components:
-  primary-action:
-    backgroundColor: "{colors.accent}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.control}"
-    padding: "0.4rem 0.9rem"
-  primary-action-hover:
-    backgroundColor: "{colors.accent-hover}"
-    textColor: "{colors.paper}"
-  filter-trigger:
-    textColor: "{colors.accent}"
-    rounded: "{rounded.control}"
-    padding: "0.44rem 0.63rem"
-  filter-trigger-expanded:
-    backgroundColor: "{colors.field}"
-    textColor: "{colors.accent}"
-  search-field:
-    backgroundColor: "{colors.field}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.control}"
-    padding: "0.36rem 0.62rem"
-  filter-panel:
-    backgroundColor: "{colors.field}"
-    padding: "{spacing.panel-inset}"
-  project-row:
-    textColor: "{colors.ink}"
-    padding: "0.88rem 0 0.95rem"
-  project-reference:
-    textColor: "{colors.ink}"
-  masthead:
-    textColor: "{colors.ink}"
 ---
 
 # Design System: CML Project Gallery
 
 ## Overview
 
-**Creative North Star: "A working research index"**
+**Creative North Star: “The work goes first”**
 
-Projects read like short abstracts on a shared sheet of paper. The title and summary explain what a project does before type or credit asks the reader to interpret it.
+Use the layout of a scientific index, with real evidence from the projects on
+the same page as their names. A good row tells the reader what they could do
+with the work before asking them to interpret its discipline. A good record
+shows how to try, inspect or cite the work.
 
-The index helps readers compare records. A record gives the project more space and puts the best available destination before the longer explanation and reference details.
-
-**Key Characteristics**
-
-- Warm paper, quiet rules and one cobalt accent.
-- Newsreader for titles and Atkinson Hyperlegible Next for reading, controls and credits.
-- An unboxed register with a compact masthead shared across pages.
+The gallery is a prototype, not an official institute site. Explain the scope
+in one short introduction and link to CML. The catalogue itself is the
+onboarding. Don't add a tour, a welcome card or a second call to action.
 
 ## Colors
 
-Cobalt marks links, the lead destination, focus and the top edge of the masthead. The site follows the reader's system preference by default. The shared Theme control lets readers choose Light or Dark and remembers that override. Both palettes keep the same roles.
+The catalogue uses a cool green-grey ground. Pine marks links, the register's
+top rule, the lead action and focus. Credits and captions are quieter than the
+project description. Both themes preserve those roles.
 
-- **Paper and Field** separate the page canvas from controls, the open filter panel and code blocks.
-- **Ink and Secondary** distinguish titles and body text from credits, captions, labels and counts.
-- **Rule and Control** separate content and outline inputs, respectively.
-- **Cobalt and Cobalt Hover** mark action. A project title starts in ink with a cobalt underline, then turns cobalt on hover or focus.
-- **Selection** is the tinted background for selected text, not a second action colour.
-- **Research paper** sets off the teardown figure and the selected scenario row. Cobalt marks decreases and copper marks increases in the scenario figure. Signed labels and the zero line carry the same meaning without colour.
+Keep the research figures distinct from the controls. Pale green separates
+figure surfaces from the page. Signed labels and the zero line distinguish
+decreases from increases even when you can't see the pine and rust accents.
+Keep third-party project marks in their own colours.
 
 ## Typography
 
-Newsreader Variable gives the headings the character of printed abstracts. Atkinson Hyperlegible Next keeps longer text and small labels clear.
-
-- The project record title uses the display scale. The index heading has its own responsive size.
-- The title scale sets project names in the register. Use sentence case for section headings, controls and metadata.
-- Use the body scale for reading. Summaries have a tighter line height, and credits and reference labels use the smaller label scale.
+Set headings in Newsreader and body text, controls and credits in Atkinson
+Hyperlegible Next. Keep the introduction at the same left edge as the titles.
+Use sentence case and resolve short orphaned lines when the browser supports
+it. Don't split a project title or shorten an author name to fit a column.
 
 ## Layout
 
-Use one centred frame with fluid gutters. A narrow screen stacks the compact introduction, puts credits below each summary and puts reference details after the article. Set the index heading to fit at most two lines at the supported widths. The search and Filters controls take the full available width at or below 35rem.
+Use the centred 70rem frame. The opening heading and its explanation each
+fit within two lines from 320 CSS pixels at the default font size. At larger
+text sizes let them wrap naturally. Don't use line clamping to meet the
+target.
 
-From 48rem, the introduction places its title and explanation side by side. The register gives type and credit a quiet column. Project records put the project details to the right of the article. Cap the article at the reading measure and let long names and links wrap.
+Put Search and Filters side by side. With Filters open, a complete first
+project summary must fit on a 320 × 680 viewport without scrolling. At
+390 × 844 the same holds with Topics open. Test with an active saved topic,
+not just an empty form.
+
+From 48rem, give records a steady secondary column for type and authors.
+Stack that column below the summary on narrow screens. On wider detail pages
+put the reference alongside the article, and put it after the article in
+reading order.
 
 ## Elevation & Depth
 
-Keep the page flat. Separate records, reference details and the footer with rules. The inset cobalt line marks the masthead without casting a shadow onto the page. The filter panel opens in the index flow, so it moves the records down instead of covering them.
+Keep the index flat. Rules separate entries and the inset form field colours
+distinguish the controls from the background. Opening Filters moves the
+results down a short distance. It never covers them.
 
 ## Shapes
 
-Reserve the small control radius for fields, buttons and the filled project link. Register rows and reference sections have no enclosing border or background panel. Use a two-pixel ink rule to mark the start of the register and the end of the project header.
+Reserve the small radius for inputs and filled actions. Register rows,
+reference sections and project figures don't need rounded containers.
 
 ## Components
 
 ### Masthead
 
-Put the linked gallery name next to “Prototype. Not an official CML site.” Keep the qualifier on both the index and project pages. Pair the identity with a native Theme select. Without JavaScript, the select is hidden and the system preference still applies.
+Put the linked gallery name and the prototype qualifier on every page. The
+theme picker shows a sun or moon for the displayed appearance and offers
+System, Light and Dark in a native control. Use the system preference when
+JavaScript is off. Keep the control keyboard-accessible and its touch target
+at least 44 CSS pixels.
 
 ### Index controls
 
-Keep Search and Filters in a single row. Start with Filters and Topics collapsed, even for shared filter URLs. The filter button stays in its cell when the shallow panel opens below both controls. Use the available width for type and department selects and bound the height of the Topics list. Keep the first project in view when Filters opens. Show the count and any active filters as text. Let the panel settle on open in 140 ms, with no transition under reduced motion. Closing, searching and resetting are immediate. Keep the static register visible when JavaScript is unavailable.
+Start with Filters and Topics collapsed, even on a shared URL. Use two
+columns for Type and Department when they fit and bound the height of Topics.
+Show the count and selected filters in text. Keep a working index without
+JavaScript. Give a no-results search one example and a clear way to reset.
 
 ### Register row
 
-Start with the underlined name and a short summary. Group the type and credit together in smaller type. Separate rows with a single horizontal rule and leave the summary text unboxed.
+Lead with the linked title and short purpose. Use an authentic icon where
+one is approved. Leave the space out when there isn't one. Align type and
+author, and mark proposals explicitly. On wide screens, a sourced data
+example may sit between the summary and credits if its detail page also
+carries it. Keep the credits aligned with the rest of the register.
 
-### Research figures
+### Project record
 
-Use a captioned figure when it lets readers see an actual observation or result. Keep the numbers and units in text and link to the source alongside the figure. The desktop index can preview one figure inside the relevant project row. The full figure stays on the project page at every width. In the scenario comparison, a labelled native select can highlight one region and explain its result. Keep the other results and the source visible, even without JavaScript.
+Put the main action ahead of any preview. Prefer a demo, then documentation,
+source code and a paper. Keep secondary links underlined and useful without
+icons. Show the citation, licence, relationships and resources as text.
+Caption figures and keep the numbers or takeaway available as text.
 
-### Project links
-
-Give just the first available destination the filled cobalt treatment. Prefer a demo, then documentation, source code and a paper. Leave the other destinations as underlined links and let links wrap as needed.
-
-### Project reference
-
-Set author, department and any available type, licence, DOI and topics as labels and values. Use a left rule in the wide layout and a top rule when the reference follows the article. Keep visible keyboard focus on all controls and links.
+A social share image can identify the project or show its work. Show it
+inside the article only if it illustrates the work and adds to the text.
+Serve reviewed project media locally. Don't turn social cards into the
+catalogue's layout.
 
 ## Do's and Don'ts
 
-- Do let the project name and purpose lead each record.
-- Do keep one filled destination and use underlined links for the rest.
-- Do keep the shared prototype qualifier visible.
-- Don't turn records into isolated cards or credits into badges.
-- Don't let filters cover the results or move the trigger when they open.
+- Do let researchers read the catalogue by scanning name, purpose and kind.
+- Do give curious readers a worked example when the project has one.
+- Do link “Institute of Environmental Sciences (CML)” to Leiden University.
+- Don't add decorative marks where a project has no approved logo.
+- Don't hide the prototype qualifier or make proposed work look official.

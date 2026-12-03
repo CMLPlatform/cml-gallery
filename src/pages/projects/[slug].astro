@@ -5,6 +5,7 @@ import Figure from '../../components/Figure.astro';
 import Base from '../../layouts/Base.astro';
 import { asset, href } from '../../lib/format';
 import { publishedProjects } from '../../lib/projects';
+import { projectMedia } from '../../lib/project-media';
 
 export async function getStaticPaths() {
   const entries = await publishedProjects();
@@ -17,6 +18,7 @@ export async function getStaticPaths() {
 
 const { project, related } = Astro.props;
 const { data } = project;
+const { icon, preview } = projectMedia(project.id) ?? {};
 const { Content } = await render(project);
 const aboutTitle = project.id === 'ramascene'
   ? 'What changes when an industry changes?'
@@ -37,11 +39,14 @@ const links = destinations.flatMap(([key, label]) => {
 });
 ---
 
-<Base title={`${data.name} · CML Project Gallery`} description={data.summary}>
+<Base title={`${data.name} · CML Project Gallery`} description={data.summary} shareImage={preview}>
   <article class="detail wrap">
     <a class="back" id="project-back" href={href('/')}>All projects</a>
     <header class="detail-head">
-      <h1>{data.name}</h1>
+      <div class="detail-title">
+        {icon && <img class="project-mark project-mark-large" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
+        <h1>{data.name}</h1>
+      </div>
       <p class="detail-summary">{data.summary}</p>
       {data.status === 'proposal' && <p class="proposal-note">Proposed listing for the official gallery.</p>}
       {
@@ -67,6 +72,15 @@ const links = destinations.flatMap(([key, label]) => {
       <section class="prose" aria-labelledby="about-project">
         <h2 id="about-project">{aboutTitle}</h2>
         <Content components={{ Embed, Figure }} />
+        {preview?.showOnPage && !data.links.image && (
+          <figure class="figure project-site-preview">
+            <img src={href(preview.path)} width={preview.width} height={preview.height} alt={preview.alt} loading="lazy" decoding="async" />
+            <figcaption>
+              {preview.caption && <>{preview.caption}{' '}</>}
+              <a href={preview.source}>Preview from the project site</a>
+            </figcaption>
+          </figure>
+        )}
       </section>
       <div class="reference">
         <section aria-labelledby="project-details">
@@ -148,6 +162,27 @@ const links = destinations.flatMap(([key, label]) => {
 </Base>
 
 <style>
+  .detail-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .detail-title h1 {
+    min-width: 0;
+  }
+
+  .project-mark-large {
+    margin: 0;
+    width: clamp(1.6rem, 3vw, 2.4rem);
+    height: clamp(1.6rem, 3vw, 2.4rem);
+  }
+
+  .project-site-preview {
+    max-width: 33rem;
+    margin-inline: 0;
+  }
+
   .reference section + section {
     border-top: 1px solid var(--rule);
     margin-top: 1.15rem;

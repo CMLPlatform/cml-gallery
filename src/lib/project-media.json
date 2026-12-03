@@ -1,0 +1,34 @@
+{
+  "r9lab": {
+    "site": "https://r9lab.io/",
+    "icon": {
+      "path": "project-media/r9lab/icon.svg",
+      "width": 240,
+      "height": 256
+    },
+    "preview": {
+      "path": "project-media/r9lab/preview.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "R9lab. Open product data for the circular economy.",
+      "source": "https://r9lab.io/images/og.png"
+    }
+  },
+  "ramascene-explorer": {
+    "site": "https://simonvanlierde.com/ramascene-explorer/",
+    "icon": {
+      "path": "project-media/ramascene-explorer/icon.svg",
+      "width": 32,
+      "height": 32
+    },
+    "preview": {
+      "path": "project-media/ramascene-explorer/preview.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "On a globe, bands connect Germany to the regions where its consumption caused emissions. In 2011, 49% of Germany's footprint was released abroad.",
+      "source": "https://simonvanlierde.com/ramascene-explorer/og.png",
+      "showOnPage": true,
+      "caption": "The Explorer maps where the emissions associated with a country’s consumption occur."
+    }
+  }
+}

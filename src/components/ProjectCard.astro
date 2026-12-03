@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { href } from "../lib/format";
+import { projectMedia } from "../lib/project-media";
 import R9labTeardown from "./R9labTeardown.astro";
 
 interface Props {
@@ -10,6 +11,7 @@ interface Props {
 
 const { project, kind } = Astro.props;
 const { data, id } = project;
+const icon = projectMedia(id)?.icon;
 const search = [
   data.name,
   data.summary,
@@ -29,7 +31,12 @@ const search = [
   data-search={search}
 >
   <div class="project-main">
-    <h3><a href={href(`projects/${id}/`)}>{data.name}</a></h3>
+    <h3>
+      <a href={href(`projects/${id}/`)}>
+        {icon && <img class="project-mark" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
+        {data.name}
+      </a>
+    </h3>
     <p class="project-summary">{data.summary}</p>
   </div>
   <div class="project-aside">
@@ -45,25 +52,24 @@ const search = [
     display: none;
   }
 
-  @media (min-width: 60rem) {
+  @media (min-width: 64rem) {
     .project-entry-with-preview {
-      grid-template-areas: 'summary figure' 'credit figure';
-      grid-template-rows: auto 1fr;
-      align-items: start;
+      grid-template-columns: minmax(0, 1fr) clamp(11rem, 21%, 15rem) clamp(10rem, 24%, 16rem);
+      grid-template-areas: 'record evidence credit';
     }
 
     .project-entry-with-preview .project-main {
-      grid-area: summary;
+      grid-area: record;
     }
 
     .project-entry-with-preview .project-aside {
       grid-area: credit;
-      display: flex;
     }
 
     .project-preview {
+      grid-area: evidence;
       display: block;
-      grid-area: figure;
+      align-self: start;
     }
   }
 </style>

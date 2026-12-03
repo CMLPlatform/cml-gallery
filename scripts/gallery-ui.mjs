@@ -253,12 +253,19 @@ test('the hero stays at two lines and gives the first project the early viewport
     const page = await openPage(t, { viewport: { width, height: 800 } });
     await openIndex(page);
     const heading = page.getByRole('heading', { level: 1 });
-    const lines = await heading.evaluate((element) => {
+    const countLines = (locator) => locator.evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
       return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
     });
-    assert.ok(lines <= 2, `Hero occupied ${lines} lines at ${width}px`);
+    const headingLines = await countLines(heading);
+    const description = page.locator('.intro-description');
+    const introLines = await countLines(description);
+    assert.match(await description.textContent(), /University’s Institute/);
+    assert.ok(headingLines <= 2, `Hero occupied ${headingLines} lines at ${width}px`);
+    assert.ok(introLines <= 2, `Introduction occupied ${introLines} lines at ${width}px`);
+    assert.equal(await page.getByRole('link', { name: 'Institute of Environmental Sciences (CML)' }).getAttribute('href'),
+      'https://www.universiteitleiden.nl/en/science/environmental-sciences');
     const firstProject = await projectLink(page, first).boundingBox();
     assert.ok(firstProject && firstProject.y <= 345, `First project starts at ${firstProject?.y}px at ${width}px`);
     await assertNoOverflow(page);
@@ -305,23 +312,35 @@ test('the theme chooser follows the system, persists an override, and is absent 
   const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
   const canvas = () => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor);
   assert.equal(await theme.inputValue(), 'system');
-  assert.equal(await canvas(), 'rgb(34, 33, 30)');
+  assert.equal(await canvas(), 'rgb(32, 37, 33)');
 
-  await theme.selectOption('light');
-  assert.equal(await canvas(), 'rgb(247, 245, 239)');
-  await projectLink(page, first).click();
+  assert.ok(await page.locator('[data-icon="dark"]').isVisible());
+  assert.equal(await page.locator('[data-icon="light"]').isVisible(), false);
+  await theme.focus();
+  assert.ok(await theme.evaluate((element) => element.matches(':focus-visible')));
+  await theme.press('ArrowDown');
   assert.equal(await theme.inputValue(), 'light');
-  assert.equal(await canvas(), 'rgb(247, 245, 239)');
+  assert.ok(await page.locator('[data-icon="light"]').isVisible());
 
+  assert.equal(await canvas(), 'rgb(238, 241, 232)');
+  assert.equal(await page.evaluate(() => localStorage.getItem('cml-gallery-theme')), 'light');
+  await projectLink(page, first).click();
+  await page.waitForURL((url) => url.pathname === projectPath(first));
+  await theme.waitFor({ state: 'visible' });
+  assert.equal(await theme.inputValue(), 'light');
+  assert.equal(await canvas(), 'rgb(238, 241, 232)');
+
+  await theme.selectOption('dark');
+  assert.ok(await page.locator('[data-icon="dark"]').isVisible());
   await theme.selectOption('system');
-  assert.equal(await canvas(), 'rgb(34, 33, 30)');
+  assert.equal(await canvas(), 'rgb(32, 37, 33)');
   await page.emulateMedia({ colorScheme: 'light' });
-  assert.equal(await canvas(), 'rgb(247, 245, 239)');
+  assert.equal(await canvas(), 'rgb(238, 241, 232)');
 
   const fallback = await openPage(t, { javaScriptEnabled: false, colorScheme: 'dark' });
   await openIndex(fallback);
   assert.equal(await fallback.getByRole('combobox', { name: 'Theme', exact: true }).count(), 0);
-  assert.equal(await fallback.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor), 'rgb(34, 33, 30)');
+  assert.equal(await fallback.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor), 'rgb(32, 37, 33)');
 });
 
 test('project resources link the gallery records and keep the original R9lab citation', async (t) => {
@@ -340,4 +359,37 @@ test('project resources link the gallery records and keep the original R9lab cit
   assert.ok(await related.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
   assert.ok(await resources.getByRole('link', { name: 'Scenario definitions' }).isVisible());
   assert.ok(await page.getByRole('link', { name: '10.5281/zenodo.23461260', exact: true }).isVisible());
+});
+
+test('reviewed logos and share images are served locally with the gallery fallback elsewhere', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await openIndex(page);
+  const localShare = () => page.locator('meta[property="og:image"]').getAttribute('content');
+  const fallback = new URL(await localShare());
+  assert.equal(fallback.pathname, new URL('og.png', root).pathname);
+
+  for (const id of ['r9lab', 'ramascene-explorer']) {
+    const project = projects.find((entry) => entry.id === id);
+    const icon = projectLink(page, project).locator('img');
+    assert.equal(await icon.getAttribute('src'), new URL(`project-media/${id}/icon.svg`, root).pathname);
+    assert.equal(await icon.getAttribute('alt'), '');
+    assert.ok(await icon.evaluate((image) => image.complete && image.naturalWidth > 0));
+    await projectLink(page, project).click();
+    const card = new URL(await localShare());
+    assert.equal(card.origin, new URL(project.url).origin);
+    assert.equal(card.pathname, new URL(`project-media/${id}/preview.png`, root).pathname);
+    assert.ok(card.searchParams.has('v'));
+    assert.equal(await page.locator('meta[property="og:image:width"]').getAttribute('content'), '1200');
+    assert.equal(await page.locator('meta[property="og:image:height"]').getAttribute('content'), '630');
+    assert.notEqual(await page.locator('meta[property="og:image:alt"]').getAttribute('content'), '');
+    const imageResponse = await page.request.get(new URL(card.pathname, root).href);
+    assert.equal(imageResponse.headers()['content-type'], 'image/png');
+    const visiblePreview = page.getByRole('link', { name: 'Preview from the project site' });
+    assert.equal(await visiblePreview.isVisible(), id === 'ramascene-explorer');
+
+    await openIndex(page);
+  }
+
+  await page.goto(new URL('projects/activity-browser/', root).href);
+  assert.equal(await localShare(), fallback.href);
 });

@@ -3,20 +3,20 @@
 @import "@fontsource/atkinson-hyperlegible-next/700.css";
 
 :root {
-  --paper: light-dark(#f7f5ef, #22211e);
-  --field: light-dark(#fffcf7, #2b2924);
-  --ink: light-dark(#211f1a, #f4f0e5);
-  --secondary: light-dark(#56544b, #c3beb0);
-  --rule: light-dark(#cec9be, #544f46);
-  --control: light-dark(#8a8477, #958d7e);
-  --accent: light-dark(#3043a0, #b7c1ff);
-  --accent-hover: light-dark(#23347f, #d3d9ff);
-  --selection: light-dark(#dedff7, #3e4679);
-  --research-paper: light-dark(#e9ebfb, #30375a);
+  --paper: light-dark(#eef1e8, #202521);
+  --field: light-dark(#f8faf4, #292f2a);
+  --ink: light-dark(#202922, #f1f1e4);
+  --secondary: light-dark(#4c584e, #c3cabe);
+  --rule: light-dark(#c7cbbd, #505c52);
+  --control: light-dark(#758174, #8c9a8d);
+  --accent: light-dark(#23604c, #a7d6bb);
+  --accent-hover: light-dark(#174634, #c2e8d0);
+  --selection: light-dark(#daeadc, #384e41);
+  --research-paper: light-dark(#e6ede1, #303e34);
   --scenario-rise: light-dark(#9c4a2b, #f7ad83);
   --display: "Newsreader Variable", Georgia, serif;
   --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
-  --gutter: clamp(1.25rem, 5vw, 4rem);
+  --gutter: clamp(1rem, 5vw, 4rem);
   --measure: 68ch;
   color-scheme: light dark;
 }
@@ -111,7 +111,7 @@ select {
 }
 
 .site-header {
-  box-shadow: inset 0 3px var(--accent);
+  border-top: 3px solid var(--accent);
   border-bottom: 1px solid var(--rule);
 }
 
@@ -148,25 +148,6 @@ select {
   line-height: 1.2;
 }
 
-.theme-control {
-  display: flex;
-  flex-direction: column;
-  gap: 0.16rem;
-  color: var(--secondary);
-  font-size: 0.85rem;
-  line-height: 1.15;
-}
-
-.theme-control select {
-  min-height: 2.75rem;
-  padding-inline: 0.3rem;
-  border: 1px solid var(--control);
-  border-radius: 0.22rem;
-  background: var(--field);
-  color: var(--ink);
-  font-size: 1.0625rem;
-}
-
 @media (min-width: 38rem) {
   .site-identity {
     display: flex;
@@ -178,30 +159,22 @@ select {
   .brand {
     min-height: 2.75rem;
   }
-
-  .theme-control {
-    flex-direction: row;
-    align-items: center;
-    gap: 0.5rem;
-  }
 }
 
 .intro {
-  display: grid;
-  padding-block: clamp(0.7rem, 1.65vw, 1.2rem) clamp(0.8rem, 1.8vw, 1.4rem);
-  align-items: center;
+  padding-block: clamp(0.72rem, 1.6vw, 1.2rem) clamp(0.78rem, 1.7vw, 1.3rem);
 }
 
 .intro h1 {
-  font-size: clamp(1.9rem, 5.2vw, 2.8rem);
+  font-size: clamp(1.9rem, 6.6vw, 3.55rem);
   font-variation-settings: "opsz" 68;
   letter-spacing: -0.035em;
 }
 
 .intro-description {
   max-width: 52ch;
-  margin: 0.35rem 0 0;
-  font-size: clamp(1rem, 1.5vw, 1.12rem);
+  margin: 0.3rem 0 0;
+  font-size: clamp(0.9rem, 2.05vw, 1.12rem);
   line-height: 1.36;
 }
 
@@ -217,7 +190,7 @@ select {
   align-items: flex-start;
   justify-content: space-between;
   gap: 0.35rem 1rem;
-  border-top: 2px solid var(--ink);
+  border-top: 2px solid var(--accent);
   padding-block: 0.45rem;
 }
 
@@ -477,6 +450,16 @@ select {
   text-decoration-thickness: 1px;
 }
 
+.project-mark {
+  display: inline-block;
+  flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  margin-inline-end: 0.4rem;
+  object-fit: contain;
+  vertical-align: -0.04em;
+}
+
 .project-entry h3 a:hover,
 .project-entry h3 a:focus-visible {
   color: var(--accent);
@@ -503,6 +486,7 @@ select {
 }
 
 .project-kind {
+  color: var(--accent);
   font-weight: 700;
 }
 
@@ -712,24 +696,22 @@ select {
   }
 }
 
+@supports (text-wrap: balance) {
+  .intro h1,
+  .intro-description {
+    text-wrap: balance;
+  }
+}
+
 @supports (text-wrap: pretty) {
-  .intro-description,
   .project-summary,
+  .project-credit,
   .detail-summary {
     text-wrap: pretty;
   }
 }
 
 @media (min-width: 48rem) {
-  .intro {
-    grid-template-columns: minmax(0, 1.8fr) minmax(14rem, 1fr);
-    gap: 0 2rem;
-  }
-
-  .intro-description {
-    margin-top: 0;
-  }
-
   .project-entry {
     grid-template-columns: minmax(0, 1fr) clamp(10rem, 24%, 16rem);
     align-items: baseline;
@@ -737,6 +719,8 @@ select {
 
   .project-aside {
     display: block;
+    border-inline-start: 1px solid var(--rule);
+    padding-inline-start: clamp(0.65rem, 1.3vw, 1.1rem);
   }
 
   .detail-grid {

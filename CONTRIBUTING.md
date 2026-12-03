@@ -108,6 +108,22 @@ After launch, get the same confirmation before adding a new public card.
   make it slower and every PR harder to review — so interactive content is
   embedded from its own host, not compiled in here.
 
+## Finding a project icon or social preview
+
+For a project with an approved public homepage, add its URL as `site` in
+[`src/lib/project-media.json`](src/lib/project-media.json) under the gallery
+slug. Run `node scripts/discover-project-media.mjs <slug>` to find its icon and
+Open Graph image. The command prints same-site candidates. It does not publish
+anything.
+
+Check that the project allows reuse before copying the files into
+`public/project-media/<slug>/`. Use a small SVG icon and a PNG preview (up to
+200 KiB). Record their paths and dimensions in the manifest, and give the
+preview alt text and a source link. Set `showOnPage` only if the preview helps
+explain the work. Credit the originals in
+[`public/project-media/ATTRIBUTION.md`](public/project-media/ATTRIBUTION.md).
+The gallery serves these icons and previews from its own files.
+
 ## Editing or removing a project
 
 Editing is the same flow: change the file, open a PR. To remove a project,

@@ -19,9 +19,9 @@ const contribute = "https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIB
 
 <Base title="CML Project Gallery">
   <section class="intro wrap" aria-labelledby="gallery-title">
-    <h1 id="gallery-title">Environmental research</h1>
+    <h1 id="gallery-title">Environmental research projects</h1>
     <p class="intro-description">
-      Software, datasets, models and guides from Leiden University’s Institute of Environmental Sciences (CML).
+      Software and data from Leiden University’s{' '}<a href="https://www.universiteitleiden.nl/en/science/environmental-sciences">Institute of Environmental Sciences (CML)</a>.
     </p>
   </section>
 
@@ -43,14 +43,14 @@ const contribute = "https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIB
     </ul>
 
     <div class="empty" id="empty" hidden>
-      <p>Try a different search or clear the filters.</p>
+      <p>Try a project name, a topic such as recycling, or clear the filters.</p>
     </div>
 
     {projects.some(({ data }) => data.status === 'proposal') && (
       <p class="contribute-note">Proposed listings are candidates for the official gallery.</p>
     )}
     <p class="contribute-note" id="contribute">
-      <a href={contribute}>Contribute a project</a> by adding a Markdown file in a pull request.
+      <a href={contribute}>Contribute a project</a> to the gallery.
     </p>
   </section>
 </Base>

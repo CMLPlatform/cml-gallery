@@ -17,15 +17,20 @@
   restore();
   document.addEventListener("DOMContentLoaded", () => {
     const select = document.querySelector("#site-theme");
+    const control = select?.closest("[data-theme-control]");
+    if (!control) return;
     const sync = () => {
       select.value = root.dataset.theme ?? "system";
+      control.dataset.preference = select.value;
     };
     sync();
     select.addEventListener("change", () => {
-      apply(select.value);
+      const preference = select.value;
+      apply(preference);
+      control.dataset.preference = preference;
       try {
-        if (select.value === "system") localStorage.removeItem(key);
-        else localStorage.setItem(key, select.value);
+        if (preference === "system") localStorage.removeItem(key);
+        else localStorage.setItem(key, preference);
       } catch {
         // Keep the new setting for this page when storage is unavailable.
       }
@@ -36,6 +41,6 @@
         sync();
       }
     });
-    select.closest("label").hidden = false;
+    control.hidden = false;
   });
 }
