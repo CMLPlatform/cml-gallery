@@ -35,7 +35,7 @@ async function audit(page, label) {
 }
 
 for (const colorScheme of ['light', 'dark']) {
-  const context = await browser.newContext({ colorScheme });
+  const context = await browser.newContext({ colorScheme, reducedMotion: 'reduce' });
   const page = await context.newPage();
   for (const path of pages) {
     await page.goto(new URL(path, root).href);
@@ -46,9 +46,9 @@ for (const colorScheme of ['light', 'dark']) {
   const filters = page.getByRole('button', { name: 'Filters', exact: true });
   if (await filters.isVisible()) {
     await filters.click();
+    await page.getByRole('dialog', { name: 'Filter projects' }).waitFor();
     await audit(page, `${colorScheme} / with Filters open`);
     filterStates++;
-
   }
   await context.close();
 }

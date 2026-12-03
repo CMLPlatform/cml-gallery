@@ -25,7 +25,7 @@ const { departments, types, tags } = Astro.props;
 
   <button type="submit" hidden>Search projects</button>
 
-  <button type="button" class="filter-trigger" id="filter-trigger" popovertarget="filter-options" aria-expanded="false" aria-describedby="filter-count-detail">
+  <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-describedby="filter-count-detail">
     <svg class="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <path d="M4 7h3m4 0h9M4 12h10m4 0h2M4 17h5m4 0h7M7 5v4m7 1v4m-5 1v4" />
     </svg>
@@ -34,56 +34,55 @@ const { departments, types, tags } = Astro.props;
 
   <span class="sr-only" id="filter-count-detail"></span>
 
-  <div class="filter-options" id="filter-options" popover="auto" hidden role="dialog" aria-labelledby="filter-title">
-    <div class="filter-header">
-      <h2 id="filter-title">Filter projects</h2>
-      <button class="filter-dismiss" type="button" popovertarget="filter-options" popovertargetaction="hide" aria-label="Close filters" autofocus>
-        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
-          <path d="m4 4 8 8m0-8-8 8" />
-        </svg>
-      </button>
-    </div>
-
-    <div class="filter-categories">
-      <label data-facet hidden={types.length < 2}>
-        <span>Project type</span>
-        <select name="type">
-          <option value="">All types</option>
-          {types.map(({ value, label }) => <option value={value}>{label}</option>)}
-        </select>
-      </label>
-      <label data-facet hidden={departments.length < 2}>
-        <span>Department</span>
-        <select name="dept">
-          <option value="">All</option>
-          {departments.map((dept) => <option value={dept}>{dept}</option>)}
-        </select>
-      </label>
-    </div>
-
-    <fieldset id="project-topics" aria-describedby="topic-hint" data-facet hidden={tags.length === 0}>
-      <legend>Topics</legend>
-      <p class="sr-only" id="topic-hint">Results match any selected topic.</p>
-      <div class="search-field">
-        <label class="sr-only" for="topic-search">Find a topic</label>
-        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
-          <circle cx="10.8" cy="10.8" r="6.1" />
-          <path d="m15.2 15.2 4.1 4.1" />
-        </svg>
-        <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
+  <wa-popover id="filter-options" for="filter-trigger" placement="bottom-end" distance="6" without-arrow>
+    <div class="filter-sheet">
+      <div class="filter-header">
+        <h2 id="filter-title">Filter projects</h2>
+        <button class="filter-dismiss" type="button" data-popover="close" aria-label="Close filters" autofocus>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="m4 4 8 8m0-8-8 8" />
+          </svg>
+        </button>
       </div>
-      <div class="topic-options">
-        {tags.map((tag) => (
-          <label>
-            <span>{tag.replaceAll('-', ' ')}</span>
-            <input type="checkbox" name="tags" value={tag} />
-          </label>
-        ))}
+
+      <div class="filter-categories">
+        <label data-facet hidden={types.length < 2}>
+          <span>Project type</span>
+          <select name="type">
+            <option value="">All types</option>
+            {types.map(({ value, label }) => <option value={value}>{label}</option>)}
+          </select>
+        </label>
+        <label data-facet hidden={departments.length < 2}>
+          <span>Department</span>
+          <select name="dept">
+            <option value="">All</option>
+            {departments.map((dept) => <option value={dept}>{dept}</option>)}
+          </select>
+        </label>
       </div>
-      <p class="topic-empty" id="topic-empty" hidden>No topics match. Try another word.</p>
-      <span class="sr-only" id="topic-search-status" role="status"></span>
-    </fieldset>
-  </div>
+
+      <fieldset id="project-topics" aria-describedby="topic-hint" data-facet hidden={tags.length === 0}>
+        <legend>Topics</legend>
+        <p class="topic-hint" id="topic-hint">Match any selected topic.</p>
+        <div class="search-field">
+          <label class="sr-only" for="topic-search">Find a topic</label>
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.1" />
+            <path d="m15.2 15.2 4.1 4.1" />
+          </svg>
+          <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
+        </div>
+        <div class="topic-options">
+          {tags.map((tag) => (
+            <wa-checkbox name="tags" value={tag} size="s">{tag.replaceAll('-', ' ')}</wa-checkbox>
+          ))}
+        </div>
+        <p class="topic-empty" id="topic-empty" hidden>No topics match. Try another word.</p>
+        <span class="sr-only" id="topic-search-status" role="status"></span>
+      </fieldset>
+    </div>
+  </wa-popover>
 
   <div class="filter-actions" hidden>
     <div id="active-facets" role="group" aria-label="Active filters"></div>

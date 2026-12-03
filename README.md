@@ -90,8 +90,9 @@ The renderer checks the centred square crop and wide-frame text insets.
 ### Design notes
 
 - **Astro static site**, typed content collections, **zero client framework**.
-  Filtering and search are plain DOM over the server-rendered list, so the
-  gallery still works with JavaScript disabled (the filter bar is hidden then).
+  The browser searches and filters the server-rendered list. The filter panel
+  and topic checkboxes use locally bundled Web Awesome components. With
+  JavaScript disabled, the full list remains browsable without search or filters.
   Each entry shows its summary before category and credit. Search and filters
   can be shared as a URL. An empty result can be reset to the full catalogue.
   Project pages put the main action first and surface their citation, related

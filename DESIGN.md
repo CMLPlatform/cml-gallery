@@ -30,6 +30,7 @@ colors:
   research-paper-dark: "oklch(25% 0.036 231)"
   scenario-rise: "oklch(46% 0.143 42)"
   scenario-rise-dark: "oklch(80% 0.117 50)"
+  floating-shadow: "oklch(15% 0.035 250 / 18%)"
 typography:
   index-heading:
     fontFamily: "Newsreader Variable, Georgia, serif"
@@ -69,7 +70,14 @@ typography:
     fontSize: "1.0625rem"
     lineHeight: 1.53
     fontWeight: 400
+  filter-heading:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "1.4rem"
+    fontWeight: 570
+    lineHeight: 1.06
+    letterSpacing: "-0.02em"
 rounded:
+  floating-panel: "0.75rem"
   control: "0.45rem"
 spacing:
   gutter: "clamp(1rem, 5vw, 4rem)"
@@ -181,12 +189,14 @@ share art when it shows the project more clearly.
 
 ### Index controls
 
-Start with Filters closed, even on a shared URL. Open one native popover
-with Project type and Department above the searchable topic list. The
-topic search never hides the other facets or changes project results by
-itself. Use 44-pixel topic rows with a checkmark and sea-glass fill for
-selections. Close with the close button, Escape, or a click outside. Results
-update as each filter changes, with no submit step.
+Start with Filters closed, even on a shared URL. Open one anchored Web
+Awesome popover over the results, without shifting them. Keep native Project
+type and Department pickers above the searchable topic list. Topic search
+narrows only that list. Its Web Awesome checkboxes use 44-pixel rows with
+a checkmark and sea-glass fill for selections. Close with the close button,
+Escape, or a click outside. Results update as each filter changes, with no
+submit step. Bundle only the components the catalogue uses, and theme them
+with the Gallery’s existing colours.
 
 Keep the unfiltered index browsable without JavaScript. Rank exact DOIs
 and matching project names first and keep visual and keyboard order the

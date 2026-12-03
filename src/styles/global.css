@@ -329,35 +329,39 @@ select {
   font-variant-numeric: tabular-nums;
 }
 
-.filter-options {
-  position: fixed;
-  inset: auto var(--gutter) 0.75rem auto;
-  width: min(25rem, calc(100vw - var(--gutter) - var(--gutter)));
-  max-height: min(27rem, calc(100dvh - 1.5rem));
-  overflow: auto;
-  margin: 0;
-  padding: 0.8rem;
-  border: 1px solid var(--rule);
-  border-radius: 0.85rem;
-  color: var(--ink);
-  background: var(--field);
-  box-shadow: 0 0.35rem 1.35rem oklch(15% 0.035 250 / 20%);
+#filter-options {
+  --max-width: calc(100vw - var(--gutter) - var(--gutter));
+  --show-duration: 120ms;
+  --hide-duration: 0ms;
+  --wa-color-focus: var(--accent);
+  --wa-form-control-border-color: var(--control);
+  --wa-form-control-background-color: var(--field);
+  --wa-form-control-value-color: var(--ink);
+  --wa-form-control-activated-color: var(--selection-ink);
+  --wa-color-brand-on-loud: var(--selection);
+  --wa-form-control-toggle-size: 1.05rem;
 }
 
-@supports (position-area: bottom span-left) {
-  .filter-trigger {
-    anchor-name: --gallery-filters;
-  }
+#filter-options::part(body) {
+  width: min(23rem, var(--max-width));
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--rule);
+  border-radius: 0.75rem;
+  color: var(--ink);
+  background: var(--field);
+  box-shadow: 0 0.4rem 1rem oklch(15% 0.035 250 / 18%);
+}
 
-  .filter-options {
-    inset: auto;
-    position-anchor: --gallery-filters;
-    position-area: bottom span-left;
-    position-try-fallbacks: flip-block;
-    align-self: start;
-    justify-self: end;
-    max-height: min(27rem, calc(100% - 1rem));
-    margin-block: 0.5rem;
+.filter-sheet {
+  max-block-size: min(23rem, 50dvh);
+  overflow: auto;
+  padding: 0.65rem 0.75rem 0.75rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #filter-options {
+    --show-duration: 0ms;
   }
 }
 
@@ -373,11 +377,11 @@ select {
   align-items: center;
   justify-content: space-between;
   gap: 0.5rem;
-  margin-bottom: 0.45rem;
+  margin-bottom: 0.25rem;
 }
 
 .filter-header h2 {
-  font-size: 1.5rem;
+  font-size: 1.4rem;
   letter-spacing: -0.02em;
 }
 
@@ -421,7 +425,7 @@ select {
 }
 
 .filter-categories span,
-.filter-options legend {
+.filter-sheet legend {
   margin-bottom: 0.25rem;
   color: var(--secondary);
   font-size: 0.9rem;
@@ -432,7 +436,7 @@ select {
   display: block;
 }
 
-.filter-options select {
+.filter-sheet select {
   display: block;
   width: 100%;
   min-height: 2.75rem;
@@ -444,14 +448,14 @@ select {
   font-size: 1rem;
 }
 
-.filter-options fieldset {
+.filter-sheet fieldset {
   min-inline-size: 0;
-  margin: 0.85rem 0 0;
+  margin: 0.65rem 0 0;
   padding: 0;
   border: 0;
 }
 
-.filter-options legend {
+.filter-sheet legend {
   padding: 0;
 }
 
@@ -459,45 +463,45 @@ select {
   font-size: 1rem;
 }
 
+.topic-hint {
+  margin: 0 0 0.32rem;
+  color: var(--secondary);
+  font-size: 0.86rem;
+  line-height: 1.25;
+}
+
 .topic-options {
-  max-height: 10.5rem;
+  max-block-size: min(8.35rem, 24dvh);
   overflow: auto;
   margin-top: 0.3rem;
 }
 
-.topic-options label {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  min-height: 2.75rem;
-  padding: 0.3rem 0.45rem;
+.topic-options wa-checkbox {
+  display: block;
   border-radius: var(--control-radius);
   font-size: 0.95rem;
   line-height: 1.2;
   overflow-wrap: anywhere;
-  cursor: pointer;
 }
 
-.topic-options input {
-  flex: none;
-  width: 1rem;
-  height: 1rem;
-  margin: 0;
+.topic-options wa-checkbox::part(checkbox) {
+  align-items: center;
+  min-block-size: 2.75rem;
+  padding: 0.3rem 0.55rem;
+}
+
+.topic-options wa-checkbox:hover {
+  background: var(--research-paper);
+}
+
+.topic-options wa-checkbox:state(checked) {
+  --wa-form-control-value-color: var(--selection-ink);
+  background: var(--selection);
+  font-weight: 700;
 }
 
 .search-field:has(.clear-search:not([hidden])) input {
   padding-inline-end: 2.75rem;
-}
-
-.topic-options label:hover {
-  background: var(--research-paper);
-}
-
-.topic-options label:has(input:checked) {
-  background: var(--selection);
-  color: var(--selection-ink);
-  font-weight: 700;
 }
 
 .topic-empty {
@@ -505,29 +509,6 @@ select {
   padding: 0.5rem 0.25rem;
   color: var(--secondary);
   font-size: 0.92rem;
-}
-
-@media (max-height: 38rem) {
-  .topic-options {
-    max-height: none;
-    overflow: visible;
-  }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .filter-options[data-open] {
-    animation: filter-settle 120ms ease-out;
-  }
-
-  @keyframes filter-settle {
-    from {
-      opacity: 0.9;
-    }
-
-    to {
-      opacity: 1;
-    }
-  }
 }
 
 .filter-actions {
@@ -886,12 +867,6 @@ select {
 
 .site-footer p {
   margin: 0;
-}
-
-@supports (accent-color: auto) {
-  .topic-options {
-    accent-color: var(--accent);
-  }
 }
 
 @supports (text-wrap: balance) {

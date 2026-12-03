@@ -1,3 +1,6 @@
+import "@awesome.me/webawesome/dist/styles/themes/default.css";
+import "@awesome.me/webawesome/dist/components/checkbox/checkbox.js";
+import "@awesome.me/webawesome/dist/components/popover/popover.js";
 import { filterQuery, matchesFacets, readFilters } from "../lib/filter.ts";
 import { createSearch } from "../lib/search.ts";
 
@@ -13,7 +16,8 @@ const topicSearchStatus = document.getElementById("topic-search-status");
 const topicWordBreak = /[\s-]+/;
 const trigger = document.getElementById("filter-trigger");
 const panel = document.getElementById("filter-options");
-panel.hidden = typeof panel.showPopover !== "function";
+await panel.updateComplete;
+panel.dialog.setAttribute("aria-label", document.getElementById("filter-title").textContent);
 const activeCount = document.getElementById("filter-count");
 const activeCountDetail = document.getElementById("filter-count-detail");
 const actions = form.querySelector(".filter-actions");
@@ -67,23 +71,20 @@ function restoreSelect(select, value) {
 
 function restoreTopics(values) {
   const topics = new Map(
-    [...topicList.querySelectorAll("input")].map((input) => [input.value, input]),
+    [...topicList.children].map((checkbox) => [checkbox.value, checkbox]),
   );
   for (const value of new Set(values)) {
-    let input = topics.get(value);
-    if (!input) {
-      const label = document.createElement("label");
-      input = document.createElement("input");
-      input.type = "checkbox";
-      input.name = "tags";
-      input.value = value;
-      const text = document.createElement("span");
-      text.textContent = `${value.replaceAll("-", " ")} (no projects)`;
-      label.append(text, input);
-      topicList.append(label);
-      unlisted.push(label);
+    let checkbox = topics.get(value);
+    if (!checkbox) {
+      checkbox = document.createElement("wa-checkbox");
+      checkbox.name = "tags";
+      checkbox.value = value;
+      checkbox.size = "s";
+      checkbox.textContent = `${value.replaceAll("-", " ")} (no projects)`;
+      topicList.append(checkbox);
+      unlisted.push(checkbox);
     }
-    input.checked = true;
+    checkbox.checked = true;
   }
   if (values.length) topicsField.hidden = false;
 }
@@ -101,7 +102,7 @@ function updateActiveFacets(topics) {
   const facets = [
     ...(typeFilter.value ? [{ input: typeFilter, kind: "project type", label: typeFilter.selectedOptions[0].text }] : []),
     ...(dept.value ? [{ input: dept, kind: "department", label: dept.selectedOptions[0].text }] : []),
-    ...topics.map((input) => ({ input, kind: "topic", label: input.parentElement.textContent.trim() })),
+    ...topics.map((input) => ({ input, kind: "topic", label: input.textContent.trim() })),
   ];
   const key = JSON.stringify(facets.map(({ kind, label }) => [kind, label]));
   if (facetKey !== key) {
@@ -136,7 +137,7 @@ function updateActiveFacets(topics) {
 }
 
 function apply() {
-  const topics = [...topicList.querySelectorAll("input:checked")];
+  const topics = [...topicList.children].filter((checkbox) => checkbox.checked);
   const filters = {
     q: q.value,
     dept: dept.value,
@@ -172,7 +173,7 @@ function apply() {
   const facetCount = updateActiveFacets(topics);
   clearSearch.hidden = !q.value;
   if (proposalNote) proposalNote.hidden = !results.some(({ element }) => element.hasAttribute("data-proposal"));
-  trigger.hidden = panel.hidden || !panel.querySelector("[data-facet]:not([hidden])");
+  trigger.hidden = !panel.querySelector("[data-facet]:not([hidden])");
 
   const count = `${cards.length} ${cards.length === 1 ? "project" : "projects"}`;
   const shown = results.length;
@@ -202,33 +203,30 @@ function filterTopics() {
 
 topicSearch.addEventListener("input", filterTopics);
 
-function closeFilters() {
-  if (panel.hidePopover && panel.matches(":popover-open")) panel.hidePopover();
-}
-
-topicSearch.addEventListener("keydown", (event) => {
-  if (event.key === "Escape" && !event.isComposing) {
-    event.preventDefault();
-    closeFilters();
-  }
-});
-
-panel.addEventListener("beforetoggle", ({ newState }) => {
-  const open = newState === "open";
-  trigger.setAttribute("aria-expanded", String(open));
-  panel.toggleAttribute("data-open", open);
-  if (!open && topicSearch.value) {
+panel.addEventListener("wa-hide", () => {
+  if (topicSearch.value) {
     topicSearch.value = "";
     filterTopics();
   }
 });
 
+// A search input can consume Escape before it leaves the field.
+topicSearch.addEventListener("keydown", (event) => {
+  if (event.isComposing) return;
+  if (event.key === "Enter") {
+    event.preventDefault();
+    topicList.querySelector("wa-checkbox:not([hidden])")?.focus();
+  } else if (event.key === "Escape") {
+    event.preventDefault();
+    panel.hide();
+    focusFilters();
+  }
+});
+
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (document.activeElement === topicSearch) {
-    topicList.querySelector("label:not([hidden]) input")?.focus();
-  } else if (document.activeElement === q && q.value.trim() && firstResult) {
-    closeFilters();
+  if (document.activeElement === q && q.value.trim() && firstResult) {
+    panel.hide();
     firstResult.focus();
   }
 });
@@ -250,7 +248,7 @@ clearSearch.addEventListener("click", () => {
 });
 
 function resetFilters(searchText) {
-  closeFilters();
+  panel.hide();
   form.reset();
   q.value = searchText;
   for (const item of unlisted.splice(0)) item.remove();

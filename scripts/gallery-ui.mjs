@@ -262,16 +262,17 @@ test('the Filters panel settles without moving its trigger and respects reduced 
     const page = await openPage(t, { reducedMotion });
     await openIndex(page);
     const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-    const panel = page.locator('#filter-options');
+    const panel = page.getByRole('dialog', { name: 'Filter projects' });
     const before = await trigger.boundingBox();
     await trigger.click();
     assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
     assert.deepEqual(await trigger.boundingBox(), before);
-    const duration = await panel.evaluate((element) => getComputedStyle(element).animationDuration);
-    assert.equal(duration, reducedMotion === 'reduce' ? '0s' : '0.12s');
+    const duration = await panel.evaluate((element) => getComputedStyle(element).getPropertyValue('--show-duration'));
+    const milliseconds = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
+    assert.equal(milliseconds, reducedMotion === 'reduce' ? 0 : 120);
     await trigger.click();
     assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
-    assert.equal(await panel.isVisible(), false);
+    await panel.waitFor({ state: 'hidden' });
   }
 });
 
@@ -353,15 +354,18 @@ test('opening Filters overlays the results without moving them at any tested wid
     assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
     assert.deepEqual(await first.boundingBox(), before, 'Opening Filters must not shift the results');
     assert.equal(await page.evaluate(() => scrollY), 0);
-    const rect = await panel.boundingBox();
+    await panel.waitFor();
+    const sheet = page.locator('.filter-sheet');
+    await sheet.waitFor();
+    const rect = await sheet.boundingBox();
     assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= viewport.width && rect.y >= 0
       && rect.y + rect.height <= viewport.height, 'The overlay fits short and wide viewports');
-    assert.ok(await panel.getByRole('combobox', { name: 'Project type' }).isVisible());
-    assert.ok(await panel.getByRole('combobox', { name: 'Department' }).isVisible());
-    assert.ok(await panel.getByRole('searchbox', { name: 'Find a topic' }).isVisible());
-    assert.ok(await panel.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
+    assert.ok(await page.getByRole('combobox', { name: 'Project type' }).isVisible());
+    assert.ok(await page.getByRole('combobox', { name: 'Department' }).isVisible());
+    assert.ok(await page.getByRole('searchbox', { name: 'Find a topic' }).isVisible());
+    assert.ok(await page.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
     await page.keyboard.press('Escape');
-    assert.equal(await panel.isVisible(), false);
+    await panel.waitFor({ state: 'hidden' });
     assert.ok(await trigger.evaluate((button) => button === document.activeElement));
     await assertNoOverflow(page);
   }
@@ -374,7 +378,7 @@ test('clicking outside dismisses Filters without changing the selections', async
   const panel = page.getByRole('dialog', { name: 'Filter projects' });
   await trigger.click();
   await search(page).click();
-  assert.equal(await panel.isVisible(), false);
+  await panel.waitFor({ state: 'hidden' });
   assert.ok(await search(page).evaluate((input) => input === document.activeElement));
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
 });
@@ -645,6 +649,35 @@ test('related project links carry the filters back to the original search', asyn
   assert.equal(await search(page).inputValue(), 'RaMa-Scene');
 });
 
+test('Gallery filters use locally bundled Web Awesome controls and apply every facet', async (t) => {
+  const page = await openPage(t, { colorScheme: 'dark' });
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  const external = [];
+  await page.route('**/*', (route) => {
+    if (new URL(route.request().url()).origin === root.origin) return route.continue();
+    external.push(route.request().url());
+    return route.abort();
+  });
+  await openIndex(page);
+  await page.getByRole('button', { name: 'Filters', exact: true }).press('Enter');
+  const panel = page.getByRole('dialog', { name: 'Filter projects' });
+  await panel.waitFor();
+  assert.ok(await page.evaluate(() => typeof document.querySelector('wa-popover')?.show === 'function' &&
+    typeof document.querySelector('wa-checkbox')?.checked === 'boolean'),
+    'The filter overlay and topic checkboxes are upgraded Web Awesome elements');
+  await page.getByRole('combobox', { name: 'Project type' }).selectOption('software');
+  await page.getByRole('combobox', { name: 'Department' }).selectOption('Industrial Ecology');
+  await page.getByRole('checkbox', { name: 'circular economy', exact: true }).press('Space');
+  const query = new URL(page.url()).searchParams;
+  assert.equal(query.get('type'), 'software');
+  assert.equal(query.get('dept'), 'Industrial Ecology');
+  assert.equal(query.get('tags'), 'circular-economy');
+  assert.ok(await projectLink(page, r9lab).isVisible());
+  assert.deepEqual(errors, []);
+  assert.deepEqual(external, [], 'The filter UI does not fetch assets from a CDN');
+});
+
 test('topic search is local to the picker and a checkbox applies immediately', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page);
@@ -658,7 +691,7 @@ test('topic search is local to the picker and a checkbox applies immediately', a
   assert.equal(await page.locator('#topic-search-status').textContent(), '1 matching topic');
   await topicSearch.press('Enter');
   const topic = page.getByRole('checkbox', { name: 'circular economy', exact: true });
-  assert.equal(await topic.evaluate((checkbox) => checkbox === document.activeElement), true);
+  assert.equal(await topic.evaluate((checkbox) => checkbox === checkbox.getRootNode().activeElement), true);
   await topic.press('Space');
   assert.ok(await topic.isChecked());
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
@@ -668,7 +701,7 @@ test('topic search is local to the picker and a checkbox applies immediately', a
   assert.ok(await page.getByText('No topics match. Try another word.').isVisible());
   assert.ok(await projectLink(page, r9lab).isVisible());
   await topicSearch.press('Escape');
-  assert.equal(await topicSearch.isVisible(), false);
+  await topicSearch.waitFor({ state: 'hidden' });
   assert.ok(await trigger.evaluate((button) => button === document.activeElement));
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
 });
@@ -679,9 +712,9 @@ test('the mobile overlay has an explicit close action and no apply step', async 
   const trigger = page.getByRole('button', { name: 'Filters', exact: true });
   await trigger.click();
   const panel = page.getByRole('dialog', { name: 'Filter projects' });
-  assert.equal(await panel.getByRole('button', { name: 'Show results', exact: true }).count(), 0);
-  await panel.getByRole('button', { name: 'Close filters' }).click();
-  assert.equal(await panel.isVisible(), false);
+  assert.equal(await page.getByRole('button', { name: 'Show results', exact: true }).count(), 0);
+  await page.getByRole('button', { name: 'Close filters' }).click();
+  await panel.waitFor({ state: 'hidden' });
   assert.ok(await trigger.evaluate((element) => element === document.activeElement));
   await assertNoOverflow(page);
 });
