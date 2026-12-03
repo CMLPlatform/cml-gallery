@@ -15,7 +15,7 @@ can showcase their work in one place.
 
 [![Screenshot of the gallery landing page: a searchable, filterable list of CML projects](docs/screenshot.png)](https://cmlplatform.github.io/cml-gallery/)
 
-> **Proposal-stage prototype.** Built to demonstrate an approach for discussion with the institute. It is **not an official CML site**, and the gallery holds its first five entries.
+> **Proposal-stage prototype.** Built to demonstrate an approach for discussion with the institute. It is **not an official CML site**.
 
 ## The idea
 
@@ -101,6 +101,8 @@ Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
 
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds and
 publishes to **GitHub Pages** on every push to `main`.
+Before moving to the official domain, follow the
+[project opt-in checklist](CONTRIBUTING.md#before-the-official-launch).
 
 Before the first deploy:
 

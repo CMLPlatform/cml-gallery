@@ -36,6 +36,7 @@ const accession = String(n).padStart(2, '0');
 
   <p class="row-meta">
     {/* explicit separator: Astro collapses the whitespace around a bare "·" */}
+    {data.status === 'proposal' && <span>Proposed listing{' · '}</span>}
     <span class="dept-name">{data.department}</span>{' · '}<span class="authors">{data.authors.join(', ')}</span>
   </p>
 

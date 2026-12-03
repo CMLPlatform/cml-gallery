@@ -6,3 +6,6 @@ PNGs = "PNGs"
 [default.extend-words]
 # The gallery and social card share this CSS custom property.
 vermillion = "vermillion"
+
+# Given name in author credits.
+Christiaan = "Christiaan"

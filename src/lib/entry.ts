@@ -66,6 +66,7 @@ export const entrySchema = z
 
     // Curation
     featured: z.boolean().default(false),
+    status: z.literal('proposal').optional(),
 
     // Set true for machine-generated or work-in-progress entries. Draft entries
     // are excluded from the built site; the ingest script writes its drafts

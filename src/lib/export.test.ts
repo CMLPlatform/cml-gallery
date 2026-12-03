@@ -32,3 +32,9 @@ it('the JSON Schema describes the input: defaulted fields are optional', () => {
   assert.deepEqual(schema.required, ['name', 'summary', 'authors', 'department', 'type']);
   assert.deepEqual(schema.properties?.department, { type: 'string', enum: [...DEPARTMENTS] });
 });
+
+it('a proposed listing stays marked in the export', () => {
+  const proposal = entrySchema.parse({ ...data, status: 'proposal' });
+  assert.equal(toRecord({ id: 'r9lab', data: proposal }, 'https://example.org/').status, 'proposal');
+  assert.equal(entrySchema.safeParse({ ...data, status: 'approved' }).success, false);
+});
