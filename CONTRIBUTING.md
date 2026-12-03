@@ -84,6 +84,20 @@ You don't need to change the site's code.
 5. **Open a pull request.** Commit your new file and open a PR. A maintainer
    reviews and merges; the site rebuilds and deploys automatically.
 
+## Adding a Research Trail
+
+1. Copy [the recycled-steel trail](src/content/trails/recycled-steel.md) to a
+   new Markdown file in `src/content/trails/`. Use lowercase words and hyphens
+   in the filename. For example, `material-recovery.md` creates
+   `/cml-gallery/trails/material-recovery/`.
+2. Replace the `title`, `question`, and `sources`. Give each source a `label`
+   (how it relates to the trail), a `name`, and a full web `url`. Keep sources
+   in reading order and cite the exact dataset version used, if applicable.
+3. Put the result, method, and a next step in the Markdown body. Use headings
+   from level two and make the result readable without JavaScript.
+4. Run `just check`. Start `pnpm run preview` and open the new trail at its
+   URL. No route, template, or navigation changes are needed.
+
 ## Adding a picture, chart, or interactive element
 
 - **A picture or static chart** works in any entry. In the Markdown text, put

@@ -1,0 +1,74 @@
+---
+import { getCollection, render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const trails = await getCollection('trails');
+  return trails.map((entry) => ({ params: { slug: entry.id }, props: { trail: entry } }));
+}
+
+const { trail } = Astro.props;
+const { title, question, sources } = trail.data;
+const { Content } = await render(trail);
+---
+
+<Base title={`${title} · Research Trail · CML Project Gallery`} description={question}>
+  <article class="detail wrap">
+    <h1>{title}</h1>
+    <p class="lede">{question}</p>
+
+    <div class="prose trail">
+      <Content />
+
+      <h2>Sources</h2>
+      <dl class="trail-sources">
+        {sources.map(({ label, name, url }) => (
+          <div>
+            <dt>{label}</dt>
+            <dd><a href={url}>{name}</a></dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </article>
+</Base>
+
+<style>
+  .trail :global(table) {
+    border-collapse: collapse;
+    width: 100%;
+    margin-block: 1.25rem;
+  }
+
+  .trail :global(caption) {
+    text-align: start;
+    font-weight: 700;
+    padding-block-end: 0.5rem;
+  }
+
+  .trail :global(th),
+  .trail :global(td) {
+    border-block-end: 1px solid var(--line);
+    padding: 0.5rem;
+    text-align: start;
+  }
+
+  .trail :global(th:last-child),
+  .trail :global(td:last-child) {
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .trail-sources > div {
+    border-block-start: 1px solid var(--line);
+    padding-block: 0.65rem;
+  }
+
+  .trail-sources dt {
+    color: var(--ink-soft);
+  }
+
+  .trail-sources dd {
+    margin: 0;
+  }
+</style>
