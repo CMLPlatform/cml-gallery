@@ -17,6 +17,7 @@ const activeFacets = document.getElementById("active-facets");
 const resultLine = document.getElementById("result-line");
 const empty = document.getElementById("empty");
 const emptyHelp = empty.querySelector("p");
+const defaultEmptyHelp = emptyHelp.textContent;
 const resetCatalogue = document.getElementById("reset-catalogue");
 const clearSearch = document.getElementById("clear-search");
 const clearFilters = document.getElementById("clear-filters");
@@ -174,7 +175,7 @@ function apply() {
   if (!empty.hidden) {
     emptyHelp.textContent = facetCount
       ? (queryText ? "Try a different search or clear the filters." : "Try fewer filters or clear them to see all projects.")
-      : "Try a project name or a topic such as recycling.";
+      : defaultEmptyHelp;
   }
 }
 

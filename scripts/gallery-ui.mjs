@@ -175,8 +175,9 @@ test('keyboard reset from zero results restores records and a useful focus targe
   await projectLink(page, first).waitFor({ state: 'hidden' });
   const reset = page.getByRole('button', { name: 'Clear search', exact: true });
   assert.ok(await reset.isVisible(), 'The reset button is visible from the zero-result state');
+  assert.ok(await page.getByText('Try a shorter topic, such as recycling, or search for a project by name.').isVisible());
   assert.equal(await page.locator('#proposal-note').isVisible(), false);
-  assert.equal(await page.getByRole('link', { name: 'Contribute a project', exact: true }).count(), 1);
+  assert.equal(await page.getByRole('main').getByRole('link', { name: 'Contribute a project', exact: true }).count(), 1);
   assert.ok(await reset.evaluate((button) => button.tabIndex >= 0), 'The reset button is tabbable');
   await reset.focus();
   await page.keyboard.press('Enter');
@@ -207,6 +208,10 @@ test('the no-JavaScript index keeps every published project visible', async (t) 
   const page = await openPage(t, { javaScriptEnabled: false });
   await openIndex(page, '?q=unmatched-test-query-9595');
   assert.equal(await search(page).count(), 0, 'No inert search box is exposed');
+  const contribute = page.getByRole('main').getByRole('link', { name: 'Contribute a project', exact: true });
+  assert.equal(await contribute.count(), 1, 'The contribution guide is linked from the catalogue');
+  assert.match(await contribute.getAttribute('href'), /\/CONTRIBUTING\.md$/);
+  await assertFullyShown(contribute, 'Contribution link');
   for (const project of projects) {
     assert.ok(await projectLink(page, project).isVisible(), `${project.name} is missing from the no-JavaScript index`);
   }
@@ -570,12 +575,13 @@ test('the record header surfaces data and resources before the full article', as
     assert.equal(await dataAction.innerText(), 'View dataset record');
     assert.equal(await dataAction.getAttribute('href'), `https://doi.org/${project.doi}`);
     assert.ok(await dataAction.isVisible());
+    assert.ok(await page.getByText('See the dataset record for citation details and reuse terms.', { exact: true }).isVisible());
   }
   await page.goto(new URL(projectPath(r9lab), root).href);
   const actions = page.getByRole('navigation', { name: 'Project links' });
   assert.equal(await actions.getByRole('link').first().getAttribute('href'), r9lab.links.demo);
   for (const [label, target] of [
-    ['Citation', 'project-citation'], ['Related projects', 'related-projects'], ['Resources', 'project-resources'],
+    ['Project DOI', 'project-citation'], ['Related projects', 'related-projects'], ['Resources', 'project-resources'],
   ]) {
     await actions.getByRole('link', { name: label, exact: true }).click();
     assert.equal(new URL(page.url()).hash, '#' + target);
@@ -590,6 +596,7 @@ test('short research queries find their records without guessing at unrelated re
   for (const [q, id] of [
     ['product repair', 'r9lab'], ['pesticides', 'pesticide-atlas'],
     ['DPP', 'data-model-for-digital-product-passports'], ['machine learning', 'ai4ie-resource-hub'],
+    ['steel recycling', 'ramascene'], ['recycled steel', 'ramascene'],
   ]) {
     await search(page).fill(q);
     const expected = new URL(`projects/${id}/`, root).pathname;

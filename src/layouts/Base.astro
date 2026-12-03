@@ -4,7 +4,7 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import Rum from '../components/Rum.astro';
 import ThemeControl from '../components/ThemeControl.astro';
-import { href } from '../lib/format';
+import { contributionGuide, href } from '../lib/format';
 import themeScript from '../scripts/theme.js?raw';
 
 interface Props {
@@ -73,7 +73,7 @@ const ogImage = new URL(`${href(image.path)}?v=${ogHash}`, Astro.site).href;
       <div class="wrap">
         <nav class="footer-links" aria-label="Gallery resources">
           <a href={href('/#projects')}>Projects</a>
-          <a href="https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md">Contribute a project</a>
+          <a href={contributionGuide}>Contribute a project</a>
           <a href={href('projects.json')}>Project index (JSON)</a>
           <a href={href('schema.json')}>Entry schema</a>
           <a href="https://github.com/CMLPlatform">CMLPlatform on GitHub</a>

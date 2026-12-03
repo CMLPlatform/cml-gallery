@@ -6,3 +6,5 @@ export const href = (path: string) =>
 
 // An image `src` from an entry: a `/images/…` path gets the base, a full URL stays as it is.
 export const asset = (src: string) => (src.startsWith('/') && !src.startsWith('//') ? href(src) : src);
+
+export const contributionGuide = 'https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md';

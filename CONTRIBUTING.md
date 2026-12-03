@@ -1,8 +1,19 @@
 # Adding a project
 
-Your project appears on the gallery when a single Markdown file describing it
-lands in `src/content/projects/`. You never touch the site's code. The whole
-flow is: **copy the template, fill it in, open a pull request.**
+Propose a listing by adding one Markdown file to `src/content/projects/`.
+You don't need to change the site's code.
+
+## Before you submit
+
+- List software, data, models or other resources that are already public and
+  have a documented CML contribution. Link to the original project or deposit
+  and credit the people who made it. The Gallery does not host their files.
+- Agree on the listing, wording, credit, department and links with the project
+  team. If the team has not replied or declines, keep the entry in draft.
+  A Gallery maintainer checks eligibility and team confirmation before merging.
+- In the prototype, `status: proposal` marks a candidate for the official
+  Gallery. It does not replace the project team's agreement to be listed.
+  Remove the label only when the listing is approved for the official Gallery.
 
 ## Step by step
 
@@ -64,21 +75,6 @@ flow is: **copy the template, fill it in, open a pull request.**
 
 5. **Open a pull request.** Commit your new file and open a PR. A maintainer
    reviews and merges; the site rebuilds and deploys automatically.
-
-## Before the official launch
-
-The GitHub Pages demo may list already-public projects with a documented CML
-contribution. Credit the team and link to the original project or deposit.
-The gallery does not rehost the software or data. Set `status: proposal` to
-mark a demo card that has not been confirmed for the official gallery.
-
-Before launching on a domain of its own, ask the team behind each card whether
-they want to be listed. Show them the proposed wording, credit, department and
-links. Record their confirmation and remove `status: proposal` before listing
-the card on the official site.
-If a team declines or has not replied, keep its card in draft.
-
-After launch, get the same confirmation before adding a new public card.
 
 ## Adding a picture, chart, or interactive element
 

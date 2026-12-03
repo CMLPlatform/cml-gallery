@@ -64,12 +64,13 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
               </a>
             ))}
             {articlePreview && <a href="#project-preview">See a preview</a>}
-            {hasCitationJump && <a class="reference-jump" href="#project-citation">Citation</a>}
+            {hasCitationJump && <a class="reference-jump" href="#project-citation">Project DOI</a>}
             {related.length > 0 && <a class="reference-jump" href="#related-projects">Related projects</a>}
             {hasResources && <a class="reference-jump" href="#project-resources">Resources</a>}
           </nav>
         )
       }
+      {datasetRecord && <p class="record-note">See the dataset record for citation details and reuse terms.</p>}
     </header>
 
     {
@@ -201,6 +202,12 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
 
   .project-site-preview {
     margin: 0.65rem 0 1.4rem;
+  }
+
+  .record-note {
+    margin: 0.5rem 0 0;
+    color: var(--secondary);
+    font-size: 0.9rem;
   }
 
   .project-site-preview,

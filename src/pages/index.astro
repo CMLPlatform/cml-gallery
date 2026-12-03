@@ -2,6 +2,7 @@
 import FilterBar from "../components/FilterBar.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import Base from "../layouts/Base.astro";
+import { contributionGuide } from "../lib/format.ts";
 import { publishedProjects } from "../lib/projects.ts";
 
 const projects = await publishedProjects();
@@ -29,6 +30,7 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
       <p class="result-line" role="status" id="result-line">
         {projects.length} {projects.length === 1 ? 'project' : 'projects'}
       </p>
+      <a class="contribute" href={contributionGuide}>Contribute a project</a>
       <FilterBar {departments} {types} {tags} />
     </div>
 
@@ -39,7 +41,7 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
     </ul>
 
     <div class="empty" id="empty" hidden>
-      <p>Try a project name or a topic such as recycling.</p>
+      <p>Try a shorter topic, such as recycling, or search for a project by name.</p>
       <button id="reset-catalogue" type="button">Show all projects</button>
     </div>
 
@@ -48,6 +50,16 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
     )}
   </section>
 </Base>
+
+<style>
+  .contribute {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2rem;
+    margin-inline-start: auto;
+    font-size: 0.9rem;
+  }
+</style>
 
 <script>
   import '../scripts/filter.js';

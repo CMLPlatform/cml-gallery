@@ -110,7 +110,7 @@ The renderer checks the centred square crop and wide-frame text insets.
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds and
 publishes to **GitHub Pages** on every push to `main`.
 Before moving to the official domain, follow the
-[project opt-in checklist](CONTRIBUTING.md#before-the-official-launch).
+[project opt-in checklist](CONTRIBUTING.md#before-you-submit).
 
 Before the first deploy:
 
