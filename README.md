@@ -128,6 +128,17 @@ For Cloudflare Pages instead: build command `pnpm run build`, output directory
 Browser telemetry stays disabled until `PUBLIC_RUM_ENDPOINT` names an approved
 HTTPS ingestion proxy. See [the rollout and verification steps](docs/browser-telemetry.md).
 
+## Refresh project citations
+
+Run `pnpm run citations` with [uv](https://docs.astral.sh/uv/) installed.
+The refresh uses CiteSync to look up each published entry by its project DOI
+or public GitHub repository. It skips entries without either identifier and
+never substitutes the DOI of a paper about the project. Review the diff in
+`src/data/project-citations.json` before committing it. A failed look-up leaves
+an existing citation for the same source intact and exits with a nonzero status.
+Rebuild after reviewing the diff to preview the new downloads. Normal builds
+and page views serve these files without calling citation providers.
+
 ## Optional: automated ingestion
 
 Hand-authored entries are the primary path. As an **optional** supplement, a

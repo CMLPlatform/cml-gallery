@@ -1,0 +1,225 @@
+{
+  "ai4ie-resource-hub": {
+    "source": "https://github.com/simonvanlierde/awesome-ai4ie",
+    "citation": {
+      "id": "awesome-ai-for-industrial-ecology",
+      "type": "software",
+      "title": "Awesome AI for Industrial Ecology",
+      "author": [
+        {
+          "family": "van Lierde",
+          "given": "Simon"
+        }
+      ],
+      "URL": "https://github.com/simonvanlierde/awesome-ai4ie"
+    }
+  },
+  "data-model-for-digital-product-passports": {
+    "source": "10.5281/zenodo.18925212",
+    "citation": {
+      "id": "data-model-for-digital-product-passports",
+      "type": "dataset",
+      "title": "Data model for Digital Product Passports",
+      "author": [
+        {
+          "family": "DANACI",
+          "given": "TUGBA"
+        },
+        {
+          "family": "Donati",
+          "given": "Franco"
+        },
+        {
+          "family": "Cinelli",
+          "given": "Marco"
+        },
+        {
+          "family": "van Nielen",
+          "given": "Sander"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            3,
+            27
+          ]
+        ]
+      },
+      "version": "1.0",
+      "publisher": "Zenodo",
+      "DOI": "10.5281/zenodo.18925212",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.18925212"
+    }
+  },
+  "exiobase-3": {
+    "source": "10.5281/zenodo.3583070",
+    "citation": {
+      "id": "exiobase-3",
+      "type": "dataset",
+      "title": "EXIOBASE 3",
+      "author": [
+        {
+          "family": "Wood",
+          "given": "Richard"
+        },
+        {
+          "family": "Stadler",
+          "given": "Konstantin"
+        },
+        {
+          "family": "Rasul",
+          "given": "Kajwan"
+        },
+        {
+          "family": "Deck",
+          "given": "Candy Eugenie Charlotte Anquetil Ep"
+        },
+        {
+          "family": "Lutter",
+          "given": "Stephan"
+        },
+        {
+          "family": "Kroiss",
+          "given": "Andreas"
+        },
+        {
+          "family": "Giljum",
+          "given": "Stefan"
+        },
+        {
+          "family": "JIANG",
+          "given": "MENG"
+        },
+        {
+          "family": "Kuenen",
+          "given": "Jeroen"
+        },
+        {
+          "family": "Hertwich",
+          "given": "Edgar"
+        },
+        {
+          "family": "Tukker",
+          "given": "Arnold"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            9,
+            30
+          ]
+        ]
+      },
+      "version": "3.11.2",
+      "publisher": "Zenodo",
+      "DOI": "10.5281/zenodo.3583070",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.3583070"
+    }
+  },
+  "monitoring": {
+    "source": "https://github.com/CMLPlatform/monitoring",
+    "citation": {
+      "id": "observability-stack",
+      "type": "software",
+      "title": "Observability stack",
+      "author": [
+        {
+          "family": "van Lierde",
+          "given": "Simon"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            12,
+            3
+          ]
+        ]
+      },
+      "version": "0.6.0",
+      "URL": "https://github.com/CMLPlatform/monitoring"
+    }
+  },
+  "r9cam": {
+    "source": "https://github.com/CMLPlatform/r9cam",
+    "citation": {
+      "id": "r9cam",
+      "type": "software",
+      "title": "r9cam",
+      "author": [
+        {
+          "family": "van Lierde",
+          "given": "Simon"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            11,
+            22
+          ]
+        ]
+      },
+      "version": "0.8.2",
+      "URL": "https://github.com/CMLPlatform/r9cam"
+    }
+  },
+  "r9lab": {
+    "source": "10.5281/zenodo.16637742",
+    "citation": {
+      "id": "r9lab",
+      "type": "software",
+      "title": "R9lab: an open research platform for product disassembly data",
+      "author": [
+        {
+          "family": "van Lierde",
+          "given": "Simon"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            10,
+            13
+          ]
+        ]
+      },
+      "version": "v0.5.0",
+      "DOI": "10.5281/zenodo.16637742",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.16637742"
+    }
+  },
+  "ramascene-explorer": {
+    "source": "10.5281/zenodo.23461260",
+    "citation": {
+      "id": "rama-scene-explorer",
+      "type": "software",
+      "title": "RaMa-Scene Explorer",
+      "author": [
+        {
+          "family": "van Lierde",
+          "given": "Simon"
+        }
+      ],
+      "issued": {
+        "date-parts": [
+          [
+            2026,
+            12,
+            1
+          ]
+        ]
+      },
+      "version": "v0.9.1",
+      "DOI": "10.5281/zenodo.23461260",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.23461260"
+    }
+  }
+}

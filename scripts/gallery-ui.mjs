@@ -2,6 +2,7 @@
 // Run against the built site: node scripts/gallery-ui.mjs [http://localhost:4321/cml-gallery/]
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { after, test } from 'node:test';
 import { chromium } from 'playwright';
 
@@ -586,6 +587,25 @@ test('the record header surfaces data and resources before the full article', as
     await actions.getByRole('link', { name: label, exact: true }).click();
     assert.equal(new URL(page.url()).hash, '#' + target);
     assert.ok(await page.locator('#' + target).isVisible());
+  }
+});
+
+test('reviewed project citations download without JavaScript', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  const citations = JSON.parse(await readFile(new URL('../src/data/project-citations.json', import.meta.url), 'utf8'));
+  for (const project of projects) {
+    await page.goto(new URL(projectPath(project), root).href);
+    const link = page.getByRole('link', { name: 'Download citation (CSL JSON)', exact: true });
+    const snapshot = citations[project.id];
+    if (!snapshot) {
+      assert.equal(await link.count(), 0, project.id);
+      continue;
+    }
+    const href = await link.getAttribute('href');
+    assert.ok(href?.startsWith(new URL('citations/', root).pathname));
+    const response = await page.request.get(new URL(href, root).href);
+    assert.ok(response.ok(), project.id);
+    assert.deepEqual(await response.json(), [snapshot.citation]);
   }
 });
 

@@ -3,9 +3,11 @@ import { render } from 'astro:content';
 import Embed from '../../components/Embed.astro';
 import Figure from '../../components/Figure.astro';
 import Base from '../../layouts/Base.astro';
+import citations from '../../data/project-citations.json' with { type: 'json' };
 import { asset, href } from '../../lib/format';
 import { publishedProjects } from '../../lib/projects';
 import { projectMedia } from '../../lib/project-media';
+import { projectCitation } from '../../lib/project-citations';
 
 export async function getStaticPaths() {
   const entries = await publishedProjects();
@@ -18,6 +20,7 @@ export async function getStaticPaths() {
 
 const { project, related } = Astro.props;
 const { data } = project;
+const citation = projectCitation(citations, project.id, data);
 const { icon, preview } = projectMedia(project.id) ?? {};
 const articlePreview = preview?.showOnPage && !data.links.image ? preview : undefined;
 const sankeyPreview = project.id === 'ai4ie-resource-hub';
@@ -56,7 +59,7 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
       <p class="detail-summary">{data.summary}</p>
       {data.status === 'proposal' && <p class="proposal-note">Proposed listing for the official gallery.</p>}
       {
-        (links.length > 0 || hasCitationJump || related.length > 0 || hasResources || articlePreview) && (
+        (links.length > 0 || citation || hasCitationJump || related.length > 0 || hasResources || articlePreview) && (
           <nav class="project-actions" aria-label="Project links">
             {links.map(({ label, url }, index) => (
               <a class:list={{ 'primary-action': index === 0 }} href={url} rel="noopener noreferrer">
@@ -65,6 +68,7 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
             ))}
             {articlePreview && <a href="#project-preview">See a preview</a>}
             {hasCitationJump && <a class="reference-jump" href="#project-citation">Project DOI</a>}
+            {citation && <a class="reference-jump" href={href(`citations/${project.id}.csl.json`)} download>Download citation (CSL JSON)</a>}
             {related.length > 0 && <a class="reference-jump" href="#related-projects">Related projects</a>}
             {hasResources && <a class="reference-jump" href="#project-resources">Resources</a>}
           </nav>
