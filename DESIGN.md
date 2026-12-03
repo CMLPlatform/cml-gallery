@@ -43,6 +43,17 @@ typography:
     fontSize: "0.9rem"
     fontWeight: 400
     lineHeight: 1.53
+  figure-title:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "1.55rem"
+  figure-preview-title:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "1.2rem"
+    lineHeight: 1.05
+  figure-preview-label:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "0.84rem"
+    lineHeight: 1.25
 rounded:
   control: "0.22rem"
 spacing:
@@ -145,6 +156,10 @@ Keep search and Filters in a single row. The filter button stays in its cell whe
 ### Register row
 
 Start with the underlined name and a short summary. Group the type and credit together in smaller type. Separate rows with a single horizontal rule and leave the summary text unboxed.
+
+### Research figures
+
+Use a captioned figure when it lets readers see an actual observation or result. Keep the numbers and units in text and link to the source alongside the figure. The desktop index can preview one figure inside the relevant project row. The full figure stays on the project page at every width.
 
 ### Project links
 

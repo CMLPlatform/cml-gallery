@@ -14,6 +14,9 @@ export async function getStaticPaths() {
 const { project } = Astro.props;
 const { data } = project;
 const { Content } = await render(project);
+const aboutTitle = project.id === 'ramascene'
+  ? 'What changes when an industry changes?'
+  : 'About the project';
 
 const destinations = [
   ['demo', `Open ${data.name}`],
@@ -58,7 +61,7 @@ const links = destinations.flatMap(([key, label]) => {
 
     <div class="detail-grid">
       <section class="prose" aria-labelledby="about-project">
-        <h2 id="about-project">About the project</h2>
+        <h2 id="about-project">{aboutTitle}</h2>
         <Content components={{ Embed, Figure }} />
       </section>
       <section class="reference" aria-labelledby="project-details">

@@ -1,6 +1,7 @@
 ---
 import type { CollectionEntry } from "astro:content";
 import { href } from "../lib/format";
+import R9labTeardown from "./R9labTeardown.astro";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -21,7 +22,7 @@ const search = [
 ---
 
 <li
-  class="project-entry"
+  class:list={['project-entry', { 'project-entry-with-preview': id === 'r9lab' }]}
   data-department={data.department}
   data-type={data.type}
   data-tags={data.tags.join('|')}
@@ -36,4 +37,33 @@ const search = [
     <p class="project-credit">{data.authors.join(', ')}</p>
     {data.status === 'proposal' && <p>Proposed listing</p>}
   </div>
+  {id === 'r9lab' && <div class="project-preview"><R9labTeardown compact /></div>}
 </li>
+
+<style>
+  .project-preview {
+    display: none;
+  }
+
+  @media (min-width: 60rem) {
+    .project-entry-with-preview {
+      grid-template-areas: 'summary figure' 'credit figure';
+      grid-template-rows: auto 1fr;
+      align-items: start;
+    }
+
+    .project-entry-with-preview .project-main {
+      grid-area: summary;
+    }
+
+    .project-entry-with-preview .project-aside {
+      grid-area: credit;
+      display: flex;
+    }
+
+    .project-preview {
+      display: block;
+      grid-area: figure;
+    }
+  }
+</style>

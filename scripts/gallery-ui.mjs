@@ -165,3 +165,29 @@ test('mobile detail puts the primary action above the DOI without horizontal scr
   assert.ok((await primary.boundingBox()).y < (await doi.boundingBox()).y, 'The demo goes above ancillary metadata');
   await assertNoOverflow(page);
 });
+
+test('research figures and their source links work without JavaScript', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await openIndex(page);
+  assert.equal(await page.getByText('Inside a laptop', { exact: true }).isVisible(), false);
+
+  await page.setViewportSize({ width: 1280, height: 800 });
+  assert.ok(await page.getByText('Inside a laptop', { exact: true }).isVisible());
+  const thirdSummary = await page.getByText(projects[2].summary, { exact: true }).boundingBox();
+  assert.ok(thirdSummary && thirdSummary.y + thirdSummary.height <= 800, 'The figure keeps three summaries above the desktop fold');
+
+  await page.setViewportSize(viewport);
+  await projectLink(page, r9lab).click();
+  assert.ok(await page.getByText('Cooling fan', { exact: true }).isVisible());
+  assert.equal(await page.getByRole('link', { name: /see r9lab teardown/i }).getAttribute('href'),
+    'https://app.r9lab.io/products/464');
+  await page.getByRole('link', { name: /see how r9cam captures/i }).click();
+  assert.equal(new URL(page.url()).pathname, new URL('projects/r9cam/', root).pathname);
+
+  await page.goto(new URL('projects/ramascene/', root).href);
+  assert.ok(await page.getByRole('heading', { name: 'What changes when an industry changes?' }).isVisible());
+  assert.ok(await page.getByText('Three regions from a published RaMa-Scene scenario, not a forecast.', { exact: false }).isVisible());
+  assert.equal(await page.getByRole('link', { name: /Donati et al/ }).getAttribute('href'),
+    'https://doi.org/10.1111/jiec.13046');
+  await assertNoOverflow(page);
+});

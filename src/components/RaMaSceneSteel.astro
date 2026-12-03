@@ -1,0 +1,107 @@
+---
+const regions = [
+  { name: 'Rest of Europe', change: -0.03 },
+  { name: 'China', change: -0.02 },
+  { name: 'United States', change: 0.01 },
+];
+const limit = 0.04;
+---
+
+<figure class="scenario" aria-labelledby="steel-scenario">
+  <figcaption id="steel-scenario">
+    <strong>Using more recycled steel in electrical machinery</strong>
+    <span>Modelled change in greenhouse gas emissions from the baseline</span>
+  </figcaption>
+  <ul class="comparison" role="list">
+    {regions.map(({ name, change }) => (
+      <li>
+        <span>{name}</span>
+        <strong>{change < 0 ? '−' : '+'}{Math.abs(change).toFixed(2)}%</strong>
+        <span
+          class:list={['comparison-track', { decrease: change < 0 }]}
+          style={`--span: ${(Math.abs(change) / limit) * 50}%`}
+          aria-hidden="true"
+        ></span>
+      </li>
+    ))}
+  </ul>
+  <p class="scenario-source">
+    Three regions from a published RaMa-Scene scenario, not a forecast.{' '}
+    <a href="https://doi.org/10.1111/jiec.13046">Donati et al. (2021), section 4.3</a>.
+  </p>
+</figure>
+
+<style>
+  .scenario {
+    margin: 1.2rem 0;
+    padding: 1rem 1.15rem;
+    background: var(--field);
+    border-block: 1px solid var(--rule);
+  }
+
+  .scenario figcaption strong {
+    display: block;
+    font-family: var(--display);
+    font-size: 1.55rem;
+    font-weight: 570;
+    line-height: 1.1;
+  }
+
+  .scenario figcaption span,
+  .scenario-source {
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
+
+  .comparison {
+    list-style: none;
+    padding: 0;
+    margin: 0.8rem 0;
+    display: grid;
+    gap: 0.58rem;
+  }
+
+  .comparison li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0.23rem 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .comparison-track {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 0.42rem;
+    background: var(--rule);
+  }
+
+  .comparison-track::before,
+  .comparison-track::after {
+    position: absolute;
+    content: '';
+    height: 100%;
+  }
+
+  .comparison-track::before {
+    left: 50%;
+    z-index: 1;
+    width: 1px;
+    background: var(--ink);
+  }
+
+  .comparison-track::after {
+    left: 50%;
+    width: var(--span);
+    background: var(--ink);
+  }
+
+  .comparison-track.decrease::after {
+    left: auto;
+    right: 50%;
+    background: var(--accent);
+  }
+
+  .scenario-source {
+    margin: 0;
+  }
+</style>

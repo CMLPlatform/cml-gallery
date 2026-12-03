@@ -20,9 +20,14 @@ links:
 featured: true
 ---
 
+import R9labTeardown from '../../components/R9labTeardown.astro';
+import { href } from '../../lib/format';
+
 Take a product apart and record its components in R9lab. In the collection app you can log materials, weight, dimensions and photos. You can also note how the product comes apart and whether its parts can be recycled or remanufactured. The plan is to release the records as a citable dataset under CC BY 4.0.
 
-To automate photo capture, use [r9cam to pair a Raspberry Pi camera with R9lab](https://docs.r9lab.io/user-guides/r9cam/).
+<R9labTeardown />
+
+<a href={href('projects/r9cam/')}>See how r9cam captures teardown photos</a>. A Raspberry Pi can photograph components at the workbench and send those images to R9lab.
 
 The project aims to turn the work repairers, refurbishers and recyclers already do into data for industrial ecology and circular economy research. That includes life cycle assessment and using computer vision to analyse images.
 
