@@ -58,9 +58,16 @@ test('reads only the head of an explicit, HTTPS project site without following r
 test('approved previews exist locally, match declared dimensions and fit the media budget', async () => {
   for (const { site, icon, preview } of Object.values(manifest)) {
     if (icon) {
-      const file = await readFile(new URL(`../public/${icon.path}`, import.meta.url), 'utf8');
-      assert.match(file, /^<svg\b/);
-      assert.ok(Buffer.byteLength(file) < 4 * 1024, `${icon.path} is larger than 4 KiB`);
+      const file = await readFile(new URL(`../public/${icon.path}`, import.meta.url));
+      if (icon.path.endsWith('.png')) {
+        assert.equal(file.subarray(12, 16).toString(), 'IHDR');
+        assert.equal(file.readUInt32BE(16), icon.width);
+        assert.equal(file.readUInt32BE(20), icon.height);
+        assert.ok(file.byteLength < 8 * 1024, `${icon.path} is larger than 8 KiB`);
+      } else {
+        assert.match(file.toString('utf8'), /^<svg\b/);
+        assert.ok(file.byteLength < 4 * 1024, `${icon.path} is larger than 4 KiB`);
+      }
     }
     if (preview) {
       assert.equal(new URL(preview.source).origin, new URL(site).origin);

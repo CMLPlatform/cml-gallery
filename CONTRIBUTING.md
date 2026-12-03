@@ -118,8 +118,8 @@ Open Graph image. The command prints same-site candidates. It does not publish
 anything.
 
 Check that the project allows reuse before copying the files into
-`public/project-media/<slug>/`. Use a small SVG icon and a PNG preview (up to
-200 KiB). Record their paths and dimensions in the manifest, and give the
+`public/project-media/<slug>/`. Prefer a small SVG icon or use a PNG if the
+project provides a bitmap. Use a PNG preview (up to 200 KiB). Record their paths and dimensions in the manifest, and give the
 preview alt text and a source link. Set `showOnPage` only if the preview helps
 explain the work. Credit the originals in
 [`public/project-media/ATTRIBUTION.md`](public/project-media/ATTRIBUTION.md).

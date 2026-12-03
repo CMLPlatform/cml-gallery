@@ -509,7 +509,18 @@ test('reviewed logos and share images are served locally with the gallery fallba
     await openIndex(page);
   }
 
-  await page.goto(new URL('projects/activity-browser/', root).href);
+  const activity = projects.find(({ id }) => id === 'activity-browser');
+  const activityIcon = new URL('project-media/activity-browser/icon.png', root).pathname;
+  const activityTitle = projectLink(page, activity);
+  const mark = activityTitle.locator('img');
+  assert.equal(await mark.getAttribute('src'), activityIcon);
+  assert.equal(await mark.getAttribute('alt'), '');
+  assert.ok(await mark.evaluate(async (img) => {
+    await img.decode();
+    return img.naturalWidth === 64 && img.naturalHeight === 64;
+  }));
+  await activityTitle.click();
+  assert.equal(await page.locator('.detail-title img').getAttribute('src'), activityIcon);
   assert.equal(await localShare(), fallback.href);
 });
 
