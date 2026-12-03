@@ -55,10 +55,7 @@ function restoreTopics(values) {
     }
     input.checked = true;
   }
-  if (values.length) {
-    topicFacet.hidden = false;
-    topicFacet.open = true;
-  }
+  if (values.length) topicFacet.hidden = false;
 }
 
 q.value = initial.q;
@@ -109,7 +106,13 @@ function setPanelOpen(open) {
   trigger.setAttribute("aria-expanded", String(open));
 }
 
-trigger.addEventListener("click", () => setPanelOpen(panel.hidden));
+trigger.addEventListener("click", () => {
+  const open = panel.hidden;
+  if (!open && panel.contains(document.activeElement)) {
+    trigger.focus({ preventScroll: true });
+  }
+  setPanelOpen(open);
+});
 form.addEventListener("submit", (event) => event.preventDefault());
 q.addEventListener("input", apply);
 form.addEventListener("change", (event) => {
@@ -118,8 +121,8 @@ form.addEventListener("change", (event) => {
 
 document.getElementById("show-results").addEventListener("click", () => {
   setPanelOpen(false);
-  if (empty.hidden) resultLine.focus();
-  else q.focus();
+  const firstMatch = cards.find(({ element }) => !element.hidden);
+  (firstMatch?.link ?? q).focus();
 });
 
 document.getElementById("clear-filters").addEventListener("click", () => {

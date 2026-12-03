@@ -31,10 +31,22 @@ flow is: **copy the template, fill it in, open a pull request.**
    | `links.docs` | – | Documentation URL. |
    | `links.paper` | – | A paper **about** the project: paste its DOI URL (`https://doi.org/…`). |
    | `links.image` | – | A preview image: a remote URL, or a file you add under `public/images/`. |
+   | `related` | – | A list of related gallery filenames without the extension, such as `r9cam`. Only links to other published entries appear. |
+   | `resources` | – | A list of extra public links. Each needs a `label` that names the resource and an HTTP or HTTPS `url`. Use this for a separate vocabulary, archive or source dataset. |
    | `featured` | – | `true` sorts the project to the front. Use sparingly. |
 
    Delete any optional field you don't need. Don't invent links or images you
    don't have.
+
+   For an entry with both kinds of links, add this to its frontmatter:
+
+   ```yaml
+   related:
+     - r9cam
+   resources:
+     - label: R9lab vocabulary
+       url: https://github.com/simonvanlierde/r9lab-vocabulary
+   ```
 
 3. **Write the description** below the second `---`, in Markdown. A short
    paragraph or two: what it does, who it's for, why it exists.

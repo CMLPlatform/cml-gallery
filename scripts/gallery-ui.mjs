@@ -247,3 +247,97 @@ test('proposed listings keep their status in the index and on the detail page', 
   await title.click();
   assert.ok(await page.getByText('Proposed listing for the official gallery.', { exact: true }).isVisible());
 });
+
+test('the hero stays at two lines and gives the first project the early viewport', async (t) => {
+  for (const width of [320, 390, 768, 1024, 1280]) {
+    const page = await openPage(t, { viewport: { width, height: 800 } });
+    await openIndex(page);
+    const heading = page.getByRole('heading', { level: 1 });
+    const lines = await heading.evaluate((element) => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
+    });
+    assert.ok(lines <= 2, `Hero occupied ${lines} lines at ${width}px`);
+    const firstProject = await projectLink(page, first).boundingBox();
+    assert.ok(firstProject && firstProject.y <= 345, `First project starts at ${firstProject?.y}px at ${width}px`);
+    await assertNoOverflow(page);
+  }
+});
+
+test('opening Filters leaves a complete result in view, including with a restored topic', async (t) => {
+  for (const viewport of [{ width: 320, height: 680 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const page = await openPage(t, { viewport });
+    await openIndex(page, '?tags=circular-economy');
+    const trigger = page.getByRole('button', { name: 'Filters', exact: true });
+    const panel = page.locator('#filter-options');
+    assert.equal(await panel.isVisible(), false, 'Filters start collapsed');
+    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+    const before = await trigger.boundingBox();
+    const searchBox = await search(page).boundingBox();
+    assert.ok(before && searchBox && Math.abs(before.y - searchBox.y) < 3, 'Search and Filters are on one line');
+    await trigger.click();
+    assert.deepEqual(await trigger.boundingBox(), before);
+    const title = await projectLink(page, r9lab).boundingBox();
+    const summary = await page.getByText(r9lab.summary, { exact: true }).boundingBox();
+    assert.ok(title && summary && title.y >= 0 && summary.y + summary.height < viewport.height,
+      `Open Filters must leave the entire first project summary in view at ${viewport.width}px`);
+    assert.equal(await page.evaluate(() => scrollY), 0);
+    const topics = panel.locator('.topic-facet');
+    assert.equal(await topics.getAttribute('open'), null, 'A saved topic does not open the topic list');
+    if (viewport.width >= 390) {
+      await topics.locator('summary').click();
+      const expandedSummary = await page.getByText(r9lab.summary, { exact: true }).boundingBox();
+      assert.ok(expandedSummary && expandedSummary.y + expandedSummary.height < viewport.height,
+        `Open Topics must leave the entire first project summary in view at ${viewport.width}px`);
+    }
+    await page.getByRole('button', { name: 'Show results', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    assert.equal(await panel.isVisible(), false);
+    assert.ok(await projectLink(page, r9lab).evaluate((title) => title === document.activeElement));
+    await assertNoOverflow(page);
+  }
+});
+
+test('the theme chooser follows the system, persists an override, and is absent without JavaScript', async (t) => {
+  const page = await openPage(t, { colorScheme: 'dark' });
+  await openIndex(page);
+  const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
+  const canvas = () => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor);
+  assert.equal(await theme.inputValue(), 'system');
+  assert.equal(await canvas(), 'rgb(34, 33, 30)');
+
+  await theme.selectOption('light');
+  assert.equal(await canvas(), 'rgb(247, 245, 239)');
+  await projectLink(page, first).click();
+  assert.equal(await theme.inputValue(), 'light');
+  assert.equal(await canvas(), 'rgb(247, 245, 239)');
+
+  await theme.selectOption('system');
+  assert.equal(await canvas(), 'rgb(34, 33, 30)');
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await canvas(), 'rgb(247, 245, 239)');
+
+  const fallback = await openPage(t, { javaScriptEnabled: false, colorScheme: 'dark' });
+  await openIndex(fallback);
+  assert.equal(await fallback.getByRole('combobox', { name: 'Theme', exact: true }).count(), 0);
+  assert.equal(await fallback.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor), 'rgb(34, 33, 30)');
+});
+
+test('project resources link the gallery records and keep the original R9lab citation', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await page.goto(new URL('projects/r9lab/', root).href);
+  const related = page.getByRole('region', { name: 'Related projects' });
+  const resources = page.getByRole('region', { name: 'Resources' });
+  assert.ok(await related.getByRole('link', { name: 'r9cam', exact: true }).isVisible());
+  assert.equal(await resources.getByRole('link', { name: 'R9lab vocabulary' }).getAttribute('href'),
+    'https://github.com/simonvanlierde/r9lab-vocabulary');
+  assert.ok(await page.getByRole('link', { name: r9lab.doi, exact: true }).isVisible());
+
+  await page.goto(new URL('projects/ramascene/', root).href);
+  await related.getByRole('link', { name: 'RaMa-Scene Explorer' }).click();
+  assert.equal(new URL(page.url()).pathname, new URL('projects/ramascene-explorer/', root).pathname);
+  assert.ok(await related.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
+  assert.ok(await resources.getByRole('link', { name: 'Scenario definitions' }).isVisible());
+  assert.ok(await page.getByRole('link', { name: '10.5281/zenodo.23461260', exact: true }).isVisible());
+});

@@ -29,7 +29,7 @@ const { departments, types, tags } = Astro.props;
     <label data-facet hidden={departments.length < 2}>
       <span>Department</span>
       <select name="dept">
-        <option value="">All departments</option>
+        <option value="">All</option>
         {departments.map((dept) => <option value={dept}>{dept}</option>)}
       </select>
     </label>
@@ -37,7 +37,9 @@ const { departments, types, tags } = Astro.props;
       <summary>Topics</summary>
       <fieldset id="project-topics" aria-describedby="topic-hint">
         <legend class="sr-only">Topics</legend>
-        <p class="topic-hint" id="topic-hint">Projects can match any selected topic.</p>
+        <p class="topic-hint" id="topic-hint">
+          Match any selected topic.{tags.length > 4 && ' Scroll for more.'}
+        </p>
         <div class="topic-options">
           {tags.map((tag) => (
             <label>
@@ -48,9 +50,7 @@ const { departments, types, tags } = Astro.props;
         </div>
       </fieldset>
     </details>
-    <div class="filter-panel-actions">
-      <button type="button" id="show-results">Show results</button>
-    </div>
+    <button type="button" id="show-results">Show results</button>
   </div>
 
   <div class="filter-actions" hidden>

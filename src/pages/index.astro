@@ -10,7 +10,7 @@ const departments = [...new Set(projects.map(({ data }) => data.department))].so
 const types = [...new Set(projects.map(({ data }) => data.type))]
   .map((value) => ({
     value,
-    label: value === "other" ? "Resources and other projects" : kinds[value],
+    label: value === "other" ? "Resources and other" : kinds[value],
   }))
   .sort((a, b) => a.label.localeCompare(b.label));
 const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
@@ -19,21 +19,22 @@ const contribute = "https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIB
 
 <Base title="CML Project Gallery">
   <section class="intro wrap" aria-labelledby="gallery-title">
-    <h1 id="gallery-title">Tools for environmental research</h1>
+    <h1 id="gallery-title">Environmental research</h1>
     <p class="intro-description">
-      Software, datasets, models and guides from researchers at Leiden University’s Institute of Environmental Sciences (CML).
+      Software, datasets, models and guides from Leiden University’s Institute of Environmental Sciences (CML).
     </p>
   </section>
 
   <section class="index wrap" id="projects" aria-labelledby="project-index-title">
     <div class="index-head">
-      <h2 id="project-index-title">Projects</h2>
+      <div class="index-heading">
+        <h2 id="project-index-title">Projects</h2>
+        <p class="result-line" role="status" id="result-line">
+          {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+        </p>
+      </div>
       <FilterBar {departments} {types} {tags} />
     </div>
-
-    <p class="result-line" role="status" id="result-line" tabindex="-1">
-      {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-    </p>
 
     <ul class="register" role="list">
       {projects.map((project) => (

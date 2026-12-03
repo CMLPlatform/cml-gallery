@@ -117,7 +117,7 @@ The index helps readers compare records. A record gives the project more space a
 
 ## Colors
 
-Cobalt marks links, the lead destination, focus and the top edge of the masthead. The site follows the reader's light or dark preference. Both palettes keep the same roles.
+Cobalt marks links, the lead destination, focus and the top edge of the masthead. The site follows the reader's system preference by default. The shared Theme control lets readers choose Light or Dark and remembers that override. Both palettes keep the same roles.
 
 - **Paper and Field** separate the page canvas from controls, the open filter panel and code blocks.
 - **Ink and Secondary** distinguish titles and body text from credits, captions, labels and counts.
@@ -136,7 +136,7 @@ Newsreader Variable gives the headings the character of printed abstracts. Atkin
 
 ## Layout
 
-Use one centred frame with fluid gutters. A narrow screen stacks the introduction, puts credits below each summary and puts reference details after the article. The search and Filters controls take the full available width at or below 35rem.
+Use one centred frame with fluid gutters. A narrow screen stacks the compact introduction, puts credits below each summary and puts reference details after the article. Set the index heading to fit at most two lines at the supported widths. The search and Filters controls take the full available width at or below 35rem.
 
 From 48rem, the introduction places its title and explanation side by side. The register gives type and credit a quiet column. Project records put the project details to the right of the article. Cap the article at the reading measure and let long names and links wrap.
 
@@ -152,11 +152,11 @@ Reserve the small control radius for fields, buttons and the filled project link
 
 ### Masthead
 
-Put the linked gallery name next to “Prototype. Not an official CML site.” Keep the qualifier on both the index and project pages. Let it wrap at narrow widths instead of hiding it.
+Put the linked gallery name next to “Prototype. Not an official CML site.” Keep the qualifier on both the index and project pages. Pair the identity with a native Theme select. Without JavaScript, the select is hidden and the system preference still applies.
 
 ### Index controls
 
-Keep search and Filters in a single row. The filter button stays in its cell when the panel opens below both controls. Use the field colour for the expanded state, native selects for type and department, and checkboxes inside the Topics disclosure. Show the count and any active filters as text. Let the panel settle on open in 140 ms, with no transition under reduced motion. Closing, searching and resetting are immediate. Keep the static register visible when JavaScript is unavailable.
+Keep Search and Filters in a single row. Start with Filters and Topics collapsed, even for shared filter URLs. The filter button stays in its cell when the shallow panel opens below both controls. Use the available width for type and department selects and bound the height of the Topics list. Keep the first project in view when Filters opens. Show the count and any active filters as text. Let the panel settle on open in 140 ms, with no transition under reduced motion. Closing, searching and resetting are immediate. Keep the static register visible when JavaScript is unavailable.
 
 ### Register row
 

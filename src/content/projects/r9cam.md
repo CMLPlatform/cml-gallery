@@ -15,6 +15,8 @@ license: AGPL-3.0-or-later
 links:
   repo: https://github.com/CMLPlatform/r9cam
   docs: https://docs.r9lab.io/user-guides/r9cam/
+related:
+  - r9lab
 ---
 
 r9cam captures still images from a Raspberry Pi 5 or 4 with a Camera Module 3 or v2. It shows a live preview and records camera settings with each photo. Pair the camera with [R9lab](https://r9lab.io) to upload captures. If an upload fails, the Pi keeps the capture on disk and retries.

@@ -64,6 +64,11 @@ export const entrySchema = z
       })
       .default({}),
 
+    related: z
+      .array(z.string().regex(/^[a-z0-9][a-z0-9-]*$/, 'Use the related project’s filename without its extension.'))
+      .optional(),
+    resources: z.array(z.object({ label: z.string().trim().min(1), url: webUrl })).optional(),
+
     // Curation
     featured: z.boolean().default(false),
     status: z.literal('proposal').optional(),
@@ -90,3 +95,17 @@ export const entrySchema = z
       }
     }
   });
+
+type ProjectEntry = { id: string; data: z.output<typeof entrySchema> };
+
+/** Keep public entries and remove related links that cannot lead to another public entry. */
+export function publishEntries<T extends ProjectEntry>(entries: T[]): T[] {
+  const published = entries.filter(({ data }) => !data.draft);
+  const ids = new Set(published.map(({ id }) => id));
+  return published.map((entry) => {
+    if (!entry.data.related) return entry;
+    const related = [...new Set(entry.data.related)].filter((id) => id !== entry.id && ids.has(id));
+    const { related: _related, ...data } = entry.data;
+    return { ...entry, data: related.length > 0 ? { ...data, related } : data };
+  });
+}

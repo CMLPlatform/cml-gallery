@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test as it } from 'node:test';
-import { entrySchema } from './entry.ts';
+import { entrySchema, publishEntries } from './entry.ts';
 
 const entry = (links: Record<string, string>) => ({
   name: 'x',
@@ -31,4 +31,41 @@ it('tags are lower-case words joined by dashes', () => {
   for (const tag of ['Open Data', 'a|b', 'a,b', '']) {
     assert.equal(entrySchema.safeParse({ ...entry({}), tags: [tag] }).success, false, tag);
   }
+});
+
+it('related entries use slugs and public resources have a label and a web URL', () => {
+  const raw = {
+    ...entry({}),
+    related: ['r9cam'],
+    resources: [{ label: ' R9lab vocabulary ', url: 'https://example.org/vocabulary' }],
+  };
+  assert.deepEqual(entrySchema.parse(raw).resources, [
+    { label: 'R9lab vocabulary', url: 'https://example.org/vocabulary' },
+  ]);
+  for (const bad of [
+    { related: ['../r9cam'] },
+    { related: ['r9cam.md'] },
+    { resources: [{ label: ' ', url: 'https://example.org/vocabulary' }] },
+    { resources: [{ label: 'Vocabulary', url: 'javascript:alert(1)' }] },
+  ]) {
+    assert.equal(entrySchema.safeParse({ ...raw, ...bad }).success, false);
+  }
+});
+
+it('published entries keep only distinct links to other published entries, in source order', () => {
+  const data = entrySchema.parse(entry({}));
+  const published = publishEntries([
+    { id: 'a', data: { ...data, related: ['b', 'c', 'a', 'd', 'b', 'missing'] } },
+    { id: 'b', data: { ...data, status: 'proposal' } },
+    { id: 'c', data: { ...data, draft: true } },
+    { id: 'd', data: { ...data, related: ['c'] } },
+  ]);
+  assert.deepEqual(
+    published.map((project) => [project.id, project.data.related]),
+    [
+      ['a', ['b', 'd']],
+      ['b', undefined],
+      ['d', undefined],
+    ],
+  );
 });

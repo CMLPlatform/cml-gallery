@@ -8,10 +8,14 @@ import { publishedProjects } from '../../lib/projects';
 
 export async function getStaticPaths() {
   const entries = await publishedProjects();
-  return entries.map((entry) => ({ params: { slug: entry.id }, props: { project: entry } }));
+  const bySlug = new Map(entries.map((entry) => [entry.id, entry]));
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { project: entry, related: (entry.data.related ?? []).flatMap((slug) => bySlug.get(slug) ?? []) },
+  }));
 }
 
-const { project } = Astro.props;
+const { project, related } = Astro.props;
 const { data } = project;
 const { Content } = await render(project);
 const aboutTitle = project.id === 'ramascene'
@@ -64,58 +68,102 @@ const links = destinations.flatMap(([key, label]) => {
         <h2 id="about-project">{aboutTitle}</h2>
         <Content components={{ Embed, Figure }} />
       </section>
-      <section class="reference" aria-labelledby="project-details">
-        <h2 id="project-details">Project details</h2>
-        <dl class="meta">
-          <div>
-            <dt>{data.authors.length === 1 ? 'Author' : 'Authors'}</dt>
-            <dd>{data.authors.join(', ')}</dd>
-          </div>
-          <div>
-            <dt>Department</dt>
-            <dd>{data.department}</dd>
-          </div>
-          {
-            data.type !== 'other' && (
-              <div>
-                <dt>Type</dt>
-                <dd>{data.type[0].toUpperCase() + data.type.slice(1)}</dd>
-              </div>
-            )
-          }
-          {
-            data.license && (
-              <div>
-                <dt>Licence</dt>
-                <dd>
-                  <a href={`https://spdx.org/licenses/${data.license}.html`}>{data.license}</a>
-                </dd>
-              </div>
-            )
-          }
-          {
-            data.doi && (
-              <div>
-                <dt>DOI</dt>
-                <dd>
-                  <a href={`https://doi.org/${data.doi}`}>{data.doi}</a>
-                </dd>
-              </div>
-            )
-          }
-          {
-            data.tags.length > 0 && (
-              <div>
-                <dt>Topics</dt>
-                <dd>{data.tags.map((tag) => tag.replaceAll('-', ' ')).join(', ')}</dd>
-              </div>
-            )
-          }
-        </dl>
-      </section>
+      <div class="reference">
+        <section aria-labelledby="project-details">
+          <h2 id="project-details">Project details</h2>
+          <dl class="meta">
+            <div>
+              <dt>{data.authors.length === 1 ? 'Author' : 'Authors'}</dt>
+              <dd>{data.authors.join(', ')}</dd>
+            </div>
+            <div>
+              <dt>Department</dt>
+              <dd>{data.department}</dd>
+            </div>
+            {
+              data.type !== 'other' && (
+                <div>
+                  <dt>Type</dt>
+                  <dd>{data.type[0].toUpperCase() + data.type.slice(1)}</dd>
+                </div>
+              )
+            }
+            {
+              data.license && (
+                <div>
+                  <dt>Licence</dt>
+                  <dd>
+                    <a href={`https://spdx.org/licenses/${data.license}.html`}>{data.license}</a>
+                  </dd>
+                </div>
+              )
+            }
+            {
+              data.doi && (
+                <div>
+                  <dt>DOI</dt>
+                  <dd>
+                    <a href={`https://doi.org/${data.doi}`}>{data.doi}</a>
+                  </dd>
+                </div>
+              )
+            }
+            {
+              data.tags.length > 0 && (
+                <div>
+                  <dt>Topics</dt>
+                  <dd>{data.tags.map((tag) => tag.replaceAll('-', ' ')).join(', ')}</dd>
+                </div>
+              )
+            }
+          </dl>
+        </section>
+        {
+          related.length > 0 && (
+            <section aria-labelledby="related-projects">
+              <h2 id="related-projects">Related projects</h2>
+              <ul class="reference-links">
+                {related.map(({ id, data }) => (
+                  <li><a href={href(`projects/${id}/`)}>{data.name}</a></li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+        {
+          data.resources && data.resources.length > 0 && (
+            <section aria-labelledby="project-resources">
+              <h2 id="project-resources">Resources</h2>
+              <ul class="reference-links">
+                {data.resources.map(({ label, url }) => (
+                  <li><a href={url}>{label}</a></li>
+                ))}
+              </ul>
+            </section>
+          )
+        }
+      </div>
     </div>
   </article>
 </Base>
+
+<style>
+  .reference section + section {
+    border-top: 1px solid var(--rule);
+    margin-top: 1.15rem;
+    padding-top: 0.9rem;
+  }
+
+  .reference-links {
+    margin: 0.35rem 0 0;
+    padding-inline-start: 1.1em;
+    overflow-wrap: anywhere;
+  }
+
+  .reference-links li + li {
+    margin-top: 0.4rem;
+  }
+</style>
 
 <script>
   import { filterQuery, readFilters } from '../../lib/filter.ts';

@@ -4,12 +4,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import Rum from '../components/Rum.astro';
 import { href } from '../lib/format';
+import themeScript from '../scripts/theme.js?raw';
 
 interface Props {
   title: string;
   description?: string;
 }
-const isIndex = Astro.url.pathname === href('/');
 const { title, description = 'Software, data, and models from the Institute of Environmental Sciences (CML), Leiden University.' } =
   Astro.props;
 
@@ -25,6 +25,8 @@ const ogAlt =
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline set:html={themeScript} />
     <meta name="description" content={description} />
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="CML Project Gallery" />
@@ -46,8 +48,18 @@ const ogAlt =
     <a class="skip-link" href="#main">Skip to content</a>
     <header class="site-header">
       <div class="wrap">
-        <a class="brand" href={href('/')}>CML Project Gallery</a>
-        <span class="header-context">Prototype. Not an official CML site.</span>
+        <div class="site-identity">
+          <a class="brand" href={href('/')}>CML Project Gallery</a>
+          <span class="header-context">Prototype. Not an official CML site.</span>
+        </div>
+        <label class="theme-control" for="site-theme" hidden>
+          Theme
+          <select id="site-theme">
+            <option value="system">System</option>
+            <option value="light">Light</option>
+            <option value="dark">Dark</option>
+          </select>
+        </label>
       </div>
     </header>
 
@@ -58,7 +70,8 @@ const ogAlt =
     <footer class="site-footer">
       <div class="wrap">
         <nav class="footer-links" aria-label="Gallery resources">
-          {!isIndex && <a href="https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md">Contribute a project</a>}
+          <a href={href('/#projects')}>Projects</a>
+          <a href="https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md">Contribute a project</a>
           <a href={href('projects.json')}>Project index (JSON)</a>
           <a href={href('schema.json')}>Entry schema</a>
           <a href="https://github.com/CMLPlatform">CMLPlatform on GitHub</a>
