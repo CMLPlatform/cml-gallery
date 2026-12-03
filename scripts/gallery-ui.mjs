@@ -234,3 +234,16 @@ test('scenario selection explains one region without hiding the comparison', asy
   assert.equal(await fallback.getByLabel('Explore a region').isVisible(), false);
   assert.equal(await fallback.locator('.comparison').getByRole('listitem').count(), 3);
 });
+
+test('proposed listings keep their status in the index and on the detail page', async (t) => {
+  const proposal = projects.find(({ status }) => status === 'proposal');
+  if (!proposal) return t.skip('No proposed entries in the current collection');
+
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await openIndex(page);
+  const title = page.getByRole('link', { name: proposal.name, exact: true });
+  const row = page.getByRole('listitem').filter({ has: title });
+  assert.ok(await row.getByText('Proposed listing', { exact: true }).isVisible());
+  await title.click();
+  assert.ok(await page.getByText('Proposed listing for the official gallery.', { exact: true }).isVisible());
+});
