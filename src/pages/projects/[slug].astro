@@ -19,6 +19,8 @@ export async function getStaticPaths() {
 const { project, related } = Astro.props;
 const { data } = project;
 const { icon, preview } = projectMedia(project.id) ?? {};
+const articlePreview = preview?.showOnPage && !data.links.image ? preview : undefined;
+const sankeyPreview = project.id === 'ai4ie-resource-hub';
 const { Content } = await render(project);
 const aboutTitle = project.id === 'ramascene'
   ? 'What changes when an industry changes?'
@@ -53,7 +55,7 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
       <p class="detail-summary">{data.summary}</p>
       {data.status === 'proposal' && <p class="proposal-note">Proposed listing for the official gallery.</p>}
       {
-        (links.length > 0 || resourceSection) && (
+        (links.length > 0 || resourceSection || articlePreview) && (
           <nav class="project-actions" aria-label="Project links">
             {links.map(({ label, url }, index) => (
               <a class:list={{ 'primary-action': index === 0 }} href={url} rel="noopener noreferrer">
@@ -61,6 +63,7 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
               </a>
             ))}
             {resourceSection && <a href={`#${resourceSection}`}>{resourceSection === 'project-resources' ? 'Resources' : 'Related projects'}</a>}
+            {articlePreview && <a href="#project-preview">See a preview</a>}
           </nav>
         )
       }
@@ -75,16 +78,27 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
     <div class="detail-grid">
       <section class="prose" aria-labelledby="about-project">
         <h2 id="about-project">{aboutTitle}</h2>
-        <Content components={{ Embed, Figure }} />
-        {preview?.showOnPage && !data.links.image && (
-          <figure class="figure project-site-preview">
-            <img src={href(preview.path)} width={preview.width} height={preview.height} alt={preview.alt} loading="lazy" decoding="async" />
+        {articlePreview && (
+          <figure class="figure project-site-preview" id="project-preview">
+            <div class:list={['project-site-preview-frame', { 'project-site-preview-sankey': sankeyPreview }]}>
+              <img
+                src={href(articlePreview.path)}
+                width={articlePreview.width}
+                height={articlePreview.height}
+                alt={sankeyPreview
+                  ? 'Flow diagram linking five industrial ecology fields to eight AI methods. Tabular machine learning has the most links, followed by large language models.'
+                  : articlePreview.alt}
+                loading="eager"
+                decoding="async"
+              />
+            </div>
             <figcaption>
-              {preview.caption && <>{preview.caption}{' '}</>}
-              <a href={preview.source}>Preview from the project site</a>
+              {articlePreview.caption && <>{articlePreview.caption}{' '}</>}
+              <a href={articlePreview.source}>Preview from the project site</a>
             </figcaption>
           </figure>
         )}
+        <Content components={{ Embed, Figure }} />
       </section>
       <div class="reference">
         <section aria-labelledby="project-details">
@@ -183,8 +197,19 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
   }
 
   .project-site-preview {
-    max-width: 33rem;
-    margin-inline: 0;
+    margin: 0.65rem 0 1.4rem;
+    scroll-margin-top: 1rem;
+  }
+
+  .project-site-preview-frame {
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    border-radius: 0.35rem;
+  }
+
+  .project-site-preview-sankey img {
+    /* The chart starts 356px down on the 1200px-wide share image. */
+    margin-top: -28%;
   }
 
   .reference section + section {

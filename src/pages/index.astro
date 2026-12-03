@@ -46,7 +46,7 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
     </div>
 
     {projects.some(({ data }) => data.status === 'proposal') && (
-      <p class="catalogue-note" id="proposal-note">Proposed listings are included here for discussion.</p>
+      <p class="catalogue-note" id="proposal-note">Proposed listings are here for discussion.</p>
     )}
   </section>
 </Base>

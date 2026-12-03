@@ -148,7 +148,7 @@ test('a long unlisted topic is explained without widening mobile Filters', async
   await openIndex(page, `?tags=${topic}`);
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const legacy = page.getByRole('checkbox', { name: `${topic} (no projects)`, exact: true });
-  if (!(await legacy.isVisible())) await page.getByText('Topics', { exact: true }).first().click();
+  if (!(await legacy.isVisible())) await page.locator('.topic-facet summary').click();
   assert.ok(await legacy.isChecked(), 'The unlisted topic stays selected with a visible explanation');
   assert.equal(new URL(page.url()).searchParams.get('tags'), topic);
   await assertNoOverflow(page);
@@ -272,6 +272,7 @@ test('the hero stays at two lines and gives the first project the early viewport
     const introLines = await countLines(description);
     assert.match(await description.textContent(), /University’s Institute/);
     assert.ok(headingLines <= 2, `Hero occupied ${headingLines} lines at ${width}px`);
+    if (width >= 1024) assert.equal(introLines, 1, `Desktop introduction wraps at ${width}px`);
     assert.ok(introLines <= 2, `Introduction occupied ${introLines} lines at ${width}px`);
     assert.equal(await page.getByRole('link', { name: 'Institute of Environmental Sciences (CML)' }).getAttribute('href'),
       'https://www.universiteitleiden.nl/en/science/environmental-sciences');
@@ -301,55 +302,116 @@ test('opening Filters leaves a complete result in view, including with a restore
     assert.equal(await page.evaluate(() => scrollY), 0);
     const topics = panel.locator('.topic-facet');
     assert.equal(await topics.getAttribute('open'), null, 'A saved topic does not open the topic list');
+    await topics.locator('summary').click();
+    const expandedTitle = await projectLink(page, r9lab).boundingBox();
+    assert.ok(expandedTitle && expandedTitle.y + expandedTitle.height < viewport.height,
+      `Open Topics must leave the first project title in view at ${viewport.width}px`);
     if (viewport.width >= 390) {
-      await topics.locator('summary').click();
       const expandedSummary = await page.getByText(r9lab.summary, { exact: true }).boundingBox();
       assert.ok(expandedSummary && expandedSummary.y + expandedSummary.height < viewport.height,
         `Open Topics must leave the entire first project summary in view at ${viewport.width}px`);
     }
-    await page.getByRole('button', { name: 'Show results', exact: true }).focus();
-    await page.keyboard.press('Enter');
+    assert.equal(await panel.getByRole('button').count(), 0);
+    await panel.getByRole('combobox', { name: 'Project type' }).press('Escape');
     assert.equal(await panel.isVisible(), false);
-    assert.ok(await projectLink(page, r9lab).evaluate((title) => title === document.activeElement));
+    assert.ok(await trigger.evaluate((button) => button === document.activeElement));
     await assertNoOverflow(page);
   }
 });
 
-test('the theme chooser follows the system, persists an override, and is absent without JavaScript', async (t) => {
+test('Escape brings the Filters trigger back when it is offscreen', async (t) => {
+  const page = await openPage(t, { viewport: { width: 390, height: 844 } });
+  await openIndex(page);
+  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
+  const panel = page.locator('#filter-options');
+  await trigger.click();
+  await panel.locator('.topic-facet summary').click();
+  const topic = panel.getByRole('checkbox', { name: 'circular economy', exact: true });
+  await topic.focus();
+  await page.evaluate(() => scrollTo(0, 350));
+  const belowTop = await trigger.boundingBox();
+  assert.ok(belowTop && belowTop.y + belowTop.height < 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await panel.isVisible(), false);
+  assert.ok(await trigger.evaluate((button) => button === document.activeElement));
+  const returned = await trigger.boundingBox();
+  assert.ok(returned && returned.y >= 0);
+});
+
+test('one theme button cycles all three modes and persists an override', async (t) => {
   const page = await openPage(t, { colorScheme: 'dark' });
   await openIndex(page);
-  const theme = page.getByRole('combobox', { name: 'Theme', exact: true });
+  const theme = page.getByRole('button', { name: /^Theme:/ });
   const canvas = () => page.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor);
-  assert.equal(await theme.inputValue(), 'system');
-  assert.equal(await canvas(), 'rgb(32, 37, 33)');
-
-  assert.ok(await page.locator('[data-icon="dark"]').isVisible());
-  assert.equal(await page.locator('[data-icon="light"]').isVisible(), false);
+  const dark = await canvas();
+  assert.equal(await theme.getAttribute('aria-label'), 'Theme: System. Switch to Light.');
+  assert.ok(await theme.locator('[data-icon="system"]').isVisible());
   await theme.focus();
   assert.ok(await theme.evaluate((element) => element.matches(':focus-visible')));
-  await theme.press('ArrowDown');
-  assert.equal(await theme.inputValue(), 'light');
-  assert.ok(await page.locator('[data-icon="light"]').isVisible());
-
-  assert.equal(await canvas(), 'rgb(238, 241, 232)');
+  await theme.press('Enter');
+  const light = await canvas();
+  assert.notEqual(light, dark);
+  assert.equal(await theme.getAttribute('aria-label'), 'Theme: Light. Switch to Dark.');
+  assert.ok(await theme.locator('[data-icon="light"]').isVisible());
   assert.equal(await page.evaluate(() => localStorage.getItem('cml-gallery-theme')), 'light');
   await projectLink(page, first).click();
   await page.waitForURL((url) => url.pathname === projectPath(first));
-  await theme.waitFor({ state: 'visible' });
-  assert.equal(await theme.inputValue(), 'light');
-  assert.equal(await canvas(), 'rgb(238, 241, 232)');
+  assert.equal(await theme.getAttribute('data-preference'), 'light');
+  assert.equal(await canvas(), light);
 
-  await theme.selectOption('dark');
-  assert.ok(await page.locator('[data-icon="dark"]').isVisible());
-  await theme.selectOption('system');
-  assert.equal(await canvas(), 'rgb(32, 37, 33)');
+  await theme.click();
+  assert.ok(await theme.locator('[data-icon="dark"]').isVisible());
+  assert.equal(await theme.getAttribute('aria-label'), 'Theme: Dark. Switch to System.');
+  assert.equal(await canvas(), dark);
+  await theme.click();
+  assert.equal(await theme.getAttribute('data-preference'), 'system');
+  assert.equal(await page.evaluate(() => localStorage.getItem('cml-gallery-theme')), null);
   await page.emulateMedia({ colorScheme: 'light' });
-  assert.equal(await canvas(), 'rgb(238, 241, 232)');
+  assert.equal(await canvas(), light);
 
   const fallback = await openPage(t, { javaScriptEnabled: false, colorScheme: 'dark' });
   await openIndex(fallback);
-  assert.equal(await fallback.getByRole('combobox', { name: 'Theme', exact: true }).count(), 0);
-  assert.equal(await fallback.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor), 'rgb(32, 37, 33)');
+  assert.equal(await fallback.getByRole('button', { name: /^Theme:/ }).count(), 0);
+  assert.equal(await fallback.locator('body').evaluate((body) => getComputedStyle(body).backgroundColor), dark);
+});
+
+test('both palettes meet contrast targets for text, controls and focused states', async (t) => {
+  for (const colorScheme of ['light', 'dark']) {
+    const page = await openPage(t, { colorScheme });
+    await openIndex(page);
+    const pairs = [
+      ['ink', 'paper', 4.5], ['secondary', 'paper', 4.5], ['secondary', 'field', 4.5],
+      ['accent', 'paper', 4.5], ['accent', 'field', 4.5], ['accent', 'research-paper', 4.5],
+      ['on-accent', 'accent', 4.5], ['on-accent', 'accent-hover', 4.5],
+      ['selection-ink', 'selection', 4.5], ['selection-edge', 'selection', 3],
+      ['control', 'field', 3], ['control', 'paper', 3],
+    ];
+    const ratios = await page.evaluate((pairs) => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      const ctx = document.createElement('canvas').getContext('2d');
+      function luminance(token) {
+        probe.style.color = `var(--${token})`;
+        ctx.fillStyle = getComputedStyle(probe).color;
+        ctx.fillRect(0, 0, 1, 1);
+        const [r, g, b] = Array.from(ctx.getImageData(0, 0, 1, 1).data).slice(0, 3).map((value) => {
+          const s = value / 255;
+          return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      const result = pairs.map(([foreground, background]) => {
+        const a = luminance(foreground) + 0.05;
+        const b = luminance(background) + 0.05;
+        return Math.max(a, b) / Math.min(a, b);
+      });
+      probe.remove();
+      return result;
+    }, pairs);
+    for (const [i, [foreground, background, minimum]] of pairs.entries()) {
+      assert.ok(ratios[i] >= minimum,
+        `${colorScheme}: ${foreground} on ${background} is ${ratios[i].toFixed(2)}, needs ${minimum}`);
+    }
+  }
 });
 
 test('project resources link the gallery records and keep the original R9lab citation', async (t) => {
@@ -394,7 +456,17 @@ test('reviewed logos and share images are served locally with the gallery fallba
     const imageResponse = await page.request.get(new URL(card.pathname, root).href);
     assert.equal(imageResponse.headers()['content-type'], 'image/png');
     const visiblePreview = page.getByRole('link', { name: 'Preview from the project site' });
-    assert.equal(await visiblePreview.isVisible(), id === 'ramascene-explorer');
+    const showPreview = id !== 'r9lab';
+    assert.equal(await visiblePreview.isVisible(), showPreview);
+    assert.equal(await page.getByRole('link', { name: 'See a preview' }).count(), Number(showPreview));
+    if (showPreview) {
+      await page.getByRole('link', { name: 'See a preview' }).click();
+      assert.equal(new URL(page.url()).hash, '#project-preview');
+      assert.ok(await page.locator('#project-preview img').evaluate(async (img) => {
+        await img.decode();
+        return img.naturalWidth === 1200;
+      }));
+    }
 
     await openIndex(page);
   }
@@ -444,7 +516,7 @@ test('related project links carry the filters back to the original search', asyn
   assert.equal(await search(page).inputValue(), 'RaMa-Scene');
 });
 
-test('phone filters show two topics per row and have an honest empty-state close action', async (t) => {
+test('phone filters show two topics per row and close without a second button', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page, '?q=unmatched-test-query-9595');
   const trigger = page.getByRole('button', { name: 'Filters', exact: true });
@@ -455,7 +527,8 @@ test('phone filters show two topics per row and have an honest empty-state close
   const firstTopic = await labels.nth(0).boundingBox();
   const secondTopic = await labels.nth(1).boundingBox();
   assert.equal(firstTopic?.y, secondTopic?.y, 'The topic chooser fits two columns at 320px');
-  await panel.getByRole('button', { name: 'Close filters', exact: true }).click();
+  assert.equal(await panel.getByRole('button').count(), 0);
+  await trigger.click();
   assert.equal(await panel.isVisible(), false);
   assert.ok(await trigger.evaluate((element) => element === document.activeElement));
   await assertNoOverflow(page);

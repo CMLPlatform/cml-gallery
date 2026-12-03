@@ -28,7 +28,7 @@
       "alt": "On a globe, bands connect Germany to the regions where its consumption caused emissions. In 2011, 49% of Germany's footprint was released abroad.",
       "source": "https://simonvanlierde.com/ramascene-explorer/og.png",
       "showOnPage": true,
-      "caption": "The Explorer maps where the emissions associated with a country’s consumption occur."
+      "caption": "In the Explorer’s 2011 example, 49% of Germany’s consumption footprint came from emissions released abroad."
     }
   },
   "ai4ie-resource-hub": {
@@ -43,7 +43,9 @@
       "width": 1200,
       "height": 630,
       "alt": "Awesome AI for Industrial Ecology. A flow diagram links five industrial ecology fields to the AI techniques used in published papers.",
-      "source": "https://ai4ie.org/og.png"
+      "source": "https://ai4ie.org/og.png",
+      "showOnPage": true,
+      "caption": "The diagram links fields such as life cycle assessment and industrial symbiosis to AI methods used in the hub’s reading list."
     }
   }
 }

@@ -12,7 +12,6 @@ const panel = document.getElementById("filter-options");
 const activeCount = document.getElementById("filter-count");
 const activeCountDetail = document.getElementById("filter-count-detail");
 const actions = form.querySelector(".filter-actions");
-const showResults = document.getElementById("show-results");
 const resultsHeading = document.getElementById("project-index-title");
 const activeFacets = document.getElementById("active-facets");
 const resultLine = document.getElementById("result-line");
@@ -81,7 +80,7 @@ restoreSelect(typeFilter, initial.type);
 restoreTopics(initial.tags);
 
 function focusFilters() {
-  (trigger.hidden ? resultsHeading : trigger).focus({ preventScroll: true });
+  (trigger.hidden ? resultsHeading : trigger).focus();
 }
 
 function updateActiveFacets(topics) {
@@ -161,7 +160,6 @@ function apply() {
 
   const count = `${cards.length} ${cards.length === 1 ? "project" : "projects"}`;
   const shown = results.length;
-  showResults.textContent = shown ? "Show results" : "Close filters";
   const message = !query ? count : shown ? `${shown} of ${count}` : "No matching projects";
   if (resultLine.textContent.trim() !== message) resultLine.textContent = message;
   empty.hidden = shown !== 0 || !query;
@@ -202,10 +200,15 @@ form.addEventListener("change", (event) => {
   if (event.target !== q) apply();
 });
 
-showResults.addEventListener("click", () => {
-  setPanelOpen(false);
-  if (firstResult) firstResult.focus();
-  else focusFilters();
+form.addEventListener("keydown", (event) => {
+  if (
+    event.key === "Escape" && !event.defaultPrevented && !event.isComposing && !panel.hidden &&
+    (panel.contains(event.target) || event.target === trigger)
+  ) {
+    event.preventDefault();
+    setPanelOpen(false);
+    focusFilters();
+  }
 });
 
 clearSearch.addEventListener("click", () => {

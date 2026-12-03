@@ -1,7 +1,10 @@
 # Project media
 
-These assets identify the projects on their gallery entries. They are unmodified
-copies from the upstream repositories.
+The gallery serves these images locally. They are unmodified copies from the
+upstream repositories. Project links use the icons when available and shared
+links use the Open Graph images. The AI4IE and RaMa-Scene Explorer records also
+show their preview images. The AI4IE record shows the diagram from its share
+image. The Explorer’s wide catalogue row shows a crop of the globe.
 
 | Files | Source | Licence |
 |---|---|---|

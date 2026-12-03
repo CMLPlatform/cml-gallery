@@ -16,18 +16,27 @@
   // Apply the stored override in the head before the page can paint.
   restore();
   document.addEventListener("DOMContentLoaded", () => {
-    const select = document.querySelector("#site-theme");
-    const control = select?.closest("[data-theme-control]");
+    const control = document.querySelector("#site-theme");
     if (!control) return;
+    const announcement = document.querySelector("[data-theme-announcement]");
+    const order = ["system", "light", "dark"];
+    const names = { system: "System", light: "Light", dark: "Dark" };
+    const mode = () => root.dataset.theme ?? "system";
+    const next = () => order[(order.indexOf(mode()) + 1) % order.length];
     const sync = () => {
-      select.value = root.dataset.theme ?? "system";
-      control.dataset.preference = select.value;
+      const current = mode();
+      const label = `Theme: ${names[current]}. Switch to ${names[next()]}.`;
+      control.dataset.preference = current;
+      control.setAttribute("aria-label", label);
+      control.title = label;
     };
+
     sync();
-    select.addEventListener("change", () => {
-      const preference = select.value;
+    control.addEventListener("click", () => {
+      const preference = next();
       apply(preference);
-      control.dataset.preference = preference;
+      sync();
+      if (announcement) announcement.textContent = `Theme set to ${names[preference]}.`;
       try {
         if (preference === "system") localStorage.removeItem(key);
         else localStorage.setItem(key, preference);
@@ -37,6 +46,12 @@
     });
     window.addEventListener("pageshow", (event) => {
       if (event.persisted) {
+        restore();
+        sync();
+      }
+    });
+    window.addEventListener("storage", (event) => {
+      if (event.key === key || event.key === null) {
         restore();
         sync();
       }

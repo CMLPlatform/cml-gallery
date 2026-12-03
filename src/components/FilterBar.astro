@@ -11,7 +11,11 @@ const { departments, types, tags } = Astro.props;
 <form class="index-tools" id="project-filters" role="search" aria-label="Projects" hidden>
   <div class="search-field">
     <label class="sr-only" for="q">Search projects</label>
-    <input type="search" id="q" name="q" placeholder="Search projects" autocomplete="off" />
+    <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+      <circle cx="10.8" cy="10.8" r="6.1" />
+      <path d="m15.2 15.2 4.1 4.1" />
+    </svg>
+    <input type="search" id="q" name="q" placeholder="Search" autocomplete="off" />
     <button class="clear-search" id="clear-search" type="button" aria-label="Clear search" title="Clear search" hidden>
       <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
         <path d="m4 4 8 8m0-8-8 8" />
@@ -20,6 +24,9 @@ const { departments, types, tags } = Astro.props;
   </div>
 
   <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options" aria-describedby="filter-count-detail">
+    <svg class="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+      <path d="M4 7h3m4 0h9M4 12h10m4 0h2M4 17h5m4 0h7M7 5v4m7 1v4m-5 1v4" />
+    </svg>
     Filters <span class="filter-count" id="filter-count" aria-hidden="true" hidden></span>
   </button>
 
@@ -41,7 +48,7 @@ const { departments, types, tags } = Astro.props;
       </select>
     </label>
     <details class="topic-facet" data-facet hidden={tags.length === 0}>
-      <summary>Topics</summary>
+      <summary>Topics{tags.length > 4 && <span class="topic-scroll" aria-hidden="true">Scroll for more</span>}</summary>
       <fieldset id="project-topics" aria-describedby="topic-hint">
         <legend class="sr-only">Topics</legend>
         <p class="topic-hint" id="topic-hint">
@@ -57,7 +64,6 @@ const { departments, types, tags } = Astro.props;
         </div>
       </fieldset>
     </details>
-    <button type="button" id="show-results">Show results</button>
   </div>
 
   <div class="filter-actions" hidden>

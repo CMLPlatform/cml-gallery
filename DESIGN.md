@@ -2,28 +2,34 @@
 name: CML Project Gallery
 description: A catalogue of environmental research projects. The work goes first.
 colors:
-  paper: "#eef1e8"
-  paper-dark: "#202521"
-  field: "#f8faf4"
-  field-dark: "#292f2a"
-  ink: "#202922"
-  ink-dark: "#f1f1e4"
-  secondary: "#4c584e"
-  secondary-dark: "#c3cabe"
-  rule: "#c7cbbd"
-  rule-dark: "#505c52"
-  control: "#758174"
-  control-dark: "#8c9a8d"
-  accent: "#23604c"
-  accent-dark: "#a7d6bb"
-  accent-hover: "#174634"
-  accent-hover-dark: "#c2e8d0"
-  selection: "#daeadc"
-  selection-dark: "#384e41"
-  research-paper: "#e6ede1"
-  research-paper-dark: "#303e34"
-  scenario-rise: "#9c4a2b"
-  scenario-rise-dark: "#f7ad83"
+  paper: "oklch(98.3% 0.008 243)"
+  paper-dark: "oklch(19% 0.025 252)"
+  field: "oklch(100% 0 0)"
+  field-dark: "oklch(23% 0.03 251)"
+  ink: "oklch(24% 0.045 251)"
+  ink-dark: "oklch(95% 0.012 242)"
+  secondary: "oklch(42% 0.045 248)"
+  secondary-dark: "oklch(79% 0.034 243)"
+  rule: "oklch(85% 0.025 240)"
+  rule-dark: "oklch(36% 0.039 248)"
+  control: "oklch(57% 0.056 244)"
+  control-dark: "oklch(65% 0.058 241)"
+  accent: "oklch(47% 0.151 249)"
+  accent-dark: "oklch(80% 0.112 237)"
+  accent-hover: "oklch(38% 0.131 253)"
+  accent-hover-dark: "oklch(87% 0.091 231)"
+  on-accent: "oklch(100% 0 0)"
+  on-accent-dark: "oklch(19% 0.025 252)"
+  selection: "oklch(92% 0.043 167)"
+  selection-dark: "oklch(31% 0.061 172)"
+  selection-ink: "oklch(33% 0.075 172)"
+  selection-ink-dark: "oklch(88% 0.08 166)"
+  selection-edge: "oklch(52% 0.095 170)"
+  selection-edge-dark: "oklch(68% 0.111 169)"
+  research-paper: "oklch(95% 0.023 230)"
+  research-paper-dark: "oklch(25% 0.036 231)"
+  scenario-rise: "oklch(46% 0.143 42)"
+  scenario-rise-dark: "oklch(80% 0.117 50)"
 typography:
   index-heading:
     fontFamily: "Newsreader Variable, Georgia, serif"
@@ -49,7 +55,7 @@ typography:
     lineHeight: 1.53
     fontWeight: 400
 rounded:
-  control: "0.22rem"
+  control: "0.45rem"
 spacing:
   gutter: "clamp(1rem, 5vw, 4rem)"
   frame: "70rem"
@@ -73,14 +79,16 @@ onboarding. Don't add a tour, a welcome card or a second call to action.
 
 ## Colors
 
-The catalogue uses a cool green-grey ground. Pine marks links, the register's
-top rule, the lead action and focus. Credits and captions are quieter than the
-project description. Both themes preserve those roles.
+The blue and green in CML’s mark serve different purposes. Blue marks links,
+focus, the register’s top rule and the primary action. Sea-glass green
+shows an active choice, such as a filter chip or checked topic. Cool paper
+and navy text give both signals room to stand out. The dark theme keeps
+the same roles with lighter blues and greens. Keep project marks in their
+own colours.
 
-Keep the research figures distinct from the controls. Pale green separates
-figure surfaces from the page. Signed labels and the zero line distinguish
-decreases from increases even when you can't see the pine and rust accents.
-Keep third-party project marks in their own colours.
+Use paired OKLCH tokens and test the rendered contrast in both themes.
+Figure surfaces use a quiet blue tint. Signed labels and a zero line
+distinguish decreases from increases independently of blue and rust.
 
 ## Typography
 
@@ -92,8 +100,9 @@ it. Don't split a project title or shorten an author name to fit a column.
 ## Layout
 
 Use the centred 70rem frame. The opening heading and its explanation each
-fit within two lines from 320 CSS pixels at the default font size. At larger
-text sizes let them wrap naturally. Don't use line clamping to meet the
+fit within two lines from 320 CSS pixels at the default font size. Keep the
+explanation on one line when there is room. At larger text sizes let them
+wrap naturally. Don't use line clamping to meet the
 target.
 
 Put Search and Filters side by side. With Filters open, a complete first
@@ -123,24 +132,27 @@ reference sections and project figures don't need rounded containers.
 ### Masthead
 
 Put the linked gallery name and the prototype qualifier on every page. The
-theme picker shows a sun or moon for the displayed appearance and offers
-System, Light and Dark in a native control. Use the system preference when
-JavaScript is off. Keep the control keyboard-accessible and its touch target
-at least 44 CSS pixels.
+theme button cycles through System, Light and Dark. A monitor, sun or moon
+shows the current choice. Give the button a 44 CSS pixel target and name
+its current mode and next action. Follow the system preference when
+JavaScript is off.
 
 ### Index controls
 
-Start with Filters and Topics collapsed, even on a shared URL. Use two
-columns for Type and Department when they fit and bound the height of Topics.
-Show the count and selected filters in text. Keep the unfiltered index
-browsable without JavaScript. Rank exact DOIs and matching project names first and keep
-the visual order and keyboard order the same. Clear Search and Clear filters
-are separate actions. Keep a single strip of removable active filters
-so a long selection cannot push the first result off a phone. Show the
-number of active filters beside the trigger. Keep Topics
-in two columns on phones, and label the panel action Close filters when
-there are no results. Back to results preserves the query and filters
-after a related-project link.
+Start with Filters and Topics collapsed, even on a shared URL. Put Topics
+beside Type and Department on desktop until it opens. Bound the height of
+the topic list and use two columns on phones. Show selected topics with a
+checkmark and a sea-glass fill. Results update as each filter changes, so
+there is no submit button. Escape closes the panel and returns focus to
+Filters.
+
+Keep the unfiltered index browsable without JavaScript. Rank exact DOIs
+and matching project names first and keep visual and keyboard order the
+same. Clear Search and Clear filters are separate actions. Keep a single
+strip of removable active filters so a long selection cannot push the
+first result off a phone. Mark the number of active filters beside the
+trigger. Back to results preserves the query and filters after a
+related-project link.
 
 ### Register row
 
