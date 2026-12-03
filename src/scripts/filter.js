@@ -5,8 +5,15 @@ const form = document.getElementById("project-filters");
 const q = form.elements.namedItem("q");
 const dept = form.elements.namedItem("dept");
 const typeFilter = form.elements.namedItem("type");
-const topicFacet = form.querySelector(".topic-facet");
-const topicList = topicFacet.querySelector(".topic-options");
+const categories = document.getElementById("filter-categories");
+const topicTrigger = document.getElementById("topic-trigger");
+const topicPane = document.getElementById("topic-pane");
+const topicBack = document.getElementById("topic-back");
+const topicSearch = document.getElementById("topic-search");
+const topicList = topicPane.querySelector(".topic-options");
+const topicEmpty = document.getElementById("topic-empty");
+const topicSearchStatus = document.getElementById("topic-search-status");
+const topicWordBreak = /[\s-]+/;
 const trigger = document.getElementById("filter-trigger");
 const panel = document.getElementById("filter-options");
 const activeCount = document.getElementById("filter-count");
@@ -72,13 +79,15 @@ function restoreTopics(values) {
       input.type = "checkbox";
       input.name = "tags";
       input.value = value;
-      label.append(input, ` ${value.replaceAll("-", " ")} (no projects)`);
+      const text = document.createElement("span");
+      text.textContent = `${value.replaceAll("-", " ")} (no projects)`;
+      label.append(input, text);
       topicList.append(label);
       unlisted.push(label);
     }
     input.checked = true;
   }
-  if (values.length) topicFacet.hidden = false;
+  if (values.length) topicTrigger.hidden = false;
 }
 
 q.value = initial.q;
@@ -179,9 +188,45 @@ function apply() {
   }
 }
 
+function filterTopics() {
+  const words = topicSearch.value.toLowerCase().trim().split(topicWordBreak).filter(Boolean);
+  let visible = 0;
+  for (const option of topicList.children) {
+    const text = option.textContent.toLowerCase();
+    option.hidden = !words.every((word) => text.includes(word));
+    if (!option.hidden) visible++;
+  }
+  topicEmpty.hidden = visible !== 0;
+  const message = words.length ? `${visible} matching ${visible === 1 ? "topic" : "topics"}` : "";
+  if (topicSearchStatus.textContent !== message) topicSearchStatus.textContent = message;
+  topicList.scrollTop = 0;
+}
+
+function setTopicPane(open) {
+  categories.hidden = open;
+  topicPane.hidden = !open;
+  if (!open) {
+    topicSearch.value = "";
+    filterTopics();
+  }
+}
+
+topicTrigger.addEventListener("click", () => {
+  setTopicPane(true);
+  topicBack.focus();
+});
+
+topicBack.addEventListener("click", () => {
+  setTopicPane(false);
+  topicTrigger.focus();
+});
+
+topicSearch.addEventListener("input", filterTopics);
+
 function setPanelOpen(open) {
   panel.hidden = !open;
   trigger.setAttribute("aria-expanded", String(open));
+  if (!open) setTopicPane(false);
 }
 
 trigger.addEventListener("click", () => {
@@ -193,7 +238,9 @@ trigger.addEventListener("click", () => {
 });
 form.addEventListener("submit", (event) => {
   event.preventDefault();
-  if (document.activeElement === q && q.value.trim() && firstResult) {
+  if (document.activeElement === topicSearch) {
+    topicList.querySelector("label:not([hidden]) input")?.focus();
+  } else if (document.activeElement === q && q.value.trim() && firstResult) {
     setPanelOpen(false);
     firstResult.focus();
   }
@@ -206,7 +253,7 @@ q.addEventListener("keydown", (event) => {
   }
 });
 form.addEventListener("change", (event) => {
-  if (event.target !== q) apply();
+  if (event.target !== q && event.target !== topicSearch) apply();
 });
 
 form.addEventListener("keydown", (event) => {
@@ -215,8 +262,12 @@ form.addEventListener("keydown", (event) => {
     (panel.contains(event.target) || event.target === trigger)
   ) {
     event.preventDefault();
-    setPanelOpen(false);
-    focusFilters();
+    if (!topicPane.hidden && topicPane.contains(event.target)) {
+      topicBack.click();
+    } else {
+      setPanelOpen(false);
+      focusFilters();
+    }
   }
 });
 
@@ -228,7 +279,6 @@ clearSearch.addEventListener("click", () => {
 
 function resetFilters(searchText) {
   setPanelOpen(false);
-  topicFacet.open = false;
   form.reset();
   q.value = searchText;
   for (const item of unlisted.splice(0)) item.remove();

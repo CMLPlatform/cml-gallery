@@ -127,9 +127,8 @@ at larger text sizes without line clamping.
 
 Put Search and Filters side by side with at least 8 CSS pixels between
 their 44-pixel targets. With Filters open, a complete first
-project summary must fit on a 320 × 680 viewport without scrolling. At
-390 × 844 the same holds with Topics open. Test with an active saved topic,
-not just an empty form.
+project summary must fit on a 320 × 680 viewport without scrolling, even
+in the topic picker. Test with an active saved topic, not just an empty form.
 
 From 48rem, give records a steady secondary column for type and authors.
 Stack that column below the summary on narrow screens. On wider detail pages
@@ -180,12 +179,12 @@ share art when it shows the project more clearly.
 
 ### Index controls
 
-Start with Filters and Topics collapsed, even on a shared URL. Put Topics
-beside Type and Department on desktop until it opens. Bound the height of
-the topic list and use two columns on phones. Show selected topics with a
-checkmark and a sea-glass fill. Results update as each filter changes, so
-there is no submit button. Escape closes the panel and returns focus to
-Filters.
+Start with Filters collapsed, even on a shared URL. Put Project type,
+Department and Topics in one row. Topics replaces that row with a local
+search and a short list of native checkboxes, so two panels never stack.
+Use 44-pixel options with a checkmark and sea-glass fill for selections.
+Back or Escape returns to the first filter view. Escape there closes
+Filters. Results update as each filter changes, with no submit step.
 
 Keep the unfiltered index browsable without JavaScript. Rank exact DOIs
 and matching project names first and keep visual and keyboard order the

@@ -23,6 +23,8 @@ const { departments, types, tags } = Astro.props;
     </button>
   </div>
 
+  <button type="submit" hidden>Search projects</button>
+
   <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options" aria-describedby="filter-count-detail">
     <svg class="filter-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
       <path d="M4 7h3m4 0h9M4 12h10m4 0h2M4 17h5m4 0h7M7 5v4m7 1v4m-5 1v4" />
@@ -33,37 +35,60 @@ const { departments, types, tags } = Astro.props;
   <span class="sr-only" id="filter-count-detail"></span>
 
   <div class="filter-options" id="filter-options" hidden>
-    <label data-facet hidden={types.length < 2}>
-      <span>Project type</span>
-      <select name="type">
-        <option value="">All types</option>
-        {types.map(({ value, label }) => <option value={value}>{label}</option>)}
-      </select>
-    </label>
-    <label data-facet hidden={departments.length < 2}>
-      <span>Department</span>
-      <select name="dept">
-        <option value="">All</option>
-        {departments.map((dept) => <option value={dept}>{dept}</option>)}
-      </select>
-    </label>
-    <details class="topic-facet" data-facet hidden={tags.length === 0}>
-      <summary>Topics{tags.length > 4 && <span class="topic-scroll" aria-hidden="true">Scroll for more</span>}</summary>
+    <div class="filter-categories" id="filter-categories">
+      <label data-facet hidden={types.length < 2}>
+        <span>Project type</span>
+        <select name="type">
+          <option value="">Any</option>
+          {types.map(({ value, label }) => <option value={value}>{label}</option>)}
+        </select>
+      </label>
+      <label data-facet hidden={departments.length < 2}>
+        <span>Department</span>
+        <select name="dept">
+          <option value="">Any</option>
+          {departments.map((dept) => <option value={dept}>{dept}</option>)}
+        </select>
+      </label>
+      <button class="facet-button topic-trigger" id="topic-trigger" type="button" aria-controls="topic-pane" data-facet hidden={tags.length === 0}>
+        Topics
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m6 4 4 4-4 4" />
+        </svg>
+      </button>
+    </div>
+
+    <div class="topic-pane" id="topic-pane" hidden>
+      <div class="topic-toolbar">
+        <button class="facet-button topic-back" id="topic-back" type="button" aria-label="Back to filters">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M13 8H3m0 0 4-4M3 8l4 4" />
+          </svg>
+        </button>
+        <div class="search-field">
+          <label class="sr-only" for="topic-search">Find a topic</label>
+          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+            <circle cx="10.8" cy="10.8" r="6.1" />
+            <path d="m15.2 15.2 4.1 4.1" />
+          </svg>
+          <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
+        </div>
+      </div>
       <fieldset id="project-topics" aria-describedby="topic-hint">
         <legend class="sr-only">Topics</legend>
-        <p class="topic-hint" id="topic-hint">
-          Match any selected topic.{tags.length > 4 && ' Scroll for more.'}
-        </p>
+        <p class="sr-only" id="topic-hint">Results match any selected topic.</p>
         <div class="topic-options">
           {tags.map((tag) => (
             <label>
               <input type="checkbox" name="tags" value={tag} />
-              {tag.replaceAll('-', ' ')}
+              <span>{tag.replaceAll('-', ' ')}</span>
             </label>
           ))}
         </div>
+        <p class="topic-empty" id="topic-empty" hidden>No topics match. Try another word.</p>
+        <span class="sr-only" id="topic-search-status" role="status"></span>
       </fieldset>
-    </details>
+    </div>
   </div>
 
   <div class="filter-actions" hidden>

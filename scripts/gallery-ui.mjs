@@ -199,7 +199,7 @@ test('a long unlisted topic is explained without widening mobile Filters', async
   await openIndex(page, `?tags=${topic}`);
   await page.getByRole('button', { name: 'Filters', exact: true }).click();
   const legacy = page.getByRole('checkbox', { name: `${topic} (no projects)`, exact: true });
-  if (!(await legacy.isVisible())) await page.locator('.topic-facet summary').click();
+  await page.getByRole('button', { name: 'Topics', exact: true }).click();
   assert.ok(await legacy.isChecked(), 'The unlisted topic stays selected with a visible explanation');
   assert.equal(new URL(page.url()).searchParams.get('tags'), topic);
   await assertNoOverflow(page);
@@ -357,19 +357,24 @@ test('opening Filters leaves a complete result in view, including with a restore
     assert.ok(title && summary && title.y >= 0 && summary.y + summary.height < viewport.height,
       `Open Filters must leave the entire first project summary in view at ${viewport.width}px`);
     assert.equal(await page.evaluate(() => scrollY), 0);
-    const topics = panel.locator('.topic-facet');
-    assert.equal(await topics.getAttribute('open'), null, 'A saved topic does not open the topic list');
-    await topics.locator('summary').click();
-    const expandedTitle = await projectLink(page, r9lab).boundingBox();
-    assert.ok(expandedTitle && expandedTitle.y + expandedTitle.height < viewport.height,
-      `Open Topics must leave the first project title in view at ${viewport.width}px`);
-    if (viewport.width >= 390) {
-      const expandedSummary = await page.getByText(r9lab.summary, { exact: true }).boundingBox();
-      assert.ok(expandedSummary && expandedSummary.y + expandedSummary.height < viewport.height,
-        `Open Topics must leave the entire first project summary in view at ${viewport.width}px`);
-    }
-    assert.equal(await panel.getByRole('button').count(), 0);
-    await panel.getByRole('combobox', { name: 'Project type' }).press('Escape');
+    const topics = panel.getByRole('button', { name: 'Topics', exact: true });
+    const pane = panel.locator('#topic-pane');
+    assert.equal(await pane.isVisible(), false, 'A saved topic does not open the picker');
+    const filtersBox = await panel.boundingBox();
+    assert.ok(filtersBox && filtersBox.height <= 88, 'The basic filters take one compact row');
+    await topics.click();
+    const topicsBox = await panel.boundingBox();
+    assert.ok(topicsBox && topicsBox.height <= (viewport.width >= 768 ? 128 : 180), 'Topics stay compact');
+    assert.equal(await panel.getByRole('combobox', { name: 'Project type' }).count(), 0, 'Topics replace the basic filters');
+    const expandedSummary = await page.getByText(r9lab.summary, { exact: true }).boundingBox();
+    assert.ok(expandedSummary && expandedSummary.y + expandedSummary.height < viewport.height,
+      `Open Topics must leave the entire first project summary in view at ${viewport.width}px`);
+    assert.equal(await panel.getByRole('button', { name: 'Show results', exact: true }).count(), 0);
+    const back = pane.getByRole('button', { name: 'Back to filters' });
+    await back.press('Escape');
+    assert.equal(await pane.isVisible(), false);
+    assert.ok(await topics.evaluate((button) => button === document.activeElement));
+    await topics.press('Escape');
     assert.equal(await panel.isVisible(), false);
     assert.ok(await trigger.evaluate((button) => button === document.activeElement));
     await assertNoOverflow(page);
@@ -382,12 +387,15 @@ test('Escape brings the Filters trigger back when it is offscreen', async (t) =>
   const trigger = page.getByRole('button', { name: 'Filters', exact: true });
   const panel = page.locator('#filter-options');
   await trigger.click();
-  await panel.locator('.topic-facet summary').click();
+  await panel.getByRole('button', { name: 'Topics', exact: true }).click();
   const topic = panel.getByRole('checkbox', { name: 'circular economy', exact: true });
   await topic.focus();
   await page.evaluate(() => scrollTo(0, 350));
   const belowTop = await trigger.boundingBox();
   assert.ok(belowTop && belowTop.y + belowTop.height < 0);
+  await page.keyboard.press('Escape');
+  assert.equal(await panel.locator('#topic-pane').isVisible(), false);
+  await page.evaluate(() => scrollTo(0, 350));
   await page.keyboard.press('Escape');
   assert.equal(await panel.isVisible(), false);
   assert.ok(await trigger.evaluate((button) => button === document.activeElement));
@@ -661,18 +669,47 @@ test('related project links carry the filters back to the original search', asyn
   assert.equal(await search(page).inputValue(), 'RaMa-Scene');
 });
 
-test('phone filters show two topics per row and close without a second button', async (t) => {
+test('topic search is local to the picker and a checkbox applies immediately', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 680 } });
+  await openIndex(page);
+  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  const topics = page.getByRole('button', { name: 'Topics', exact: true });
+  await topics.click();
+  const topicSearch = page.getByRole('searchbox', { name: 'Find a topic' });
+  assert.equal(await page.locator('#topic-back').evaluate((back) => back === document.activeElement), true);
+  await topicSearch.fill('CIRCULAR-econ');
+  assert.equal(new URL(page.url()).search, '');
+  assert.equal(await page.getByRole('checkbox', { name: 'artificial intelligence' }).count(), 0);
+  assert.equal(await page.locator('#topic-search-status').textContent(), '1 matching topic');
+  await topicSearch.press('Enter');
+  const topic = page.getByRole('checkbox', { name: 'circular economy', exact: true });
+  assert.equal(await topic.evaluate((checkbox) => checkbox === document.activeElement), true);
+  await topic.press('Space');
+  assert.ok(await topic.isChecked());
+  assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+  assert.ok(await page.getByRole('button', { name: 'Remove topic: circular economy', exact: true }).isVisible());
+
+  await topicSearch.fill('no-such-topic');
+  assert.ok(await page.getByText('No topics match. Try another word.').isVisible());
+  assert.ok(await projectLink(page, r9lab).isVisible());
+  await topicSearch.press('Escape');
+  assert.equal(await topicSearch.isVisible(), false);
+  assert.equal(await topics.evaluate((button) => button === document.activeElement), true);
+  assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+});
+
+test('phone topics fit two columns and close from the main disclosure', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page, '?q=unmatched-test-query-9595');
   const trigger = page.getByRole('button', { name: 'Filters', exact: true });
   await trigger.click();
   const panel = page.locator('#filter-options');
-  await panel.locator('.topic-facet summary').click();
+  await panel.getByRole('button', { name: 'Topics', exact: true }).click();
   const labels = panel.locator('.topic-options label');
   const firstTopic = await labels.nth(0).boundingBox();
   const secondTopic = await labels.nth(1).boundingBox();
   assert.equal(firstTopic?.y, secondTopic?.y, 'The topic chooser fits two columns at 320px');
-  assert.equal(await panel.getByRole('button').count(), 0);
+  assert.equal(await panel.getByRole('button', { name: 'Show results', exact: true }).count(), 0);
   await trigger.click();
   assert.equal(await panel.isVisible(), false);
   assert.ok(await trigger.evaluate((element) => element === document.activeElement));
