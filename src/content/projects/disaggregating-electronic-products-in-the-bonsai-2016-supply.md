@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W7220909513: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "Disaggregating electronic products in the BONSAI 2016 supply-use tables"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W7220909513. Confirm attribution and department before publishing.
+name: "Electronics in the BONSAI supply and use tables"
+summary: "Documentation on separating eight electronic product groups in the BONSAI 2016 supply and use tables."
 authors:
   - "Gaël Croué"
   - "Stefano Merciai"
@@ -12,10 +9,12 @@ authors:
   - "José Manuel Mogollón"
   - "Berend Mintjes"
 department: "Industrial Ecology"
-type: "data"
+type: "other"
 tags: []
 doi: "10.5281/zenodo.23157220"
 draft: true
 ---
 
-This document describes how eight electronic products were separated from three sectors of the BONSAI 2016 hybrid multi-regional supply-use tables (MRSUT), so that each product has its own production activity, commodity and market in every region. The resulting tables are used for the environmental and socio-economic assessment of circular strategies in the main article.
+The method gives each product its own production activity, commodity and
+market in each region. That detail supports comparisons of circular economy
+strategies for electronics.

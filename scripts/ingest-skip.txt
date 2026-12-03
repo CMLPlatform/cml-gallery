@@ -2,3 +2,8 @@
 # or a Zenodo record as its bare DOI (10.5281/zenodo.1234567).
 # Add one here when you close its draft PR for good: closing the PR alone
 # does not stop next week's run from drafting it again.
+
+# These deposits are linked from the FutuRaM material recovery entry.
+10.5281/zenodo.17831951
+10.5281/zenodo.17832105
+10.5281/zenodo.18334277

@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W7129055186: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "Freshwater conservation priority areas are threatened by global mining activities"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W7129055186. Confirm attribution and department before publishing.
+name: "Mining and freshwater conservation priorities"
+summary: "Data and R code for assessing where global mining activity overlaps with freshwater conservation priorities."
 authors:
   - "Mariana Braz Pires"
   - "Nina Baltus"
@@ -20,4 +17,5 @@ doi: "10.5281/zenodo.18659366"
 draft: true
 ---
 
-Code and data supporting the article: Braz Pires, M., Baltus, N., Marques, A., Kleijn, R., Buxton, M., Maus, V., & Barbarossa, V. (2026). Freshwater conservation priority areas are threatened by global mining activities. Global Change Biology.
+The deposit includes five spreadsheets, the analysis script and a readme.
+Start with the readme to see how the study uses the files together.

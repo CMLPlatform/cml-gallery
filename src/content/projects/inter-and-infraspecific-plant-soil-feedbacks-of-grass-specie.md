@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W4393654277: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "Inter- and infraspecific plant-soil feedbacks of grass species"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W4393654277. Confirm attribution and department before publishing.
+name: "How soils affect different grasses"
+summary: "Experimental data on how soil conditioned by grasses affects the growth of different species and varieties."
 authors:
   - "Paola Rallo"
   - "S. Emilia Hannula"
@@ -12,11 +9,13 @@ authors:
   - "Koen J. F. Verhoeven"
   - "Jan E. Kammenga"
   - "Wim H. van der Putten"
-department: "Industrial Ecology"
+department: "Environmental Biology"
 type: "data"
 tags: []
 doi: "10.5281/zenodo.7575225"
 draft: true
 ---
 
-Plants continuously interact with soil microbiota. These plant-soil feedbacks (PSFs) are considered a driving force in plant community dynamics. However, most PSF information comes from inter-family studies, with limited information on possible causes. We studied the variation of PSFs between and within grass species and identified the soil microbes that are associated with the observed PSFs effects. We grew monocultures of ten cultivars of three grass species (Lolium perenne, Poa pratensis, Schedonorus arundinaceus) using a two-phase PSF experiment. We measured plant total biomass to determi…
+The study grew ten cultivars from three grass species in a two-phase
+experiment. It used the results to examine differences among grasses and their
+links to soil microbes.

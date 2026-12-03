@@ -30,6 +30,7 @@ const links = [
     <a class="back" href={href('/')}>&larr; All projects</a>
     <p class="eyebrow" data-department={data.department}>
       {data.department} · {data.type}
+      {data.status === 'proposal' && <span>{' · '}Proposed listing</span>}
     </p>
     <h1>{data.name}</h1>
     <p class="lede">{data.summary}</p>

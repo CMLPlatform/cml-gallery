@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W7107952087: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "Belt and Road Intiative (BRI) projects list compiled from BRI portal (https://www.yidaiyilu.gov.cn/)"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W7107952087. Confirm attribution and department before publishing.
+name: "Belt and Road Initiative project list"
+summary: "A list of 800 projects compiled from the official Belt and Road Initiative portal."
 authors:
   - "Lingli Hou"
 department: "Industrial Ecology"
@@ -14,4 +11,5 @@ doi: "10.5281/zenodo.17752349"
 draft: true
 ---
 
-800 Belt and Road Initiative(BRI) projects compiled from official BRI website.
+The archive gives researchers a starting list of projects to match against
+other sources.

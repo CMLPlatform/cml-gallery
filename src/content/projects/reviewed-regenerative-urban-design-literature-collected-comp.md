@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W7106307276: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "Reviewed Regenerative Urban Design Literature & Collected Company Survey for Mixed-Method Analysis"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W7106307276. Confirm attribution and department before publishing.
+name: "Regenerative urban design in research and practice"
+summary: "A coded review of 68 papers and an anonymised survey of 113 practitioners on regenerative urban design."
 authors:
   - "Fricke, Marcus Ming"
   - "Bartov, Nitsan"
@@ -15,4 +12,6 @@ doi: "10.5281/zenodo.17682965"
 draft: true
 ---
 
-Source data for mixed-method study on Regenerative Urban Design across Academia and Practice. See publication for more details. First dataset: Publication Details, Definitions, Principles, Barriers, Resolutions of 68 peer-reviewed journal articles included in systematic literature review. Studies are listed alphabetically by first author and include full bibliographic details and coded segments used for analysis. Second dataset: Responses of 113 practitioners from international architecture, landscape and urban design firm. Anonymized data, including likert scale and open-ended questions on c…
+The two datasets let readers compare how researchers and practitioners define
+regenerative urban design and what barriers they report. Zenodo lists the
+files as restricted.

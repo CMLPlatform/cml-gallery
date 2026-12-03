@@ -52,6 +52,21 @@ flow is: **copy the template, fill it in, open a pull request.**
 5. **Open a pull request.** Commit your new file and open a PR. A maintainer
    reviews and merges; the site rebuilds and deploys automatically.
 
+## Before the official launch
+
+The GitHub Pages demo may list already-public projects with a documented CML
+contribution. Credit the team and link to the original project or deposit.
+The gallery does not rehost the software or data. Set `status: proposal` to
+mark a demo card that has not been confirmed for the official gallery.
+
+Before launching on a domain of its own, ask the team behind each card whether
+they want to be listed. Show them the proposed wording, credit, department and
+links. Record their confirmation and remove `status: proposal` before listing
+the card on the official site.
+If a team declines or has not replied, keep its card in draft.
+
+After launch, get the same confirmation before adding a new public card.
+
 ## Adding a picture, chart, or interactive element
 
 - **A picture or static chart** works in any entry. In the Markdown text, put

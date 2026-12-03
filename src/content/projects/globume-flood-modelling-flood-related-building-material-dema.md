@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W7203870154: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "GloBUME-Flood: modelling flood-related building material demand and greenhouse gas emissions"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W7203870154. Confirm attribution and department before publishing.
+name: "GloBUME-Flood"
+summary: "Code and data for estimating the building materials and emissions associated with rebuilding after floods."
 authors:
   - "Zhong, Xiaoyang"
 department: "Industrial Ecology"
@@ -14,4 +11,6 @@ doi: "10.5281/zenodo.22047784"
 draft: true
 ---
 
-Code and derived data for assessing building material exposure, replacement demand and associated greenhouse gas emissions from riverine and coastal flooding. This archive accompanies the study “Building materials and emissions from rebuilding under increasing climate-driven flood hazards”.
+The model links river and coastal flood exposure to building material
+replacement. The archive contains the code and derived data behind the
+companion study.

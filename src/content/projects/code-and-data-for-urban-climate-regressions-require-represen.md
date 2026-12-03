@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W7223136504: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "Code and data for: Urban climate regressions require representative monitoring networks"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W7223136504. Confirm attribution and department before publishing.
+name: "Sensor coverage and urban heat modelling in Zurich"
+summary: "Code and data for testing how the placement and number of sensors affect maps of hot nights in Zurich."
 authors:
   - "Martí Bosch"
   - "Aldo Brandi"
@@ -22,4 +19,6 @@ doi: "10.5281/zenodo.23527238"
 draft: true
 ---
 
-Code and data to reproduce the article Urban climate regressions require representative monitoring networks, a land use regression (LUR) of nocturnal air temperature during hot spells in Zurich, Switzerland, which combines four reference automatic weather stations (AWS) with an increasing fraction of 117 low-cost sensors (LCS). The code is also available at github.com/martibosch/zurich-uhi-lur (tag arxiv-v1), where the executed notebooks can be browsed. Files: zurich-uhi-lur-arxiv-v1.zip: the code at the arxiv-v1 tag (Snakemake pipeline of Jupyter notebooks, pixi environment) and the executed…
+The analysis combines four reference weather stations with readings from up to
+117 low-cost sensors. The archive includes the workflow and notebooks used to
+fit and compare the models.

@@ -1,10 +1,7 @@
 ---
-# ─────────────────────────────────────────────────────────────
-# AUTO-GENERATED DRAFT from OpenAlex https://openalex.org/W7130720726: review before publishing.
-# Check `department`, `authors` and `type`, write the summary, then remove `draft: true`.
-# ─────────────────────────────────────────────────────────────
-name: "cdrotenko/TNC_environmental_impacts: v2.0 - Updated code"
-summary: "TODO: one line on what it is"
+# Draft from https://openalex.org/W7130720726. Confirm attribution and department before publishing.
+name: "Environmental footprints of multinational meat processors"
+summary: "Code for estimating the environmental footprints of multinational meat processors and comparing them with global totals."
 authors:
   - "cdrotenko"
   - "Oliver Taherzadeh"
@@ -19,4 +16,6 @@ doi: "10.5281/zenodo.18709708"
 draft: true
 ---
 
-Inclusive of changes from journal revisions
+The analysis combines company and global processing volumes with environmental
+data on livestock production. The source repository describes the inputs and
+steps needed to reproduce the figures.
