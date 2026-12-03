@@ -28,12 +28,13 @@ const aboutTitle = project.id === 'ramascene'
 
 const destinations = [
   ['demo', `Open ${data.name}`],
-  ['docs', 'Read the documentation'],
-  ['repo', 'View source code'],
+  ['docs', 'Documentation'],
+  ['repo', 'Source code'],
   ['paper', 'Read the paper'],
 ] as const;
 const datasetRecord = data.type === 'data' && data.doi ? `https://doi.org/${data.doi}` : undefined;
-const resourceSection = data.resources?.length ? 'project-resources' : related.length ? 'related-projects' : undefined;
+const hasResources = Boolean(data.resources?.length);
+const hasCitationJump = Boolean(data.doi && !datasetRecord);
 const trailingSlash = /\/$/;
 const siteBase = new URL(href('/'), Astro.site).href.replace(trailingSlash, '');
 const links: { label: string; url: string }[] = destinations.flatMap(([key, label]) => {
@@ -55,15 +56,17 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
       <p class="detail-summary">{data.summary}</p>
       {data.status === 'proposal' && <p class="proposal-note">Proposed listing for the official gallery.</p>}
       {
-        (links.length > 0 || resourceSection || articlePreview) && (
+        (links.length > 0 || hasCitationJump || related.length > 0 || hasResources || articlePreview) && (
           <nav class="project-actions" aria-label="Project links">
             {links.map(({ label, url }, index) => (
               <a class:list={{ 'primary-action': index === 0 }} href={url} rel="noopener noreferrer">
                 {label}
               </a>
             ))}
-            {resourceSection && <a href={`#${resourceSection}`}>{resourceSection === 'project-resources' ? 'Resources' : 'Related projects'}</a>}
             {articlePreview && <a href="#project-preview">See a preview</a>}
+            {hasCitationJump && <a class="reference-jump" href="#project-citation">Citation</a>}
+            {related.length > 0 && <a class="reference-jump" href="#related-projects">Related projects</a>}
+            {hasResources && <a class="reference-jump" href="#project-resources">Resources</a>}
           </nav>
         )
       }
@@ -94,7 +97,7 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
             </div>
             <figcaption>
               {articlePreview.caption && <>{articlePreview.caption}{' '}</>}
-              <a href={articlePreview.source}>Preview from the project site</a>
+              <a href={articlePreview.source}>{sankeyPreview ? "Open the full-size diagram on AI4IE" : "Preview from the project site"}</a>
             </figcaption>
           </figure>
         )}
@@ -132,7 +135,7 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
             }
             {
               data.doi && (
-                <div>
+                <div id={hasCitationJump ? 'project-citation' : undefined}>
                   <dt>DOI</dt>
                   <dd>
                     <a href={`https://doi.org/${data.doi}`}>{data.doi}</a>
@@ -198,7 +201,23 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
 
   .project-site-preview {
     margin: 0.65rem 0 1.4rem;
+  }
+
+  .project-site-preview,
+  #project-citation,
+  #related-projects,
+  #project-resources {
     scroll-margin-top: 1rem;
+  }
+
+  .reference-jump {
+    font-size: 0.92rem;
+  }
+
+  @media (max-width: 35rem) {
+    .project-actions {
+      column-gap: 0.75rem;
+    }
   }
 
   .project-site-preview-frame {

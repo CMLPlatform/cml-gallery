@@ -78,6 +78,17 @@ publisher's Python weights, median query time was 9.54 ms for Snowflake,
 16.3 ms for E5, 17.9 ms for BGE, and 0.21 ms for Potion. These are not
 browser inference measurements.
 
+## Short search phrases in v0.1
+
+The catalogue can match an explicit alternative name or phrase such as
+“DPP” or “product repair”. An alias matches only a whole query, after
+exact DOIs and names. It does not add terms to broader topic searches.
+
+The [six short queries](../scripts/search-queries-aliases.json) that prompted
+this change went from 0 to 6 first-place matches. Scores on the original
+set and holdout did not change. This fixes those short phrases, not the
+broader topic misses.
+
 ## Run the comparison
 
 ```sh

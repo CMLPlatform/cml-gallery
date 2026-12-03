@@ -91,14 +91,18 @@ Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
 - **Astro static site**, typed content collections, **zero client framework**.
   Filtering and search are plain DOM over the server-rendered list, so the
   gallery still works with JavaScript disabled (the filter bar is hidden then).
-  Each entry shows its summary before category and credit. Project pages put
-  available actions before the reference details.
+  Each entry shows its summary before category and credit. Search and filters
+  can be shared as a URL. An empty result can be reset to the full catalogue.
+  Project pages put the main action first and surface their citation, related
+  projects and resources when available.
 - **Accessible by default:** semantic HTML, labelled and keyboard-navigable
   filters, visible focus, and light and dark colour schemes. CI runs axe (WCAG 2.2 AA)
   on every built page in light and dark mode.
 - **Fonts are self-hosted** (`@fontsource`), so fonts make no third-party
   requests. Optional browser telemetry sends data to the configured ingestion proxy.
-- Images are lazy-loaded.
+- **Datum and the wordmark** identify the Gallery. The default share card uses
+  the same mark and fonts. With dependencies and Chromium installed, run
+  `pnpm og-card` to regenerate `public/og.png` from `docs/og-card/`.
 
 ## Deploy
 

@@ -8,10 +8,11 @@ const records = projects.map((project) => ({
   name: project.name,
   doi: project.doi,
   search: searchText(project),
+  searchAliases: project.searchAliases,
 }));
 const rank = createSearch(records);
 
-for (const name of ['search-queries.json', 'search-queries-holdout.json']) {
+for (const name of ['search-queries.json', 'search-queries-holdout.json', 'search-queries-aliases.json']) {
   const cases = await json(new URL(name, import.meta.url));
   for (const [group, queries] of Object.entries(cases)) {
     const methods = {

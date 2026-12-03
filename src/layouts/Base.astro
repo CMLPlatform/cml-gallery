@@ -18,7 +18,7 @@ const image = shareImage ?? {
   path: 'og.png',
   width: 1200,
   height: 630,
-  alt: 'CML Project Gallery. Software, data and models for environmental research. A prototype, not an official CML site.',
+  alt: 'CML Project Gallery. Environmental research projects. Software, data, models and guides. Prototype. Not an official CML site.',
 };
 
 // Sharing services cache the image by URL even when the file is replaced.
@@ -57,7 +57,7 @@ const ogImage = new URL(`${href(image.path)}?v=${ogHash}`, Astro.site).href;
         <div class="site-identity">
           <a class="brand" href={href('/')}>
             <img class="brand-mark" src={href('favicon.svg')} width="24" height="24" alt="" />
-            <span>CML Project Gallery</span>
+            <span class="brand-name"><strong>CML</strong> Project Gallery</span>
           </a>
           <span class="header-context">Prototype. Not an official CML site.</span>
         </div>

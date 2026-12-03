@@ -49,11 +49,16 @@ typography:
     fontWeight: 570
     lineHeight: 1.06
     letterSpacing: "-0.024em"
+  masthead-wordmark:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 700
+    letterSpacing: "-0.035em"
   masthead-name:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "0.95rem"
-    fontWeight: 700
-    letterSpacing: "0.005em"
+    fontWeight: 400
+    lineHeight: 1.15
   masthead-context:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "0.9rem"
@@ -91,8 +96,8 @@ onboarding. Don't add a tour, a welcome card or a second call to action.
 
 Datum’s blue sky and green land carry the Gallery identity. In the
 interface, blue marks links, focus, the register’s top rule and the primary
-action. Sea-glass green
-shows an active choice, such as a filter chip or checked topic. Cool paper
+action. Sea-glass green shows an active choice, such as a filter chip or
+checked topic. Cool paper
 and navy text give both signals room to stand out. The dark theme keeps
 the same roles with lighter blues and greens. Keep project marks in their
 own colours.
@@ -104,8 +109,11 @@ distinguish decreases from increases independently of blue and rust.
 ## Typography
 
 Set headings in Newsreader and body text, controls and credits in Atkinson
-Hyperlegible Next. Set the masthead name in Atkinson Bold as live text
-beside the mark. Keep the introduction at the same left edge as the titles.
+Hyperlegible Next. Let Newsreader follow the rendered text size so the
+small headings keep sturdier strokes and larger headings can use their
+display shapes. Set the masthead as live text, with tightly spaced CML in
+Atkinson Bold and a quieter Project Gallery on the same baseline. Keep the
+introduction at the same left edge as the titles.
 Use sentence case and resolve short orphaned lines when the browser supports
 it. Don't split a project title or shorten an author name to fit a column.
 
@@ -159,6 +167,14 @@ shows the current choice. Give the button a 44 CSS pixel target and name
 its current mode and next action. Follow the system preference when
 JavaScript is off.
 
+### Share card
+
+Use the Gallery wordmark, the catalogue headline, a short description and
+one large Datum. Keep the prototype qualifier legible at thumbnail size.
+The default share image is 1200 × 630 pixels and uses the same SVG and
+typefaces as the site. Keep project-specific share art when it shows the
+project more clearly.
+
 ### Index controls
 
 Start with Filters and Topics collapsed, even on a shared URL. Put Topics
@@ -174,7 +190,8 @@ same. Clear Search and Clear filters are separate actions. Keep a single
 strip of removable active filters so a long selection cannot push the
 first result off a phone. Mark the number of active filters beside the
 trigger. Back to results preserves the query and filters after a
-related-project link.
+related-project link. An empty result gives a direct Show all projects
+action which resets both search and filters.
 
 ### Register row
 
@@ -182,13 +199,17 @@ Lead with the linked title and short purpose. Use an authentic icon where
 one is approved. Leave the space out when there isn't one. Align type and
 author, and mark proposals explicitly. On wide screens, a sourced data
 example may sit between the summary and credits if its detail page also
-carries it. Keep the credits aligned with the rest of the register.
+carries it. If the example is too detailed for the row, link directly to
+its figure on the record. Keep the credits aligned with the rest of the
+register.
 
 ### Project record
 
 Put the main action ahead of any preview. For a dataset with a DOI, lead
 with its dataset record. Otherwise, prefer a demo, then documentation,
-source code and a paper. Add a jump to related work or resources if present.
+source code and a paper. Give readers separate jumps to the citation,
+related projects and resources when available. Skip the citation jump
+when the primary action already leads to the DOI.
 Keep secondary links underlined and useful without icons. Show the citation, licence, relationships and resources as text.
 Caption figures and keep the numbers or takeaway available as text.
 

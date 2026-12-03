@@ -1,6 +1,9 @@
 ---
 name: RaMa-Scene Explorer
 summary: Map the supply chains behind consumption and compare what changes in published scenarios for the 2011 economy.
+searchAliases:
+  - carbon footprint
+  - consumption emissions
 authors:
   - Simon van Lierde
 department: Industrial Ecology

@@ -43,6 +43,7 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
 
     <div class="empty" id="empty" hidden>
       <p>Try a project name or a topic such as recycling.</p>
+      <button id="reset-catalogue" type="button">Show all projects</button>
     </div>
 
     {projects.some(({ data }) => data.status === 'proposal') && (

@@ -38,6 +38,9 @@ export const entrySchema = z
       .max(SUMMARY_MAX, `Keep the summary to one line (≤${SUMMARY_MAX} chars).`),
     // `description` is the Markdown body of the file, not a frontmatter field.
 
+    // Alternative names or short phrases for an exact catalogue search.
+    searchAliases: z.array(z.string().trim().min(1)).optional(),
+
     // Who & where
     authors: z.array(z.string().min(1)).min(1, 'List at least one author.'),
     department: z.enum(DEPARTMENTS),

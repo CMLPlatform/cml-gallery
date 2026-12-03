@@ -12,9 +12,19 @@ source = directory / "og-card.html"
 output = directory.parent.parent / "public" / "og.png"
 with sync_playwright() as playwright:
     browser = playwright.chromium.launch(executable_path=os.environ.get("CHROME"))
-    page = browser.new_page(viewport={"width": 1200, "height": 630})
+    page = browser.new_page(
+        viewport={"width": 1200, "height": 630},
+        color_scheme="light",
+        device_scale_factor=1,
+    )
     page.goto(source.as_uri())
-    page.evaluate("document.fonts.ready")
+    page.evaluate("""async () => {
+      await document.fonts.ready;
+      if ([...document.fonts].some((font) => font.status !== "loaded")) {
+        throw new Error("Social card fonts did not load. Run pnpm install first.");
+      }
+      await Promise.all([...document.images].map((image) => image.decode()));
+    }""")
     png = page.screenshot()
     browser.close()
 

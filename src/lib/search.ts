@@ -2,6 +2,7 @@ interface SearchRecord {
   name: string;
   search: string;
   doi?: string;
+  searchAliases?: readonly string[];
 }
 
 /** The words searched on each record, shared by the register and the benchmark. */
@@ -82,11 +83,12 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
       const name = words(record.name);
       const tokens = terms(phrase);
       const counts = countTerms(tokens);
+      const aliases = new Set(record.searchAliases?.map(topicWords).filter(Boolean));
       for (const token of counts.keys()) frequency.set(token, (frequency.get(token) ?? 0) + 1);
       totalLength += tokens.length;
       return [
         record,
-        { phrase, raw, compactName: name.replaceAll(" ", ""), counts, length: tokens.length },
+        { phrase, raw, compactName: name.replaceAll(" ", ""), aliases, counts, length: tokens.length },
       ] as const;
     }),
   );
@@ -109,7 +111,9 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
     const ranked = candidates.flatMap((record) => {
       const row = index.get(record);
       if (!row) return [];
-      if (row.compactName === compact) return [{ record, tier: 3, score: 0 }];
+      if (row.compactName === compact) return [{ record, tier: 4, score: 0 }];
+      // Match aliases as standalone queries so they do not lend unrelated requests evidence.
+      if (row.aliases.has(phrase)) return [{ record, tier: 3, score: 0 }];
       if (row.compactName.startsWith(compact)) return [{ record, tier: 2, score: 0 }];
       if (!queryTerms.length) return [];
       if (row.raw.includes(raw) || row.phrase.includes(phrase)) {

@@ -1,6 +1,10 @@
 ---
 name: Dutch Pesticide Atlas
 summary: Maps and charts of pesticide measurements in Dutch surface waters.
+searchAliases:
+  - pesticides
+  - pesticide pollution
+  - herbicides
 authors:
   - CML Environmental Biology
 department: Environmental Biology

@@ -42,6 +42,16 @@ it("a proposed listing stays marked in the export", () => {
   assert.equal(entrySchema.safeParse({ ...data, status: "approved" }).success, false);
 });
 
+it("the JSON Schema and public index carry explicit search aliases", () => {
+  const searchAliases = ["product repair"];
+  const record = toRecord(
+    { id: "r9lab", data: entrySchema.parse({ ...data, searchAliases }) },
+    "https://example.org/",
+  );
+  assert.deepEqual(record.searchAliases, searchAliases);
+  assert.partialDeepStrictEqual(entryJsonSchema().properties?.searchAliases, { type: "array" });
+});
+
 it("a record keeps related entries and labelled resources when present", () => {
   const fields = {
     related: ["r9cam"],

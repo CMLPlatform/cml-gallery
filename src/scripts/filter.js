@@ -17,19 +17,25 @@ const activeFacets = document.getElementById("active-facets");
 const resultLine = document.getElementById("result-line");
 const empty = document.getElementById("empty");
 const emptyHelp = empty.querySelector("p");
+const resetCatalogue = document.getElementById("reset-catalogue");
 const clearSearch = document.getElementById("clear-search");
 const clearFilters = document.getElementById("clear-filters");
 const proposalNote = document.getElementById("proposal-note");
 const register = document.getElementById("project-register");
 const cards = [...register.children].map((element) => {
-  const { doi, search, department, type, tags } = element.dataset;
-  const link = element.querySelector("a");
+  const { doi, search, searchAliases, department, type, tags } = element.dataset;
+  const links = [...element.querySelectorAll("[data-catalogue-link]")].map((anchor) => {
+    const { pathname, hash } = new URL(anchor.href);
+    return { link: anchor, pathname, hash };
+  });
+  const { link } = links[0];
   return {
     element,
     link,
-    href: link.getAttribute("href"),
+    links,
     name: link.textContent.trim(),
     search,
+    searchAliases: searchAliases ? JSON.parse(searchAliases) : undefined,
     doi,
     data: { department, type, tags: tags.split("|").filter(Boolean) },
   };
@@ -139,7 +145,9 @@ function apply() {
 
   for (const card of cards) {
     card.element.hidden = !visible.has(card);
-    card.link.setAttribute("href", card.href + query);
+    for (const { link, pathname, hash } of card.links) {
+      link.setAttribute("href", pathname + query + hash);
+    }
   }
 
   // Put the rank order in the DOM, so keyboard and screen-reader order match the list.
@@ -217,16 +225,24 @@ clearSearch.addEventListener("click", () => {
   apply();
 });
 
-clearFilters.addEventListener("click", () => {
+function resetFilters(searchText) {
   setPanelOpen(false);
   topicFacet.open = false;
-  const searchText = q.value;
   form.reset();
   q.value = searchText;
-  for (const item of unlisted) item.remove();
+  for (const item of unlisted.splice(0)) item.remove();
   for (const facet of defaultHidden) facet.hidden = true;
   apply();
+}
+
+clearFilters.addEventListener("click", () => {
+  resetFilters(q.value);
   focusFilters();
+});
+
+resetCatalogue.addEventListener("click", () => {
+  resetFilters("");
+  resultsHeading.focus();
 });
 
 apply();

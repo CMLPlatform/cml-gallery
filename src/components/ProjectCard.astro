@@ -14,6 +14,8 @@ const { project, kind } = Astro.props;
 const { data, id } = project;
 const { icon, preview } = projectMedia(id) ?? {};
 const teaser = id === 'ramascene-explorer' && preview?.showOnPage ? preview : undefined;
+const methodsMap = id === 'ai4ie-resource-hub' && preview?.showOnPage && !data.links.image;
+const projectHref = href(`projects/${id}/`);
 const search = searchText(data);
 ---
 
@@ -24,16 +26,18 @@ const search = searchText(data);
   data-type={data.type}
   data-tags={data.tags.join('|')}
   data-search={search}
+  data-search-aliases={data.searchAliases && JSON.stringify(data.searchAliases)}
   data-doi={data.doi}
 >
   <div class="project-main">
     <h3>
-      <a href={href(`projects/${id}/`)}>
+      <a data-catalogue-link href={projectHref}>
         {icon && <img class="project-mark" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
         {data.name}
       </a>
     </h3>
     <p class="project-summary">{data.summary}</p>
+    {methodsMap && <a class="record-evidence" data-catalogue-link href={`${projectHref}#project-preview`}>See the methods map</a>}
   </div>
   <div class="project-aside">
     <p class="project-kind">{kind}</p>
@@ -52,6 +56,14 @@ const search = searchText(data);
 </li>
 
 <style>
+  .record-evidence {
+    display: inline-flex;
+    align-items: center;
+    min-height: 1.5rem;
+    margin-top: 0.32rem;
+    font-size: 0.95rem;
+  }
+
   .project-preview {
     display: none;
   }

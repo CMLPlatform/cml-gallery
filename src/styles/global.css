@@ -63,7 +63,7 @@ h3 {
   margin: 0;
   font-family: var(--display);
   font-weight: 570;
-  font-variation-settings: "opsz" 42;
+  font-optical-sizing: auto;
   line-height: 1.06;
   overflow-wrap: anywhere;
 }
@@ -137,13 +137,19 @@ select {
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.5rem;
   min-height: 1.5rem;
   color: var(--ink);
   font-size: 0.95rem;
-  font-weight: 700;
-  letter-spacing: 0.005em;
+  line-height: 1.15;
   text-decoration: none;
+}
+
+.brand-name strong {
+  margin-inline-end: 0.12em;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 
 .brand-mark {
@@ -194,7 +200,6 @@ select {
 
 .intro h1 {
   font-size: clamp(1.9rem, 6.6vw, 3.55rem);
-  font-variation-settings: "opsz" 68;
   letter-spacing: -0.035em;
 }
 
@@ -640,6 +645,21 @@ select {
   border-top: 1px solid var(--rule);
 }
 
+#reset-catalogue {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--control);
+  border-radius: var(--control-radius);
+  background: var(--field);
+  color: var(--accent);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#reset-catalogue:hover {
+  background: var(--research-paper);
+}
+
 .empty p,
 .catalogue-note {
   margin: 0 0 0.75rem;
@@ -668,7 +688,6 @@ select {
 
 .detail h1 {
   font-size: clamp(2.55rem, 6.25vw, 5.5rem);
-  font-variation-settings: "opsz" 64;
   letter-spacing: -0.035em;
 }
 

@@ -33,6 +33,16 @@ it('tags are lower-case words joined by dashes', () => {
   }
 });
 
+it('optional search aliases accept short exact phrases, not blank text', () => {
+  const raw = entry({});
+  assert.equal(entrySchema.parse(raw).searchAliases, undefined);
+  assert.deepEqual(entrySchema.parse({ ...raw, searchAliases: [' DPP ', 'product repair'] }).searchAliases, [
+    'DPP',
+    'product repair',
+  ]);
+  assert.equal(entrySchema.safeParse({ ...raw, searchAliases: ['  '] }).success, false);
+});
+
 it('related entries use slugs and public resources have a label and a web URL', () => {
   const raw = {
     ...entry({}),

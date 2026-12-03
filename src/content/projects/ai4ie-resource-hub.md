@@ -1,6 +1,9 @@
 ---
 name: AI4IE Resource Hub
 summary: Find AI methods for studying the environmental impacts of products and industries, with a reading list, advice on tools and browser demos.
+searchAliases:
+  - machine learning
+  - AI methods
 authors:
   - Simon van Lierde
 department: Industrial Ecology

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Run against the built site: node scripts/gallery-ui.mjs [http://localhost:4321/cml-gallery/]
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { after, test } from 'node:test';
 import { chromium } from 'playwright';
 
@@ -22,7 +23,7 @@ function projectPath(project) {
 }
 
 function projectLink(page, project) {
-  return page.getByRole('main').locator(`a[href^="${projectPath(project)}"]`);
+  return page.getByRole('main').locator(`h3 a[href^="${projectPath(project)}"]`);
 }
 
 function search(page) {
@@ -466,6 +467,14 @@ test('reviewed logos and share images are served locally with the gallery fallba
   const localShare = () => page.locator('meta[property="og:image"]').getAttribute('content');
   const fallback = new URL(await localShare());
   assert.equal(fallback.pathname, new URL('og.png', root).pathname);
+  const cover = await page.request.get(new URL(fallback.pathname + fallback.search, root).href);
+  assert.equal(cover.headers()['content-type'], 'image/png');
+  const coverBytes = await cover.body();
+  assert.equal(createHash('sha256').update(coverBytes).digest('hex').slice(0, 8), fallback.searchParams.get('v'));
+  assert.equal(coverBytes.readUInt32BE(16), 1200);
+  assert.equal(coverBytes.readUInt32BE(20), 630);
+  assert.match(await page.locator('meta[property="og:image:alt"]').getAttribute('content'), /Prototype/);
+
 
   for (const id of ['r9lab', 'ramascene-explorer', 'ai4ie-resource-hub']) {
     const project = projects.find((entry) => entry.id === id);
@@ -483,7 +492,8 @@ test('reviewed logos and share images are served locally with the gallery fallba
     assert.notEqual(await page.locator('meta[property="og:image:alt"]').getAttribute('content'), '');
     const imageResponse = await page.request.get(new URL(card.pathname, root).href);
     assert.equal(imageResponse.headers()['content-type'], 'image/png');
-    const visiblePreview = page.getByRole('link', { name: 'Preview from the project site' });
+    const previewLabel = id === 'ai4ie-resource-hub' ? 'Open the full-size diagram on AI4IE' : 'Preview from the project site';
+    const visiblePreview = page.getByRole('link', { name: previewLabel });
     const showPreview = id !== 'r9lab';
     assert.equal(await visiblePreview.isVisible(), showPreview);
     assert.equal(await page.getByRole('link', { name: 'See a preview' }).count(), Number(showPreview));
@@ -529,8 +539,55 @@ test('the record header surfaces data and resources before the full article', as
     assert.ok(await dataAction.isVisible());
   }
   await page.goto(new URL(projectPath(r9lab), root).href);
-  await page.getByRole('navigation', { name: 'Project links' }).getByRole('link', { name: 'Resources' }).click();
-  assert.equal(new URL(page.url()).hash, '#project-resources');
+  const actions = page.getByRole('navigation', { name: 'Project links' });
+  assert.equal(await actions.getByRole('link').first().getAttribute('href'), r9lab.links.demo);
+  for (const [label, target] of [
+    ['Citation', 'project-citation'], ['Related projects', 'related-projects'], ['Resources', 'project-resources'],
+  ]) {
+    await actions.getByRole('link', { name: label, exact: true }).click();
+    assert.equal(new URL(page.url()).hash, '#' + target);
+    assert.ok(await page.locator('#' + target).isVisible());
+  }
+});
+
+test('short research queries find their records without guessing at unrelated requests', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  const links = page.locator('#project-register > li:not([hidden]) h3 a');
+  for (const [q, id] of [
+    ['product repair', 'r9lab'], ['pesticides', 'pesticide-atlas'],
+    ['DPP', 'data-model-for-digital-product-passports'], ['machine learning', 'ai4ie-resource-hub'],
+  ]) {
+    await search(page).fill(q);
+    const expected = new URL(`projects/${id}/`, root).pathname;
+    assert.equal(new URL(await links.first().getAttribute('href'), root).pathname, expected);
+  }
+  await search(page).fill('grade student exams with machine learning');
+  assert.equal(await links.count(), 0);
+});
+
+test('AI4IE’s methods map is discoverable in filtered results and preserves the search', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?q=AI4IE&type=other&ref=example');
+  const peek = page.getByRole('link', { name: 'See the methods map', exact: true });
+  assert.equal(await peek.getAttribute('href'), new URL('projects/ai4ie-resource-hub/', root).pathname + '?q=AI4IE&type=other#project-preview');
+  await peek.click();
+  assert.equal(new URL(page.url()).hash, '#project-preview');
+  assert.ok(await page.locator('#project-preview').isVisible());
+  await page.getByRole('link', { name: 'Back to results', exact: true }).click();
+  assert.equal(await search(page).inputValue(), 'AI4IE');
+  assert.equal(new URL(page.url()).searchParams.get('type'), 'other');
+});
+
+test('zero results offers a direct route back to the full catalogue', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 680 } });
+  await openIndex(page, '?q=unmatched-test-query-9595&type=software&ref=example');
+  const reset = page.getByRole('button', { name: 'Show all projects', exact: true });
+  await reset.click();
+  assert.equal(await search(page).inputValue(), '');
+  assert.equal(new URL(page.url()).search, '?ref=example');
+  assert.ok(await projectLink(page, first).isVisible());
+  assert.ok(await page.locator('#project-index-title').evaluate((heading) => heading === document.activeElement));
 });
 
 test('related project links carry the filters back to the original search', async (t) => {

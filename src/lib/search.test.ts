@@ -90,3 +90,21 @@ it("resolves a known DOI without ranking description matches or bypassing facets
   }
   assert.deepEqual(rank("10.9999/missing"), []);
 });
+
+it("uses explicit aliases only for the whole query and still prefers an exact title", () => {
+  const hub = {
+    name: "AI4IE Resource Hub",
+    search: "AI methods for studying environmental impacts",
+    searchAliases: ["machine learning", "AI4IE", "méthodes d’IA"],
+  };
+  const methods = {
+    name: "Machine learning",
+    search: "a project called machine learning",
+  };
+  const rank = createSearch([hub, methods, water]);
+  assert.deepEqual(rank(" MACHINE-LEARNING "), [methods, hub]);
+  assert.deepEqual(rank("Machine learning", [hub, water]), [hub]);
+  assert.deepEqual(rank("methodes d'IA"), [hub]);
+  assert.deepEqual(rank("grade student exams with machine learning", [hub, water]), []);
+  assert.deepEqual(rank("machine learning", [water]), []);
+});
