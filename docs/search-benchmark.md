@@ -1,13 +1,16 @@
 # Gallery search trial
 
-Keep exact project names first and try lightweight keyword ranking before
-shipping an embedding model. Both ranked approaches found a relevant project
-first on 7 of 12 topic searches. The embedding model found one more in the
-first three but suggested a result on every search the gallery cannot answer.
+This trial compared the original literal phrase match with ranked keywords
+and BGE-small. The [December follow-up](search-options.md) tested exact-first
+keyword ranking and three more models on a second set of queries.
+
+Both ranked approaches found a relevant project first on 7 of 12 topic
+searches. The embedding model found one more in the first three but suggested
+a result on every search the gallery could not answer.
 
 | Method | Known item first | Topic first | Topic in first three | No result when none fits |
 |---|---:|---:|---:|---:|
-| Current literal phrase match | 5/6 | 0/12 | 0/12 | 6/6 |
+| Original literal phrase match | 5/6 | 0/12 | 0/12 | 6/6 |
 | BM25 keyword ranking | 5/6 | 7/12 | 9/12 | 3/6 |
 | BGE-small embeddings | 4/6 | 7/12 | 10/12 | 0/6 |
 
@@ -40,11 +43,10 @@ project among the published entries. They are hand-written examples, not
 collected visitor queries. “In first three” means at least one of the judged
 relevant projects appears there, not that every suggestion is relevant.
 
-Each method uses the same text visitors can search today: the project name,
-summary, authors and tags. The first method uses the full typed phrase and site
-ordering. BM25 ranks projects by matched terms after removing common English
-words. Embeddings rank by cosine similarity, using the publisher's retrieval
-prompt only on queries. A raw embedding ranker always returns something, so the
+Each method used the project's name, summary, authors and tags. The first
+method used the full typed phrase and site ordering. BM25 ranked projects by
+matched terms after removing common English words. Embeddings ranked by cosine
+similarity and used the publisher's retrieval prompt only on queries. A raw embedding ranker always returns something, so the
 table measures that behaviour without choosing a score cutoff after seeing the
 answers.
 

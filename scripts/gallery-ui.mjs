@@ -108,17 +108,26 @@ test('open mobile Filters leaves results and reset clickable', async (t) => {
     url.searchParams.get('q') === term && url.searchParams.get('type') === 'software');
   if (!(await type.isVisible())) await filters.click();
   assert.equal(await type.inputValue(), 'software');
-  await page.getByRole('button', { name: /clear filters/i }).click();
-  assert.equal(new URL(page.url()).search, '');
+  await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  assert.equal(new URL(page.url()).searchParams.get('type'), null);
+  assert.equal(await search(page).inputValue(), term, 'Clearing facets preserves the search');
   assert.ok(await search(page).evaluate((element) => element === document.activeElement));
+
+  await filters.click();
+  await type.selectOption('software');
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+  assert.equal(await search(page).inputValue(), '');
+  assert.equal(new URL(page.url()).searchParams.get('type'), 'software', 'Clearing the search preserves facets');
 });
 
 test('keyboard reset from zero results restores records and a useful focus target', async (t) => {
   const page = await openPage(t);
   await openIndex(page, '?q=unmatched-test-query-9595');
   await projectLink(page, first).waitFor({ state: 'hidden' });
-  const reset = page.getByRole('button', { name: /clear|reset/i });
+  const reset = page.getByRole('button', { name: 'Clear search', exact: true });
   assert.ok(await reset.isVisible(), 'The reset button is visible from the zero-result state');
+  assert.equal(await page.locator('#proposal-note').isVisible(), false);
+  assert.equal(await page.getByRole('link', { name: 'Contribute a project', exact: true }).count(), 1);
   assert.ok(await reset.evaluate((button) => button.tabIndex >= 0), 'The reset button is tabbable');
   await reset.focus();
   await page.keyboard.press('Enter');
@@ -392,4 +401,34 @@ test('reviewed logos and share images are served locally with the gallery fallba
 
   await page.goto(new URL('projects/activity-browser/', root).href);
   assert.equal(await localShare(), fallback.href);
+});
+
+test('search ranks names first, restores browse order and preserves correct keyboard navigation', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  const links = page.locator('#project-register > li:not([hidden]) h3 a');
+  const browseOrder = await links.allTextContents();
+  const explorer = projects.find(({ id }) => id === 'ramascene-explorer');
+  await search(page).fill('ramascene explorer');
+  assert.equal(await links.first().getAttribute('href'), `${projectPath(explorer)}?q=ramascene+explorer`);
+  await search(page).press('Enter');
+  assert.ok(await links.first().evaluate((element) => element === document.activeElement), 'Enter focuses the ranked first result');
+  await page.getByRole('button', { name: 'Clear search', exact: true }).click();
+  assert.deepEqual(await links.allTextContents(), browseOrder);
+  assert.ok(await page.locator('#proposal-note').isVisible());
+});
+
+test('the record header surfaces data and resources before the full article', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  for (const project of projects.filter(({ type, doi }) => type === 'data' && doi)) {
+    await page.goto(new URL(projectPath(project), root).href);
+    const header = page.getByRole('navigation', { name: 'Project links' });
+    const dataAction = header.getByRole('link').first();
+    assert.equal(await dataAction.innerText(), 'View dataset record');
+    assert.equal(await dataAction.getAttribute('href'), `https://doi.org/${project.doi}`);
+    assert.ok(await dataAction.isVisible());
+  }
+  await page.goto(new URL(projectPath(r9lab), root).href);
+  await page.getByRole('navigation', { name: 'Project links' }).getByRole('link', { name: 'Resources' }).click();
+  assert.equal(new URL(page.url()).hash, '#project-resources');
 });

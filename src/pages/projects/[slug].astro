@@ -30,13 +30,16 @@ const destinations = [
   ['repo', 'View source code'],
   ['paper', 'Read the paper'],
 ] as const;
+const datasetRecord = data.type === 'data' && data.doi ? `https://doi.org/${data.doi}` : undefined;
+const resourceSection = data.resources?.length ? 'project-resources' : related.length ? 'related-projects' : undefined;
 const trailingSlash = /\/$/;
 const siteBase = new URL(href('/'), Astro.site).href.replace(trailingSlash, '');
-const links = destinations.flatMap(([key, label]) => {
+const links: { label: string; url: string }[] = destinations.flatMap(([key, label]) => {
   const url = data.links[key];
-  if (!url || (key === 'demo' && new URL(url).href.replace(trailingSlash, '') === siteBase)) return [];
+  if (!url || url === datasetRecord || (key === 'demo' && new URL(url).href.replace(trailingSlash, '') === siteBase)) return [];
   return [{ label, url }];
 });
+if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRecord });
 ---
 
 <Base title={`${data.name} · CML Project Gallery`} description={data.summary} shareImage={preview}>
@@ -50,13 +53,14 @@ const links = destinations.flatMap(([key, label]) => {
       <p class="detail-summary">{data.summary}</p>
       {data.status === 'proposal' && <p class="proposal-note">Proposed listing for the official gallery.</p>}
       {
-        links.length > 0 && (
+        (links.length > 0 || resourceSection) && (
           <nav class="project-actions" aria-label="Project links">
             {links.map(({ label, url }, index) => (
               <a class:list={{ 'primary-action': index === 0 }} href={url} rel="noopener noreferrer">
                 {label}
               </a>
             ))}
+            {resourceSection && <a href={`#${resourceSection}`}>{resourceSection === 'project-resources' ? 'Resources' : 'Related projects'}</a>}
           </nav>
         )
       }

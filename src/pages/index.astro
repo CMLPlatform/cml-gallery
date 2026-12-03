@@ -14,7 +14,6 @@ const types = [...new Set(projects.map(({ data }) => data.type))]
   }))
   .sort((a, b) => a.label.localeCompare(b.label));
 const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
-const contribute = "https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md";
 ---
 
 <Base title="CML Project Gallery">
@@ -36,22 +35,19 @@ const contribute = "https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIB
       <FilterBar {departments} {types} {tags} />
     </div>
 
-    <ul class="register" role="list">
+    <ul class="register" id="project-register" role="list">
       {projects.map((project) => (
         <ProjectCard project={project} kind={project.id === 'ai4ie-resource-hub' ? 'Resource guide' : kinds[project.data.type]} />
       ))}
     </ul>
 
     <div class="empty" id="empty" hidden>
-      <p>Try a project name, a topic such as recycling, or clear the filters.</p>
+      <p>Try a project name or a topic such as recycling.</p>
     </div>
 
     {projects.some(({ data }) => data.status === 'proposal') && (
-      <p class="contribute-note">Proposed listings are candidates for the official gallery.</p>
+      <p class="catalogue-note" id="proposal-note">Proposed listings are included here for discussion.</p>
     )}
-    <p class="contribute-note" id="contribute">
-      <a href={contribute}>Contribute a project</a> to the gallery.
-    </p>
   </section>
 </Base>
 

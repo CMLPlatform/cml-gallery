@@ -1,24 +1,21 @@
 import assert from 'node:assert/strict';
 import { test as it } from 'node:test';
-import { type Filters, filterQuery, matches, readFilters } from './filter.ts';
+import { type Filters, filterQuery, matchesFacets, readFilters } from './filter.ts';
 
 const card = {
-  search: 'r9lab disassembly data simon van lierde open-data',
   department: 'Industrial Ecology',
   type: 'software',
   tags: ['open-data', 'circular-economy'],
 };
 const none: Filters = { q: '', dept: '', type: '', tags: [] };
 
-it('matches applies every set filter, and any one tag', () => {
-  assert.ok(matches(card, none));
-  assert.ok(matches(card, { ...none, q: '  Disassembly ' }));
-  assert.equal(matches(card, { ...none, q: 'atlas' }), false);
-  assert.ok(matches(card, { ...none, dept: 'Industrial Ecology', type: 'software' }));
-  assert.equal(matches(card, { ...none, dept: 'Environmental Biology' }), false);
-  assert.equal(matches(card, { ...none, type: 'data' }), false);
-  assert.ok(matches(card, { ...none, tags: ['biodiversity', 'open-data'] }));
-  assert.equal(matches(card, { ...none, tags: ['biodiversity'] }), false);
+it('matchesFacets applies every set filter, and any one tag', () => {
+  assert.ok(matchesFacets(card, none));
+  assert.ok(matchesFacets(card, { ...none, dept: 'Industrial Ecology', type: 'software' }));
+  assert.equal(matchesFacets(card, { ...none, dept: 'Environmental Biology' }), false);
+  assert.equal(matchesFacets(card, { ...none, type: 'data' }), false);
+  assert.ok(matchesFacets(card, { ...none, tags: ['biodiversity', 'open-data'] }));
+  assert.equal(matchesFacets(card, { ...none, tags: ['biodiversity'] }), false);
 });
 
 it('filters round-trip through the query string', () => {

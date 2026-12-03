@@ -53,7 +53,7 @@ rounded:
 spacing:
   gutter: "clamp(1rem, 5vw, 4rem)"
   frame: "70rem"
-  measure: "68ch"
+  measure: "56ch"
 ---
 
 # Design System: CML Project Gallery
@@ -104,7 +104,8 @@ not just an empty form.
 From 48rem, give records a steady secondary column for type and authors.
 Stack that column below the summary on narrow screens. On wider detail pages
 put the reference alongside the article, and put it after the article in
-reading order.
+reading order. Limit article prose to a comfortable reading measure rather
+than filling its grid column.
 
 ## Elevation & Depth
 
@@ -131,8 +132,11 @@ at least 44 CSS pixels.
 
 Start with Filters and Topics collapsed, even on a shared URL. Use two
 columns for Type and Department when they fit and bound the height of Topics.
-Show the count and selected filters in text. Keep a working index without
-JavaScript. Give a no-results search one example and a clear way to reset.
+Show the count and selected filters in text. Keep the unfiltered index
+browsable without JavaScript. Rank matching project names first and keep
+the visual order and keyboard order the same. Clear Search and Clear filters
+are separate actions. In a no-results state, suggest an example topic or a
+way to remove the active restriction.
 
 ### Register row
 
@@ -144,9 +148,10 @@ carries it. Keep the credits aligned with the rest of the register.
 
 ### Project record
 
-Put the main action ahead of any preview. Prefer a demo, then documentation,
-source code and a paper. Keep secondary links underlined and useful without
-icons. Show the citation, licence, relationships and resources as text.
+Put the main action ahead of any preview. For a dataset with a DOI, lead
+with its dataset record. Otherwise, prefer a demo, then documentation,
+source code and a paper. Add a jump to related work or resources if present.
+Keep secondary links underlined and useful without icons. Show the citation, licence, relationships and resources as text.
 Caption figures and keep the numbers or takeaway available as text.
 
 A social share image can identify the project or show its work. Show it

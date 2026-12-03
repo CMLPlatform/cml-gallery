@@ -1,8 +1,7 @@
 // The gallery filter's rules and its URL form, free of the DOM so they can be tested.
 
 /** What a card exposes through its data-* attributes. */
-export interface CardData {
-  search: string; // lower-case name, summary, authors and tags
+export interface Facets {
   department: string;
   type: string;
   tags: string[];
@@ -16,10 +15,8 @@ export interface Filters {
 }
 
 /** Every set filter must match; within tags, any one selected tag is enough. */
-export function matches(card: CardData, { q, dept, type, tags }: Filters): boolean {
-  const term = q.trim().toLowerCase();
+export function matchesFacets(card: Facets, { dept, type, tags }: Filters): boolean {
   return (
-    (!term || card.search.includes(term)) &&
     (!dept || card.department === dept) &&
     (!type || card.type === type) &&
     (tags.length === 0 || card.tags.some((t) => tags.includes(t)))

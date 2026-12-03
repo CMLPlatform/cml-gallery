@@ -1,0 +1,125 @@
+interface SearchRecord {
+  name: string;
+  search: string;
+}
+
+/** The words searched on each record, shared by the register and the benchmark. */
+export function searchText({
+  name,
+  summary,
+  authors,
+  tags,
+}: {
+  name: string;
+  summary: string;
+  authors: readonly string[];
+  tags: readonly string[];
+}): string {
+  return [name, summary, ...authors, ...tags, ...tags.map((tag) => tag.replaceAll("-", " "))]
+    .join(" ")
+    .toLowerCase();
+}
+
+// These words frame a query without helping distinguish the projects.
+const stop = new Set(
+  "a an and are as at be by can could did do does for from had has have how i in into is it me my of on or our please should show than that the their them these they this to up use was we were what when where which who will with would you your".split(
+    " ",
+  ),
+);
+
+function fold(text: string): string {
+  return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+function words(text: string): string {
+  return fold(text)
+    .replace(/['’]/g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim();
+}
+
+function topicWords(text: string): string {
+  return words(text)
+    .replace(/\blife cycle\b/g, "lifecycle")
+    .replace(/\blca\b/g, "lifecycle assessment");
+}
+
+function terms(text: string): string[] {
+  return text ? text.split(" ").filter((word) => !stop.has(word)) : [];
+}
+
+function countTerms(tokens: string[]): Map<string, number> {
+  const counts = new Map<string, number>();
+  for (const token of tokens) counts.set(token, (counts.get(token) ?? 0) + 1);
+  return counts;
+}
+
+/** Rank the local catalogue. Candidate subsets reuse the full catalogue's term statistics. */
+export function createSearch<T extends SearchRecord>(records: readonly T[]) {
+  const frequency = new Map<string, number>();
+  let totalLength = 0;
+  const index = new Map(
+    records.map((record) => {
+      const phrase = topicWords(record.search);
+      const raw = fold(record.search);
+      const name = words(record.name);
+      const tokens = terms(phrase);
+      const counts = countTerms(tokens);
+      for (const token of counts.keys()) frequency.set(token, (frequency.get(token) ?? 0) + 1);
+      totalLength += tokens.length;
+      return [
+        record,
+        { phrase, raw, compactName: name.replaceAll(" ", ""), counts, length: tokens.length },
+      ] as const;
+    }),
+  );
+  const average = totalLength / records.length || 1;
+
+  return (query: string, candidates: readonly T[] = records): T[] => {
+    const text = query.trim();
+    if (!text) return [...candidates];
+    const title = words(text);
+    if (!title) return [];
+    const phrase = topicWords(text);
+    const raw = fold(text);
+    const compact = title.replaceAll(" ", "");
+    const queryTerms = [...new Set(terms(phrase))];
+    const last = phrase.split(" ").at(-1) ?? "";
+    // Require more than an incidental mention without demanding an exact sentence.
+    const minimum = queryTerms.length <= 1 ? 1 : Math.max(2, Math.ceil(queryTerms.length / 3));
+    const ranked = candidates.flatMap((record) => {
+      const row = index.get(record);
+      if (!row) return [];
+      if (row.compactName === compact) return [{ record, tier: 3, score: 0 }];
+      if (row.compactName.startsWith(compact)) return [{ record, tier: 2, score: 0 }];
+      if (!queryTerms.length) return [];
+      if (row.raw.includes(raw) || row.phrase.includes(phrase)) {
+        return [{ record, tier: 1, score: 0 }];
+      }
+
+      let hits = 0;
+      let score = 0;
+      const lengthFactor = 1.2 * (0.25 + (0.75 * row.length) / average);
+      for (const term of queryTerms) {
+        const exact = row.counts.get(term);
+        const matches = exact
+          ? [term]
+          : term === last && term.length >= 3
+            ? [...row.counts.keys()].filter((token) => token.startsWith(term))
+            : [];
+        if (!matches.length) continue;
+        hits++;
+        let strongest = 0;
+        for (const token of matches) {
+          const df = frequency.get(token) ?? 0;
+          const tf = row.counts.get(token) ?? 0;
+          const idf = Math.log(1 + (records.length - df + 0.5) / (df + 0.5));
+          strongest = Math.max(strongest, (idf * tf * 2.2) / (tf + lengthFactor));
+        }
+        score += exact ? strongest : strongest * 0.5;
+      }
+      return hits < minimum ? [] : [{ record, tier: 0, score }];
+    });
+    return ranked.sort((a, b) => b.tier - a.tier || b.score - a.score).map(({ record }) => record);
+  };
+}

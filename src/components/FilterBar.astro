@@ -9,10 +9,15 @@ const { departments, types, tags } = Astro.props;
 ---
 
 <form class="index-tools" id="project-filters" role="search" aria-label="Projects" hidden>
-  <label class="search-field">
-    <span class="sr-only">Search projects</span>
+  <div class="search-field">
+    <label class="sr-only" for="q">Search projects</label>
     <input type="search" id="q" name="q" placeholder="Search projects" autocomplete="off" />
-  </label>
+    <button class="clear-search" id="clear-search" type="button" aria-label="Clear search" title="Clear search" hidden>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="m4 4 8 8m0-8-8 8" />
+      </svg>
+    </button>
+  </div>
 
   <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options">
     Filters

@@ -1,4 +1,5 @@
-import { filterQuery, matches, readFilters } from "../lib/filter.ts";
+import { filterQuery, matchesFacets, readFilters } from "../lib/filter.ts";
+import { createSearch } from "../lib/search.ts";
 
 const form = document.getElementById("project-filters");
 const q = form.elements.namedItem("q");
@@ -12,16 +13,26 @@ const actions = form.querySelector(".filter-actions");
 const activeFacets = document.getElementById("active-facets");
 const resultLine = document.getElementById("result-line");
 const empty = document.getElementById("empty");
-const cards = [...document.querySelectorAll(".project-entry")].map((element) => {
+const emptyHelp = empty.querySelector("p");
+const clearSearch = document.getElementById("clear-search");
+const clearFilters = document.getElementById("clear-filters");
+const proposalNote = document.getElementById("proposal-note");
+const register = document.getElementById("project-register");
+const cards = [...register.children].map((element) => {
   const { search, department, type, tags } = element.dataset;
   const link = element.querySelector("a");
   return {
     element,
     link,
     href: link.getAttribute("href"),
-    data: { search, department, type, tags: tags.split("|").filter(Boolean) },
+    name: link.textContent.trim(),
+    search,
+    data: { department, type, tags: tags.split("|").filter(Boolean) },
   };
 });
+
+const rank = createSearch(cards);
+let firstResult;
 
 const initial = readFilters(location.search);
 const unlisted = [];
@@ -73,12 +84,22 @@ function apply() {
   };
   const query = filterQuery(filters);
   const search = filterQuery(filters, location.search);
-  let shown = 0;
+  const queryText = filters.q.trim();
+  const candidates = cards.filter(({ data }) => matchesFacets(data, filters));
+  const results = rank(queryText, candidates);
+  const visible = new Set(results);
+  firstResult = results[0]?.link;
 
-  for (const { element, link, href, data } of cards) {
-    element.hidden = !matches(data, filters);
-    if (!element.hidden) shown++;
-    link.setAttribute("href", href + query);
+  for (const card of cards) {
+    card.element.hidden = !visible.has(card);
+    card.link.setAttribute("href", card.href + query);
+  }
+
+  // Put the rank order in the DOM, so keyboard and screen-reader order match the list.
+  let next = register.firstElementChild;
+  for (const { element } of results) {
+    if (element === next) next = next.nextElementSibling;
+    else register.insertBefore(element, next);
   }
 
   if (search !== location.search) {
@@ -92,13 +113,21 @@ function apply() {
   ];
   activeFacets.hidden = facets.length === 0;
   activeFacets.textContent = facets.length ? `Active filters: ${facets.join(", ")}` : "";
-  actions.hidden = !query;
+  actions.hidden = facets.length === 0;
+  clearSearch.hidden = !q.value;
+  if (proposalNote) proposalNote.hidden = !results.some(({ element }) => element.hasAttribute("data-proposal"));
   trigger.hidden = !panel.querySelector("[data-facet]:not([hidden])");
 
   const count = `${cards.length} ${cards.length === 1 ? "project" : "projects"}`;
-  if (!query) resultLine.textContent = count;
-  else resultLine.textContent = shown ? `${shown} of ${count}` : "No matching projects";
+  const shown = results.length;
+  const message = !query ? count : shown ? `${shown} of ${count}` : "No matching projects";
+  if (resultLine.textContent.trim() !== message) resultLine.textContent = message;
   empty.hidden = shown !== 0 || !query;
+  if (!empty.hidden) {
+    emptyHelp.textContent = facets.length
+      ? (queryText ? "Try a different search or clear the filters." : "Try fewer filters or clear them to see all projects.")
+      : "Try a project name or a topic such as recycling.";
+  }
 }
 
 function setPanelOpen(open) {
@@ -113,22 +142,41 @@ trigger.addEventListener("click", () => {
   }
   setPanelOpen(open);
 });
-form.addEventListener("submit", (event) => event.preventDefault());
+form.addEventListener("submit", (event) => {
+  event.preventDefault();
+  if (document.activeElement === q && q.value.trim() && firstResult) {
+    setPanelOpen(false);
+    firstResult.focus();
+  }
+});
 q.addEventListener("input", apply);
+q.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && q.value && !event.isComposing) {
+    event.preventDefault();
+    clearSearch.click();
+  }
+});
 form.addEventListener("change", (event) => {
   if (event.target !== q) apply();
 });
 
 document.getElementById("show-results").addEventListener("click", () => {
   setPanelOpen(false);
-  const firstMatch = cards.find(({ element }) => !element.hidden);
-  (firstMatch?.link ?? q).focus();
+  (firstResult ?? q).focus();
 });
 
-document.getElementById("clear-filters").addEventListener("click", () => {
+clearSearch.addEventListener("click", () => {
+  q.value = "";
+  q.focus();
+  apply();
+});
+
+clearFilters.addEventListener("click", () => {
   setPanelOpen(false);
   topicFacet.open = false;
+  const searchText = q.value;
   form.reset();
+  q.value = searchText;
   for (const item of unlisted) item.remove();
   for (const facet of defaultHidden) facet.hidden = true;
   q.focus();

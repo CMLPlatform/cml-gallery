@@ -1,0 +1,76 @@
+import assert from "node:assert/strict";
+import { test as it } from "node:test";
+import { createSearch } from "./search.ts";
+
+const mentions = {
+  name: "Field guide",
+  search: "field guide describes RaMa-Scene Explorer and compares water and soil datasets",
+};
+const base = {
+  name: "RaMa-Scene",
+  search: "rama-scene quantify environmental effects of industrial activity.",
+};
+const explorer = {
+  name: "RaMa-Scene Explorer",
+  search:
+    "rama-scene explorer browse published scenarios on an interactive globe. Noémie Métayer environmental input-output",
+};
+const water = {
+  name: "Water monitoring",
+  search: "water monitoring measure nitrate, chromium, and flow in rivers",
+};
+const soil = {
+  name: "Soil study",
+  search: "soil study measure nitrate in soil and test controls",
+};
+
+const records = [mentions, base, water, soil, explorer];
+const search = createSearch(records);
+
+it("ranks normalized project names ahead of mentions and longer names", () => {
+  for (const query of ["RaMa-Scene Explorer", "  RAMASCENE    explorer  ", "rama scene explorer"]) {
+    assert.equal(search(query)[0], explorer, query);
+  }
+  assert.equal(search("rama-scene")[0], base);
+  assert.equal(search("ramascene")[0], base);
+});
+
+it("preserves author and topic phrases including punctuation and diacritics", () => {
+  assert.deepEqual(search("noemie metayer"), [explorer]);
+  assert.deepEqual(search("input output"), [explorer]);
+});
+
+it("requires lexical overlap for longer queries and scores more distinctive matches first", () => {
+  assert.deepEqual(search("how do we measure chromium nitrate"), [water, soil]);
+  assert.deepEqual(search("rivers chromium nitrate"), [water]);
+  assert.deepEqual(search("forecast ocean warming in rivers"), []);
+  assert.equal(search("where to measure nitrate chromium in contaminated water bodies")[0], water);
+});
+
+it("supports the final unfinished word without accepting one incidental match", () => {
+  assert.deepEqual(search("nitrate chrom"), [water]);
+  assert.deepEqual(search("national energy prices chromium"), []);
+});
+
+it("keeps reference identity, candidate boundaries, and browse ordering", () => {
+  assert.deepEqual(search(" "), records);
+  assert.equal(search("soil")[0], soil);
+  assert.deepEqual(search("ramascene", [mentions, water]), []);
+  assert.deepEqual(search("measure nitrate", [soil]), [soil]);
+  assert.deepEqual(search("", [water, base]), [water, base]);
+  assert.deepEqual(createSearch([])("water"), []);
+  assert.deepEqual(search("!?"), []);
+  assert.deepEqual(search("to"), []);
+});
+
+it("matches life cycle and lifecycle terminology without changing the exact name tier", () => {
+  const activity = {
+    name: "Activity Browser",
+    search: "activity browser runs life cycle assessments",
+  };
+  const atlas = { name: "Pesticide Atlas", search: "concentrations in surface water" };
+  const rank = createSearch([atlas, activity]);
+  for (const query of ["life-cycle assessment", "lifecycle assessment", "LCA"]) {
+    assert.deepEqual(rank(query), [activity]);
+  }
+});

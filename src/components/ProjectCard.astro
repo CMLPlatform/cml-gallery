@@ -2,6 +2,7 @@
 import type { CollectionEntry } from "astro:content";
 import { href } from "../lib/format";
 import { projectMedia } from "../lib/project-media";
+import { searchText } from "../lib/search";
 import R9labTeardown from "./R9labTeardown.astro";
 
 interface Props {
@@ -12,19 +13,12 @@ interface Props {
 const { project, kind } = Astro.props;
 const { data, id } = project;
 const icon = projectMedia(id)?.icon;
-const search = [
-  data.name,
-  data.summary,
-  ...data.authors,
-  ...data.tags,
-  ...data.tags.map((tag) => tag.replaceAll("-", " ")),
-]
-  .join(" ")
-  .toLowerCase();
+const search = searchText(data);
 ---
 
 <li
   class:list={['project-entry', { 'project-entry-with-preview': id === 'r9lab' }]}
+  data-proposal={data.status === 'proposal' ? '' : undefined}
   data-department={data.department}
   data-type={data.type}
   data-tags={data.tags.join('|')}

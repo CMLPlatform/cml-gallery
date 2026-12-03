@@ -1,0 +1,32 @@
+{
+  "known": [
+    ["r9 cam", ["r9cam"]],
+    ["RaMa Scene", ["ramascene"]],
+    ["CML IA characterisation factors", ["cml-ia"]],
+    ["EXIOBASE3", ["exiobase-3"]],
+    ["AI4IE", ["ai4ie-resource-hub"]],
+    ["dutch pesticide atlas", ["pesticide-atlas"]]
+  ],
+  "topic": [
+    ["monitor failed web requests and slow pages", ["monitoring"]],
+    ["water quality measurements for farm chemicals in the Netherlands", ["pesticide-atlas"]],
+    ["a graphical tool for life cycle assessment", ["activity-browser"]],
+    ["characterization factors for resource use and emissions", ["cml-ia"]],
+    ["spreadsheet template for digital product passports", ["data-model-for-digital-product-passports"]],
+    ["environmental effects of industrial scenarios", ["ramascene", "ramascene-explorer"]],
+    ["world map of supply chains for what a country consumes", ["ramascene-explorer"]],
+    ["economic tables for emissions along international supply chains", ["exiobase-3"]],
+    ["how to document which parts are inside a thing you repair", ["r9lab"]],
+    ["Raspberry Pi automatic photo capture", ["r9cam"]],
+    ["AI papers and tutorials for industrial ecology", ["ai4ie-resource-hub"]],
+    ["share my CML research software with other researchers", ["cml-gallery"]]
+  ],
+  "no answer": [
+    ["live river water levels and flood alerts in the Netherlands", []],
+    ["pesticide store near Leiden", []],
+    ["calculate home solar panel savings", []],
+    ["download a city cycling route planner", []],
+    ["grade student exams with machine learning", []],
+    ["antibiotic resistance trends in intensive poultry farming", []]
+  ]
+}
