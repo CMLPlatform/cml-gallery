@@ -1,0 +1,69 @@
+---
+title: Recycled steel in electrical machinery
+question: What happens to modelled greenhouse gas emissions when electrical machinery uses more recycled steel?
+thread: steel-wire
+sources:
+  dataset:
+    label: Uses data from
+    name: EXIOBASE v3.3.sm, V1 (Franco Donati and Arjan de Koning, 2019)
+    url: https://doi.org/10.5281/zenodo.3533196
+  model:
+    label: Modelled with
+    name: RaMa-Scene modelling documentation
+    url: https://rama-scene.readthedocs.io/en/latest/modelling.html#settings
+  paper:
+    label: Reported in
+    name: Donati et al. (2021), sections 3.1 and 4.3
+    url: https://doi.org/10.1111/jiec.13046
+---
+
+<TrailStop title="Start with the 2011 baseline" source={props.sources.dataset}>
+
+This version of EXIOBASE tracks recycled materials separately. The researchers
+used its 2011 data to estimate emissions before changing the steel inputs.
+
+</TrailStop>
+
+<TrailStop title="Change the steel mix" source={props.sources.model}>
+
+In RaMa-Scene, the researchers increased secondary (recycled) steel input by
+**30%** and reduced primary steel input by **8%** for electrical machinery
+production.
+
+To estimate how much primary steel to replace, they assumed that electrical
+machinery used the same mix of primary and recycled steel as the world
+economy overall and that both types of steel cost the same. Those assumptions
+gave them the 8% reduction in primary steel input.
+
+</TrailStop>
+
+<TrailStop title="Compare emissions by region" source={props.sources.paper}>
+
+<table>
+  <caption>Selected changes in modelled greenhouse gas emissions</caption>
+  <thead>
+    <tr>
+      <th scope="col">Region</th>
+      <th scope="col">Change from baseline</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Rest of Europe</th><td>−0.03%</td></tr>
+    <tr><th scope="row">China</th><td>−0.02%</td></tr>
+    <tr><th scope="row">United States</th><td>+0.01%</td></tr>
+  </tbody>
+</table>
+
+Emissions fell slightly in two of these regions and rose slightly in the United
+States. These are selected results from the published model, not a forecast or
+a live rerun.
+
+</TrailStop>
+
+<TrailStop title="Follow one more region">
+
+In section 4.3 of the paper, find the result for Rest of Asia and Pacific.
+Compare its percentage change with the three in the table. Which region
+had the largest decrease?
+
+</TrailStop>

@@ -86,16 +86,20 @@ You don't need to change the site's code.
 
 ## Adding a Research Trail
 
-1. Copy [the recycled-steel trail](src/content/trails/recycled-steel.md) to a
-   new Markdown file in `src/content/trails/`. Use lowercase words and hyphens
-   in the filename. For example, `material-recovery.md` creates
+1. Copy [the recycled-steel trail](src/content/trails/recycled-steel.mdx) to a
+   new MDX file in `src/content/trails/`. Use lowercase words and hyphens
+   in the filename. For example, `material-recovery.mdx` creates
    `/cml-gallery/trails/material-recovery/`.
-2. Replace the `title`, `question`, and `sources`. Give each source a `label`
-   (how it relates to the trail), a `name`, and a full web `url`. Keep sources
-   in reading order and cite the exact dataset version used, if applicable.
-3. Put the result, method, and a next step in the Markdown body. Use headings
-   from level two and make the result readable without JavaScript.
-4. Run `just check`. Start `pnpm run preview` and open the new trail at its
+2. Replace the `title` and `question`. Remove `thread: steel-wire` to use
+   the default thread.
+3. Put each stop in a `<TrailStop title="…">` block. Write its body in
+   Markdown and leave a blank line after the opening tag and before the
+   closing tag. Add as many stops as the story needs.
+4. To credit a source at a stop, add a named entry to `sources` with a
+   `label`, `name`, and full web `url`. Use the source key in the stop,
+   such as `source={props.sources.dataset}`. Cite the exact dataset
+   version when applicable. Omit the source prop on stops without a credit.
+5. Run `just check`. Start `pnpm run preview` and open the new trail at its
    URL. No route, template, or navigation changes are needed.
 
 ## Adding a picture, chart, or interactive element

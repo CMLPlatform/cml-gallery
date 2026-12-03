@@ -19,19 +19,21 @@ const projects = defineCollection({
 });
 
 const trails = defineCollection({
-  loader: glob({ pattern: '*.{md,mdx}', base: './src/content/trails' }),
+  loader: glob({ pattern: '*.mdx', base: './src/content/trails' }),
   schema: z.object({
     title: z.string().trim().min(1),
     question: z.string().trim().min(1),
+    thread: z.enum(['steel-wire']).optional(),
     sources: z
-      .array(
+      .record(
+        z.string(),
         z.object({
           label: z.string().trim().min(1),
           name: z.string().trim().min(1),
           url: z.url({ protocol: /^https?$/ }),
         }),
       )
-      .min(1),
+      .default({}),
   }),
 });
 
