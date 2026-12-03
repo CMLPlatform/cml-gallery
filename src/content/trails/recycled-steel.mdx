@@ -19,8 +19,10 @@ sources:
 
 <TrailStop title="Start with the 2011 baseline" source={props.sources.dataset}>
 
-This version of EXIOBASE tracks recycled materials separately. The researchers
-used its 2011 data to estimate emissions before changing the steel inputs.
+The researchers used 2011 data from EXIOBASE to estimate emissions before
+changing the steel mix. That estimate is the baseline. This version of
+EXIOBASE tracks primary and recycled steel separately, so the model can
+change each input on its own.
 
 </TrailStop>
 
@@ -30,21 +32,22 @@ In RaMa-Scene, the researchers increased secondary (recycled) steel input by
 **30%** and reduced primary steel input by **8%** for electrical machinery
 production.
 
-To estimate how much primary steel to replace, they assumed that electrical
-machinery used the same mix of primary and recycled steel as the world
-economy overall and that both types of steel cost the same. Those assumptions
-gave them the 8% reduction in primary steel input.
+Why 30% more of one and only 8% less of the other? Recycled steel made up
+21% of worldwide steel use by value in the data. The researchers assumed
+the machinery industry used the same mix and that both types of steel
+cost the same. Under those assumptions, a 30% increase in the smaller
+recycled input offsets about 8% of the larger primary input.
 
 </TrailStop>
 
 <TrailStop title="Compare emissions by region" source={props.sources.paper}>
 
 <table>
-  <caption>Selected changes in modelled greenhouse gas emissions</caption>
+  <caption>Selected changes in total modelled greenhouse gas emissions by region</caption>
   <thead>
     <tr>
       <th scope="col">Region</th>
-      <th scope="col">Change from baseline</th>
+      <th scope="col">Change from 2011 baseline</th>
     </tr>
   </thead>
   <tbody>
@@ -54,16 +57,17 @@ gave them the 8% reduction in primary steel input.
   </tbody>
 </table>
 
-Emissions fell slightly in two of these regions and rose slightly in the United
-States. These are selected results from the published model, not a forecast or
-a live rerun.
+The model shows slightly lower emissions in Rest of Europe and China, and
+slightly higher emissions in the United States. The figures cover emissions
+from production across each region, not just from making electrical machinery.
+They are published scenario results, not a forecast.
 
 </TrailStop>
 
-<TrailStop title="Follow one more region">
+<TrailStop title="Read the signs">
 
-In section 4.3 of the paper, find the result for Rest of Asia and Pacific.
-Compare its percentage change with the three in the table. Which region
-had the largest decrease?
+Which change in the table is closest to zero? Find one more decrease, for
+Rest of Asia and Pacific, in <a href={props.sources.paper.url}>section 4.3 of the paper</a>.
+How does it compare?
 
 </TrailStop>
