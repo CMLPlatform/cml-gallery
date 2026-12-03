@@ -142,7 +142,7 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
               <h2 id="related-projects">Related projects</h2>
               <ul class="reference-links">
                 {related.map(({ id, data }) => (
-                  <li><a href={href(`projects/${id}/`)}>{data.name}</a></li>
+                  <li><a data-related-project href={href(`projects/${id}/`)}>{data.name}</a></li>
                 ))}
               </ul>
             </section>
@@ -215,5 +215,10 @@ if (datasetRecord) links.unshift({ label: 'View dataset record', url: datasetRec
     results.hash = 'projects';
     back.href = results.href;
     back.textContent = 'Back to results';
+    for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-related-project]')) {
+      const destination = new URL(link.href);
+      destination.search = query;
+      link.href = destination.href;
+    }
   }
 </script>

@@ -133,10 +133,14 @@ at least 44 CSS pixels.
 Start with Filters and Topics collapsed, even on a shared URL. Use two
 columns for Type and Department when they fit and bound the height of Topics.
 Show the count and selected filters in text. Keep the unfiltered index
-browsable without JavaScript. Rank matching project names first and keep
+browsable without JavaScript. Rank exact DOIs and matching project names first and keep
 the visual order and keyboard order the same. Clear Search and Clear filters
-are separate actions. In a no-results state, suggest an example topic or a
-way to remove the active restriction.
+are separate actions. Keep a single strip of removable active filters
+so a long selection cannot push the first result off a phone. Show the
+number of active filters beside the trigger. Keep Topics
+in two columns on phones, and label the panel action Close filters when
+there are no results. Back to results preserves the query and filters
+after a related-project link.
 
 ### Register row
 

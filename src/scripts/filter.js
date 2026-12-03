@@ -9,7 +9,11 @@ const topicFacet = form.querySelector(".topic-facet");
 const topicList = topicFacet.querySelector(".topic-options");
 const trigger = document.getElementById("filter-trigger");
 const panel = document.getElementById("filter-options");
+const activeCount = document.getElementById("filter-count");
+const activeCountDetail = document.getElementById("filter-count-detail");
 const actions = form.querySelector(".filter-actions");
+const showResults = document.getElementById("show-results");
+const resultsHeading = document.getElementById("project-index-title");
 const activeFacets = document.getElementById("active-facets");
 const resultLine = document.getElementById("result-line");
 const empty = document.getElementById("empty");
@@ -19,7 +23,7 @@ const clearFilters = document.getElementById("clear-filters");
 const proposalNote = document.getElementById("proposal-note");
 const register = document.getElementById("project-register");
 const cards = [...register.children].map((element) => {
-  const { search, department, type, tags } = element.dataset;
+  const { doi, search, department, type, tags } = element.dataset;
   const link = element.querySelector("a");
   return {
     element,
@@ -27,12 +31,14 @@ const cards = [...register.children].map((element) => {
     href: link.getAttribute("href"),
     name: link.textContent.trim(),
     search,
+    doi,
     data: { department, type, tags: tags.split("|").filter(Boolean) },
   };
 });
 
 const rank = createSearch(cards);
 let firstResult;
+let facetKey;
 
 const initial = readFilters(location.search);
 const unlisted = [];
@@ -74,6 +80,48 @@ restoreSelect(dept, initial.dept);
 restoreSelect(typeFilter, initial.type);
 restoreTopics(initial.tags);
 
+function focusFilters() {
+  (trigger.hidden ? resultsHeading : trigger).focus({ preventScroll: true });
+}
+
+function updateActiveFacets(topics) {
+  const facets = [
+    ...(typeFilter.value ? [{ input: typeFilter, kind: "project type", label: typeFilter.selectedOptions[0].text }] : []),
+    ...(dept.value ? [{ input: dept, kind: "department", label: dept.selectedOptions[0].text }] : []),
+    ...topics.map((input) => ({ input, kind: "topic", label: input.parentElement.textContent.trim() })),
+  ];
+  const key = JSON.stringify(facets.map(({ kind, label }) => [kind, label]));
+  if (facetKey !== key) {
+    facetKey = key;
+    activeFacets.replaceChildren(...facets.map(({ input, kind, label }, index) => {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "active-filter";
+      button.setAttribute("aria-label", `Remove ${kind}: ${label}`);
+      button.title = `Remove ${kind}: ${label}`;
+      const text = document.createElement("span");
+      text.textContent = label;
+      button.append(text);
+      button.addEventListener("click", () => {
+        if (input === dept || input === typeFilter) input.value = "";
+        else input.checked = false;
+        apply();
+        const next = activeFacets.children[Math.min(index, activeFacets.children.length - 1)];
+        if (next) next.focus();
+        else focusFilters();
+      });
+      return button;
+    }));
+  }
+  actions.hidden = facets.length === 0;
+  activeCount.hidden = facets.length === 0;
+  activeCount.textContent = facets.length || "";
+  activeCountDetail.textContent = facets.length
+    ? `${facets.length} active ${facets.length === 1 ? "filter" : "filters"}`
+    : "";
+  return facets.length;
+}
+
 function apply() {
   const topics = [...topicList.querySelectorAll("input:checked")];
   const filters = {
@@ -106,25 +154,19 @@ function apply() {
     history.replaceState(history.state, "", location.pathname + search + location.hash);
   }
 
-  const facets = [
-    ...(dept.value ? [dept.selectedOptions[0].text] : []),
-    ...(typeFilter.value ? [typeFilter.selectedOptions[0].text] : []),
-    ...topics.map((input) => input.parentElement.textContent.trim()),
-  ];
-  activeFacets.hidden = facets.length === 0;
-  activeFacets.textContent = facets.length ? `Active filters: ${facets.join(", ")}` : "";
-  actions.hidden = facets.length === 0;
+  const facetCount = updateActiveFacets(topics);
   clearSearch.hidden = !q.value;
   if (proposalNote) proposalNote.hidden = !results.some(({ element }) => element.hasAttribute("data-proposal"));
   trigger.hidden = !panel.querySelector("[data-facet]:not([hidden])");
 
   const count = `${cards.length} ${cards.length === 1 ? "project" : "projects"}`;
   const shown = results.length;
+  showResults.textContent = shown ? "Show results" : "Close filters";
   const message = !query ? count : shown ? `${shown} of ${count}` : "No matching projects";
   if (resultLine.textContent.trim() !== message) resultLine.textContent = message;
   empty.hidden = shown !== 0 || !query;
   if (!empty.hidden) {
-    emptyHelp.textContent = facets.length
+    emptyHelp.textContent = facetCount
       ? (queryText ? "Try a different search or clear the filters." : "Try fewer filters or clear them to see all projects.")
       : "Try a project name or a topic such as recycling.";
   }
@@ -160,9 +202,10 @@ form.addEventListener("change", (event) => {
   if (event.target !== q) apply();
 });
 
-document.getElementById("show-results").addEventListener("click", () => {
+showResults.addEventListener("click", () => {
   setPanelOpen(false);
-  (firstResult ?? q).focus();
+  if (firstResult) firstResult.focus();
+  else focusFilters();
 });
 
 clearSearch.addEventListener("click", () => {
@@ -179,8 +222,8 @@ clearFilters.addEventListener("click", () => {
   q.value = searchText;
   for (const item of unlisted) item.remove();
   for (const facet of defaultHidden) facet.hidden = true;
-  q.focus();
   apply();
+  focusFilters();
 });
 
 apply();

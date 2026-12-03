@@ -1,6 +1,7 @@
 interface SearchRecord {
   name: string;
   search: string;
+  doi?: string;
 }
 
 /** The words searched on each record, shared by the register and the benchmark. */
@@ -26,6 +27,22 @@ const stop = new Set(
     " ",
   ),
 );
+
+const doiPrefix = /^doi:\s*/i;
+const doiResolver = /^https?:\/\/(?:dx\.)?doi\.org\//i;
+const bareDoi = /^10\.\d{4,9}\/\S+$/;
+
+function doiKey(text: string): string | undefined {
+  let key = text.replace(doiPrefix, "");
+  if (doiResolver.test(key)) {
+    try {
+      key = decodeURIComponent(new URL(key).pathname.slice(1));
+    } catch {
+      return undefined;
+    }
+  }
+  return bareDoi.test(key) ? key.toLowerCase() : undefined;
+}
 
 function fold(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
@@ -78,6 +95,8 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
   return (query: string, candidates: readonly T[] = records): T[] => {
     const text = query.trim();
     if (!text) return [...candidates];
+    const doi = doiKey(text);
+    if (doi) return candidates.filter((record) => record.doi?.toLowerCase() === doi);
     const title = words(text);
     if (!title) return [];
     const phrase = topicWords(text);

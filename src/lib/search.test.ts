@@ -74,3 +74,19 @@ it("matches life cycle and lifecycle terminology without changing the exact name
     assert.deepEqual(rank(query), [activity]);
   }
 });
+
+it("resolves a known DOI without ranking description matches or bypassing facets", () => {
+  const cited = { ...base, doi: "10.9999/demo" };
+  const duplicate = { ...mentions, doi: "10.9999/demo" };
+  const rank = createSearch([water, cited, duplicate]);
+  for (const q of [
+    "10.9999/DEMO",
+    "doi: 10.9999/demo",
+    "https://doi.org/10.9999%2Fdemo" + "?ref=example#summary",
+  ]) {
+    assert.deepEqual(rank(q), [cited, duplicate]);
+    assert.deepEqual(rank(q, [water, duplicate]), [duplicate]);
+    assert.deepEqual(rank(q, [water]), []);
+  }
+  assert.deepEqual(rank("10.9999/missing"), []);
+});

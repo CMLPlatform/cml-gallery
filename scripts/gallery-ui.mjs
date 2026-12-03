@@ -98,7 +98,7 @@ test('open mobile Filters leaves results and reset clickable', async (t) => {
   const term = r9lab.summary;
   await search(page).fill(term);
   const filters = page.getByRole('button', { name: 'Filters', exact: true });
-  const type = page.getByLabel('Project type');
+  const type = page.getByRole('combobox', { name: 'Project type', exact: true });
   await filters.click();
   await type.selectOption({ label: 'Software' });
   await page.waitForURL((url) => url.searchParams.get('type') === 'software');
@@ -111,7 +111,7 @@ test('open mobile Filters leaves results and reset clickable', async (t) => {
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('type'), null);
   assert.equal(await search(page).inputValue(), term, 'Clearing facets preserves the search');
-  assert.ok(await search(page).evaluate((element) => element === document.activeElement));
+  assert.ok(await filters.evaluate((element) => element === document.activeElement));
 
   await filters.click();
   await type.selectOption('software');
@@ -377,7 +377,7 @@ test('reviewed logos and share images are served locally with the gallery fallba
   const fallback = new URL(await localShare());
   assert.equal(fallback.pathname, new URL('og.png', root).pathname);
 
-  for (const id of ['r9lab', 'ramascene-explorer']) {
+  for (const id of ['r9lab', 'ramascene-explorer', 'ai4ie-resource-hub']) {
     const project = projects.find((entry) => entry.id === id);
     const icon = projectLink(page, project).locator('img');
     assert.equal(await icon.getAttribute('src'), new URL(`project-media/${id}/icon.svg`, root).pathname);
@@ -431,4 +431,64 @@ test('the record header surfaces data and resources before the full article', as
   await page.goto(new URL(projectPath(r9lab), root).href);
   await page.getByRole('navigation', { name: 'Project links' }).getByRole('link', { name: 'Resources' }).click();
   assert.equal(new URL(page.url()).hash, '#project-resources');
+});
+
+test('related project links carry the filters back to the original search', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?q=RaMa-Scene&ref=example');
+  await page.getByRole('link', { name: 'RaMa-Scene', exact: true }).click();
+  await page.getByRole('region', { name: 'Related projects' })
+    .getByRole('link', { name: 'RaMa-Scene Explorer', exact: true }).click();
+  assert.equal(new URL(page.url()).search, '?q=RaMa-Scene');
+  await page.getByRole('link', { name: 'Back to results', exact: true }).click();
+  assert.equal(await search(page).inputValue(), 'RaMa-Scene');
+});
+
+test('phone filters show two topics per row and have an honest empty-state close action', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 680 } });
+  await openIndex(page, '?q=unmatched-test-query-9595');
+  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
+  await trigger.click();
+  const panel = page.locator('#filter-options');
+  await panel.locator('.topic-facet summary').click();
+  const labels = panel.locator('.topic-options label');
+  const firstTopic = await labels.nth(0).boundingBox();
+  const secondTopic = await labels.nth(1).boundingBox();
+  assert.equal(firstTopic?.y, secondTopic?.y, 'The topic chooser fits two columns at 320px');
+  await panel.getByRole('button', { name: 'Close filters', exact: true }).click();
+  assert.equal(await panel.isVisible(), false);
+  assert.ok(await trigger.evaluate((element) => element === document.activeElement));
+  await assertNoOverflow(page);
+});
+
+test('many active filters stay compact and can be removed individually with the keyboard', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 680 } });
+  await openIndex(page, '?q=product&type=software&dept=Industrial+Ecology&tags=artificial-intelligence,circular-economy,industrial-ecology,life-cycle-assessment,open-data,research-software');
+  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
+  assert.equal(await trigger.locator('#filter-count').innerText(), '8');
+  await trigger.click();
+  const summary = await page.locator('#project-register li:not([hidden]) .project-summary').first().boundingBox();
+  assert.ok(summary && summary.y + summary.height < 680, 'A complete result fits even with many active filters');
+  const remove = page.getByRole('button', { name: 'Remove project type: Software', exact: true });
+  await remove.focus();
+  await remove.press('Enter');
+  const url = new URL(page.url());
+  assert.equal(url.searchParams.get('type'), null);
+  assert.equal(await trigger.locator('#filter-count').innerText(), '7');
+  assert.equal(url.searchParams.get('q'), 'product');
+  assert.equal(url.searchParams.get('dept'), 'Industrial Ecology');
+  assert.match(url.searchParams.get('tags'), /circular-economy/);
+  const next = page.getByRole('button', { name: 'Remove department: Industrial Ecology', exact: true });
+  assert.ok(await next.evaluate((element) => element === document.activeElement));
+  await assertNoOverflow(page);
+});
+
+test('the register opens the right project from a pasted DOI resolver URL', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  await search(page).fill(`https://doi.org/${r9lab.doi}?ref=example`);
+  assert.ok(await projectLink(page, r9lab).isVisible());
+  assert.equal(await page.locator('#project-register > li:not([hidden])').count(), 1);
+  await search(page).fill('doi: 10.9999/not-in-this-catalogue');
+  assert.equal(await page.locator('#result-line').textContent(), 'No matching projects');
 });

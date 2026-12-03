@@ -30,5 +30,20 @@
       "showOnPage": true,
       "caption": "The Explorer maps where the emissions associated with a country’s consumption occur."
     }
+  },
+  "ai4ie-resource-hub": {
+    "site": "https://ai4ie.org/",
+    "icon": {
+      "path": "project-media/ai4ie-resource-hub/icon.svg",
+      "width": 32,
+      "height": 32
+    },
+    "preview": {
+      "path": "project-media/ai4ie-resource-hub/preview.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Awesome AI for Industrial Ecology. A flow diagram links five industrial ecology fields to the AI techniques used in published papers.",
+      "source": "https://ai4ie.org/og.png"
+    }
   }
 }

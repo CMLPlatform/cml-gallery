@@ -19,9 +19,11 @@ const { departments, types, tags } = Astro.props;
     </button>
   </div>
 
-  <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options">
-    Filters
+  <button type="button" class="filter-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options" aria-describedby="filter-count-detail">
+    Filters <span class="filter-count" id="filter-count" aria-hidden="true" hidden></span>
   </button>
+
+  <span class="sr-only" id="filter-count-detail"></span>
 
   <div class="filter-options" id="filter-options" hidden>
     <label data-facet hidden={types.length < 2}>
@@ -59,7 +61,7 @@ const { departments, types, tags } = Astro.props;
   </div>
 
   <div class="filter-actions" hidden>
-    <span id="active-facets" hidden></span>
+    <div id="active-facets" role="group" aria-label="Active filters"></div>
     <button type="button" id="clear-filters">Clear filters</button>
   </div>
 </form>

@@ -27,7 +27,7 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
   <section class="index wrap" id="projects" aria-labelledby="project-index-title">
     <div class="index-head">
       <div class="index-heading">
-        <h2 id="project-index-title">Projects</h2>
+        <h2 id="project-index-title" tabindex="-1">Projects</h2>
         <p class="result-line" role="status" id="result-line">
           {projects.length} {projects.length === 1 ? 'project' : 'projects'}
         </p>

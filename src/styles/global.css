@@ -271,7 +271,7 @@ select {
 }
 
 .filter-trigger,
-.filter-actions button {
+#clear-filters {
   cursor: pointer;
   min-height: 2.75rem;
   padding: 0.44rem 0.63rem;
@@ -286,6 +286,16 @@ select {
   gap: 0.55rem;
   border: 1px solid var(--control);
   border-radius: 0.22rem;
+}
+
+.filter-count {
+  min-width: 1.15rem;
+  padding-inline: 0.18rem;
+  background: var(--selection);
+  color: var(--ink);
+  text-align: center;
+  font-size: 0.84rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .filter-trigger::after {
@@ -314,7 +324,9 @@ select {
 }
 
 @supports (width: 1cqi) {
-  .filter-options {
+  .filter-options,
+  .filter-actions {
+    justify-self: end;
     width: 100cqi;
   }
 }
@@ -436,11 +448,57 @@ select {
 }
 
 #active-facets {
+  display: flex;
   flex: 1 1 0%;
+  gap: 0.35rem;
   min-width: 0;
+  overflow-x: auto;
 }
 
-.filter-actions button {
+@supports (scrollbar-width: thin) {
+  #active-facets {
+    scrollbar-width: thin;
+  }
+}
+
+.active-filter {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 0.35rem;
+  max-width: 100%;
+  min-height: 2.75rem;
+  padding: 0.25rem 0.4rem;
+  border: 0;
+  background: transparent;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.active-filter span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.active-filter::after {
+  content: "";
+  flex: 0 0 0.66rem;
+  height: 0.66rem;
+  background:
+    linear-gradient(45deg, transparent 44%, currentColor 45% 55%, transparent 56%),
+    linear-gradient(-45deg, transparent 44%, currentColor 45% 55%, transparent 56%);
+}
+
+.active-filter:hover {
+  background: var(--field);
+}
+
+.active-filter:focus-visible {
+  outline-offset: -2px;
+}
+
+#clear-filters {
   flex: none;
   border: 0;
   padding-inline: 0.35rem;
@@ -789,6 +847,10 @@ select {
 }
 
 @media (max-width: 35rem) {
+  .topic-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .index-tools {
     width: 100%;
   }

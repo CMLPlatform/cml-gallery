@@ -6,6 +6,7 @@ const projects = await json(new URL('../dist/projects.json', import.meta.url));
 const records = projects.map((project) => ({
   id: project.id,
   name: project.name,
+  doi: project.doi,
   search: searchText(project),
 }));
 const rank = createSearch(records);
