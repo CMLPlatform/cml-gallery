@@ -137,12 +137,35 @@ select {
 .brand {
   display: inline-flex;
   align-items: center;
+  gap: 0.45rem;
   min-height: 1.5rem;
   color: var(--ink);
   font-size: 0.95rem;
   font-weight: 700;
-  letter-spacing: 0.025em;
+  letter-spacing: 0.005em;
   text-decoration: none;
+}
+
+.brand-mark {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+@media (forced-colors: active) {
+  .brand-mark {
+    display: none;
+  }
+
+  .brand::before {
+    content: "";
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: CanvasText;
+    mask: url("/favicon.svg") center / contain no-repeat;
+    forced-color-adjust: none;
+  }
 }
 
 .header-context {

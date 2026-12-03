@@ -46,7 +46,7 @@ const ogImage = new URL(`${href(image.path)}?v=${ogHash}`, Astro.site).href;
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={image.alt} />
-    <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" />
+    <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" sizes="any" />
     <title>{title}</title>
     <Rum />
   </head>
@@ -55,7 +55,10 @@ const ogImage = new URL(`${href(image.path)}?v=${ogHash}`, Astro.site).href;
     <header class="site-header">
       <div class="wrap">
         <div class="site-identity">
-          <a class="brand" href={href('/')}>CML Project Gallery</a>
+          <a class="brand" href={href('/')}>
+            <img class="brand-mark" src={href('favicon.svg')} width="24" height="24" alt="" />
+            <span>CML Project Gallery</span>
+          </a>
           <span class="header-context">Prototype. Not an official CML site.</span>
         </div>
         <ThemeControl />

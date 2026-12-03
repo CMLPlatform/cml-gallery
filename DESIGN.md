@@ -49,6 +49,16 @@ typography:
     fontWeight: 570
     lineHeight: 1.06
     letterSpacing: "-0.024em"
+  masthead-name:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "0.95rem"
+    fontWeight: 700
+    letterSpacing: "0.005em"
+  masthead-context:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "0.9rem"
+    lineHeight: 1.2
+    fontWeight: 400
   body:
     fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
     fontSize: "1.0625rem"
@@ -79,8 +89,9 @@ onboarding. Don't add a tour, a welcome card or a second call to action.
 
 ## Colors
 
-The blue and green in CML’s mark serve different purposes. Blue marks links,
-focus, the register’s top rule and the primary action. Sea-glass green
+Datum’s blue sky and green land carry the Gallery identity. In the
+interface, blue marks links, focus, the register’s top rule and the primary
+action. Sea-glass green
 shows an active choice, such as a filter chip or checked topic. Cool paper
 and navy text give both signals room to stand out. The dark theme keeps
 the same roles with lighter blues and greens. Keep project marks in their
@@ -93,7 +104,8 @@ distinguish decreases from increases independently of blue and rust.
 ## Typography
 
 Set headings in Newsreader and body text, controls and credits in Atkinson
-Hyperlegible Next. Keep the introduction at the same left edge as the titles.
+Hyperlegible Next. Set the masthead name in Atkinson Bold as live text
+beside the mark. Keep the introduction at the same left edge as the titles.
 Use sentence case and resolve short orphaned lines when the browser supports
 it. Don't split a project title or shorten an author name to fit a column.
 
@@ -127,12 +139,22 @@ results down a short distance. It never covers them.
 Reserve the small radius for inputs and filled actions. Register rows,
 reference sections and project figures don't need rounded containers.
 
+Datum is the Gallery's mark. The cloud and wave share one opening in a
+compact square. Keep the silhouette intact and the opening transparent.
+Put scales, sample points and comparisons in figures where readers can
+see what was measured.
+
 ## Components
 
 ### Masthead
 
-Put the linked gallery name and the prototype qualifier on every page. The
-theme button cycles through System, Light and Dark. A monitor, sun or moon
+Use the same Datum SVG for the tab icon and the 24 px mark beside the
+linked Gallery name. The text names the link, so the adjacent image has
+empty alt text. Keep the prototype qualifier next to the name. The mark
+identifies this Gallery, not the institute. In forced colours use the same
+silhouette in the system text colour.
+
+The theme button cycles through System, Light and Dark. A monitor, sun or moon
 shows the current choice. Give the button a 44 CSS pixel target and name
 its current mode and next action. Follow the system preference when
 JavaScript is off.

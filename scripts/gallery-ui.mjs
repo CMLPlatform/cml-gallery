@@ -62,6 +62,34 @@ async function assertFullyShown(locator, label) {
   assert.ok(bottom <= bounds.y + bounds.height + 1, `${label} is clipped`);
 }
 
+test('the Gallery mark and tab icon share the same local asset without JavaScript', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false, viewport: { width: 320, height: 680 } });
+  await openIndex(page);
+  const icon = page.locator('link[rel="icon"]');
+  const favicon = new URL('favicon.svg', root);
+  assert.equal(await icon.getAttribute('href'), favicon.pathname);
+  assert.equal(await icon.getAttribute('sizes'), 'any');
+  assert.match((await page.request.get(favicon.href)).headers()['content-type'], /^image\/svg\+xml/);
+
+  await projectLink(page, first).click();
+  const header = page.getByRole('banner');
+  const home = header.getByRole('link', { name: 'CML Project Gallery', exact: true });
+  const image = home.locator('img');
+  assert.equal(await image.getAttribute('src'), favicon.pathname);
+  assert.equal(await image.getAttribute('alt'), '');
+  assert.ok(await image.evaluate(async (img) => {
+    await img.decode();
+    return img.naturalWidth > 0;
+  }));
+  assert.ok(await header.getByText('Prototype. Not an official CML site.', { exact: true }).isVisible());
+  await assertNoOverflow(page);
+  await page.emulateMedia({ forcedColors: 'active' });
+  assert.equal(await image.isVisible(), false);
+  assert.ok((await home.evaluate((link) => getComputedStyle(link, '::before').maskImage)).includes(favicon.pathname));
+  await home.click();
+  assert.equal(new URL(page.url()).pathname, root.pathname);
+});
+
 test('390px index shows the complete first summary and second title without scrolling', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
