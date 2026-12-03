@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import manifest from '../src/lib/project-media.json' with { type: 'json' };
-import { discover, readHead } from './discover-project-media.mjs';
+import { discover, discoverProject, readHead, stageProjectMedia } from './discover-project-media.mjs';
 
 const site = 'https://projects.example.net/explorer/';
 
@@ -53,6 +55,69 @@ test('reads only the head of an explicit, HTTPS project site without following r
     () => readHead(site, async () => new Response('x'.repeat(100_000), { headers: { 'content-type': 'text/html' } })),
     /head exceeds/,
   );
+});
+
+test('uses publicly posted GitHub metadata as a separate fallback, not as the site logo', async () => {
+  const repo = 'https://github.com/test-org/example';
+  const thumbnail = 'https://opengraph.githubassets.com/hash/test-org/example';
+  const avatar = 'https://avatars.githubusercontent.com/u/12345?v=4';
+  const requests = [];
+  const found = await discoverProject({ site, repo }, async (url, opts) => {
+    requests.push(url);
+    assert.equal(opts.redirect, 'error');
+    if (url === site) return new Response('<link rel=icon href="real.svg"></head>', { headers: { 'content-type': 'text/html' } });
+    if (url === repo) {
+      return new Response(`<meta property=og:image content="https://opengraph.githubassets.com.example.net/bad.png">
+        <meta property=og:image content="${thumbnail}"></head>`, { headers: { 'content-type': 'text/html' } });
+    }
+    assert.equal(url, 'https://api.github.com/users/test-org');
+    return Response.json({ avatar_url: avatar });
+  });
+  assert.equal(requests.length, 3);
+  assert.deepEqual(found, { icon: site + 'real.svg', preview: undefined, githubPreview: thumbnail, githubOwnerAvatar: avatar, warnings: [] });
+  await assert.rejects(
+    () => discoverProject({ repo: 'https://github.com/test-org/example/issues' }, () => assert.fail('Made a request')),
+    /GitHub repository URL/,
+  );
+});
+
+test('one unavailable source does not hide usable candidates from the other source', async () => {
+  const found = await discoverProject({ site, repo: 'https://github.com/test-org/example' }, async (url) => {
+    if (url === site) return new Response('<meta property=og:image content="project.png"></head>', { headers: { 'content-type': 'text/html' } });
+    return new Response(null, { status: 429 });
+  });
+  assert.equal(found.preview, site + 'project.png');
+  assert.deepEqual(found.warnings, ['GitHub preview: HTTP 429', 'GitHub owner avatar: HTTP 429']);
+});
+
+test('stages recognised assets, preserves existing files and skips over-limit or non-image responses', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'gallery-media-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const activityIcon = await readFile(new URL('../public/project-media/activity-browser/icon.png', import.meta.url));
+  const candidates = {
+    icon: site + 'icon.svg',
+    preview: site + 'real.png',
+    githubOwnerAvatar: 'https://avatars.githubusercontent.com/u/12345',
+    githubPreview: 'https://opengraph.githubassets.com/hash/example',
+  };
+  const request = async (url, opts) => {
+    assert.equal(opts.redirect, 'error');
+    if (url === candidates.icon) return new Response('<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+    if (url === candidates.preview) return new Response(activityIcon);
+    if (url === candidates.githubOwnerAvatar) return new Response(new Uint8Array(600_001));
+    return new Response('<html>upstream error</html>');
+  };
+  const result = await stageProjectMedia(directory, candidates, request);
+  assert.equal(result.files.icon.path, join(directory, 'icon.svg.txt'));
+  assert.equal(result.files.preview.width, 64);
+  assert.equal(result.files.preview.height, 64);
+  assert.deepEqual(await readFile(result.files.preview.path), activityIcon);
+  assert.deepEqual(result.warnings, [
+    'githubOwnerAvatar: Response exceeds 600000 bytes', 'githubPreview: Response does not contain a supported image',
+  ]);
+  const repeat = await stageProjectMedia(directory, { preview: candidates.preview }, request);
+  assert.equal(repeat.files.preview, undefined);
+  assert.match(repeat.warnings[0], /EEXIST/);
 });
 
 test('approved previews exist locally, match declared dimensions and fit the media budget', async () => {

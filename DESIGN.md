@@ -125,7 +125,8 @@ explanation on one line when there is room. At larger text sizes let them
 wrap naturally. Don't use line clamping to meet the
 target.
 
-Put Search and Filters side by side. With Filters open, a complete first
+Put Search and Filters side by side with at least 8 CSS pixels between
+their 44-pixel targets. With Filters open, a complete first
 project summary must fit on a 320 × 680 viewport without scrolling. At
 390 × 844 the same holds with Topics open. Test with an active saved topic,
 not just an empty form.
@@ -162,9 +163,9 @@ empty alt text. Keep the prototype qualifier next to the name. The mark
 identifies this Gallery, not the institute. In forced colours use the same
 silhouette in the system text colour.
 
+Give the home link and theme button at least 44 CSS pixels of height.
 The theme button cycles through System, Light and Dark. A monitor, sun or moon
-shows the current choice. Give the button a 44 CSS pixel target and name
-its current mode and next action. Follow the system preference when
+shows the current choice. Name its current mode and next action. Follow the system preference when
 JavaScript is off.
 
 ### Share card
@@ -202,7 +203,8 @@ one is approved. Leave the space out when there isn't one. Align type and
 author, and mark proposals explicitly. On wide screens, a sourced data
 example may sit between the summary and credits if its detail page also
 carries it. If the example is too detailed for the row, link directly to
-its figure on the record. Keep the credits aligned with the rest of the
+its figure on the record and give the standalone link a 44-pixel tap
+target. Keep the credits aligned with the rest of the
 register.
 
 ### Project record

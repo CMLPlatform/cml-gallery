@@ -91,6 +91,26 @@ test('the Gallery mark and tab icon share the same local asset without JavaScrip
   assert.equal(new URL(page.url()).pathname, root.pathname);
 });
 
+test('phone use keeps standalone controls large and separated', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 680 } });
+  await openIndex(page);
+  const filters = page.getByRole('button', { name: 'Filters', exact: true });
+  const targets = [
+    page.getByRole('banner').getByRole('link', { name: 'CML Project Gallery', exact: true }),
+    page.getByRole('button', { name: /^Theme:/ }),
+    search(page),
+    filters,
+    page.getByRole('link', { name: 'See the methods map', exact: true }),
+  ];
+  for (const target of targets) {
+    const rect = await target.boundingBox();
+    assert.ok(rect && rect.height >= 44 && rect.width >= 44, `Small touch target: ${target}`);
+  }
+  const input = await search(page).boundingBox();
+  const button = await filters.boundingBox();
+  assert.ok(input && button && button.x - input.x - input.width >= 8, 'Search and Filters need an 8 px gap');
+});
+
 test('390px index shows the complete first summary and second title without scrolling', async (t) => {
   const page = await openPage(t);
   await openIndex(page);

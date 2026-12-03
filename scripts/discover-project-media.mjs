@@ -1,7 +1,13 @@
+import { mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 import projects from '../src/lib/project-media.json' with { type: 'json' };
 
 const MAX_HEAD = 96 * 1024;
+const MAX_IMAGE = 600_000;
+const githubArt = new Set(['opengraph.githubassets.com', 'repository-images.githubusercontent.com']);
+const githubAvatars = new Set(['avatars.githubusercontent.com']);
 const named = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' };
 const entities = /&(#x[\da-f]+|#\d+|amp|apos|gt|lt|quot);/gi;
 const nonMetadata = /<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
@@ -30,7 +36,7 @@ function sameOrigin(value, page) {
   }
 }
 
-export function discover(html, site) {
+export function discover(html, site, previewUrl = sameOrigin) {
   const page = new URL(site);
   const icons = [];
   const metadata = new Map();
@@ -53,7 +59,7 @@ export function discover(html, site) {
   const icon = (icons.find(({ svg }) => svg) ?? icons[0])?.url;
   const preview = ['og:image', 'og:image:url', 'og:image:secure_url', 'twitter:image']
     .flatMap((key) => metadata.get(key) ?? [])
-    .map((url) => sameOrigin(url, page))
+    .map((url) => previewUrl(url, page))
     .find(Boolean);
   return { icon, preview };
 }
@@ -68,10 +74,13 @@ export async function readHead(site, request = fetch) {
     redirect: 'error',
     signal: AbortSignal.timeout(10_000),
   });
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`HTTP ${response.status}`);
+  }
   const reader = response.body?.getReader();
   if (!reader) throw new Error('Empty response');
   try {
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
     if (response.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'text/html') {
       throw new Error('Expected an HTML page');
     }
@@ -92,17 +101,160 @@ export async function readHead(site, request = fetch) {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const slugs = process.argv.slice(2);
-  for (const slug of slugs.length ? slugs : Object.keys(projects)) {
+function mediaUrl(value, hosts) {
+  try {
+    const url = new URL(value);
+    if (url.protocol === 'https:' && !url.port && !url.username && !url.password && hosts.has(url.hostname)) {
+      return url.href;
+    }
+  } catch {
+    // Invalid metadata is not a candidate.
+  }
+}
+
+function githubRepository(value) {
+  const url = new URL(value);
+  const match = url.pathname.match(/^\/([a-z\d-]+)\/([a-z\d_.-]+)\/?$/i);
+  if (url.origin !== 'https://github.com' || url.username || url.password || url.search || url.hash || !match) {
+    throw new Error('Expected a GitHub repository URL such as https://github.com/owner/repo');
+  }
+  const [, owner, repo] = match;
+  return { page: `https://github.com/${owner}/${repo}`, owner };
+}
+
+export async function discoverProject({ site, repo }, request = fetch) {
+  const github = repo ? githubRepository(repo) : undefined;
+  const jobs = [
+    ...(site ? [{ group: 'site', run: async () => ({ ...discover(await readHead(site, request), site) }) }] : []),
+    ...(github
+      ? [
+          {
+            group: 'GitHub preview',
+            run: async () => ({
+              githubPreview: discover(await readHead(github.page, request), github.page, (value) => mediaUrl(value, githubArt))
+                .preview,
+            }),
+          },
+          {
+            group: 'GitHub owner avatar',
+            run: async () => {
+              const url = `https://api.github.com/users/${github.owner}`;
+              const response = await request(url, {
+                headers: { accept: 'application/vnd.github+json' },
+                redirect: 'error',
+                signal: AbortSignal.timeout(10_000),
+              });
+              if (!response.ok) throw new Error(`HTTP ${response.status}`);
+              const raw = await readBytes(response, MAX_HEAD);
+              return { githubOwnerAvatar: mediaUrl(JSON.parse(raw.toString()).avatar_url, githubAvatars) };
+            },
+          },
+        ]
+      : []),
+  ];
+  if (!jobs.length) throw new Error('Supply an approved site or a GitHub repository');
+  const settled = await Promise.allSettled(jobs.map(({ run }) => run()));
+  const result = {};
+  const warnings = [];
+  settled.forEach((value, i) => {
+    if (value.status === 'fulfilled') Object.assign(result, value.value);
+    else warnings.push(`${jobs[i].group}: ${value.reason.message}`);
+  });
+  return { ...result, warnings };
+}
+
+async function readBytes(response, limit) {
+  if (Number(response.headers.get('content-length')) > limit) {
+    await response.body?.cancel();
+    throw new Error(`Response exceeds ${limit} bytes`);
+  }
+  const reader = response.body?.getReader();
+  if (!reader) throw new Error('Empty response');
+  const chunks = [];
+  let size = 0;
+  try {
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) return Buffer.concat(chunks, size);
+      size += value.byteLength;
+      if (size > limit) throw new Error(`Response exceeds ${limit} bytes`);
+      chunks.push(value);
+    }
+  } finally {
+    await reader.cancel();
+  }
+}
+
+function imageFormat(data) {
+  if (data.subarray(0, 8).toString('hex') === '89504e470d0a1a0a' && data.subarray(12, 16).toString() === 'IHDR') {
+    return { extension: 'png', width: data.readUInt32BE(16), height: data.readUInt32BE(20) };
+  }
+  if (data.subarray(0, 3).toString('hex') === 'ffd8ff') return { extension: 'jpg' };
+  if (data.subarray(0, 4).toString('hex') === '00000100') return { extension: 'ico' };
+  if (data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP') return { extension: 'webp' };
+  if (/^(?:\s|<\?xml[^?]*\?>|<!--[\s\S]*?-->)*<svg[\s>]/i.test(data.subarray(0, 4096).toString())) {
+    return { extension: 'svg.txt' };
+  }
+  throw new Error('Response does not contain a supported image');
+}
+
+export async function stageProjectMedia(directory, candidates, request = fetch) {
+  const sources = ['icon', 'preview', 'githubOwnerAvatar', 'githubPreview'].filter((key) => candidates[key]);
+  if (!sources.length) return { files: {}, warnings: [] };
+  await mkdir(directory, { recursive: true });
+  const result = await Promise.allSettled(sources.map(async (key) => {
+    const source = candidates[key];
+    const response = await request(source, {
+      headers: { accept: 'image/*' },
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const data = await readBytes(response, MAX_IMAGE);
+    const { extension, ...dimensions } = imageFormat(data);
+    const path = join(directory, `${key}.${extension}`);
+    await writeFile(path, data, { flag: 'wx' });
+    return { source, path, ...dimensions };
+  }));
+  const files = {};
+  const warnings = [];
+  result.forEach((value, i) => {
+    const key = sources[i];
+    if (value.status === 'fulfilled') files[key] = value.value;
+    else warnings.push(`${key}: ${value.reason.message}`);
+  });
+  return { files, warnings };
+}
+
+async function main() {
+  const { values, positionals } = parseArgs({
+    options: { site: { type: 'string' }, repo: { type: 'string' }, stage: { type: 'string' } },
+    allowPositionals: true,
+  });
+  if ((values.site || values.repo || values.stage) && positionals.length !== 1) {
+    throw new Error('Use exactly one project slug with --site, --repo or --stage');
+  }
+  for (const slug of positionals.length ? positionals : Object.keys(projects)) {
+    if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw new Error(`Invalid project slug: ${slug}`);
+    const approved = Object.hasOwn(projects, slug) ? projects[slug] : {};
+    const site = values.site ?? approved.site;
+    const repo = values.repo ?? approved.repo;
     try {
-      if (!Object.hasOwn(projects, slug)) throw new Error('No approved project site');
-      const { site } = projects[slug];
-      const result = discover(await readHead(site), site);
-      console.log(JSON.stringify({ slug, site, ...result }));
+      const { warnings, ...candidates } = await discoverProject({ site, repo });
+      const staged = values.stage ? await stageProjectMedia(values.stage, candidates) : undefined;
+      const issues = [...warnings, ...(staged?.warnings ?? [])];
+      console.log(JSON.stringify({ slug, site, repo, ...candidates, files: staged?.files, warnings: issues }));
+      if (issues.length) process.exitCode = 1;
     } catch (error) {
       process.exitCode = 1;
       console.error(`${slug}: ${error.message}`);
     }
   }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  await main().catch((error) => {
+    process.exitCode = 1;
+    console.error(error.message);
+  });
 }

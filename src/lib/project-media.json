@@ -50,6 +50,7 @@
   },
   "activity-browser": {
     "site": "https://lca-activitybrowser.github.io/activity-browser/",
+    "repo": "https://github.com/LCA-ActivityBrowser/activity-browser",
     "icon": {
       "path": "project-media/activity-browser/icon.png",
       "width": 64,
