@@ -33,7 +33,7 @@ colors:
 typography:
   index-heading:
     fontFamily: "Newsreader Variable, Georgia, serif"
-    fontSize: "clamp(1.9rem, 6.6vw, 3.55rem)"
+    fontSize: "clamp(1.65rem, 3.8vw, 2.45rem)"
     fontWeight: 570
     lineHeight: 1.06
     letterSpacing: "-0.035em"
@@ -119,11 +119,11 @@ it. Don't split a project title or shorten an author name to fit a column.
 
 ## Layout
 
-Use the centred 70rem frame. The opening heading and its explanation each
-fit within two lines from 320 CSS pixels at the default font size. Keep the
-explanation on one line when there is room. At larger text sizes let them
-wrap naturally. Don't use line clamping to meet the
-target.
+Use the centred 70rem frame. One compact heading names what readers can
+find and introduces the catalogue directly, with the CML credit underneath.
+Avoid a second Projects heading above search. The heading and credit each
+fit within two lines from 320 CSS pixels at the default size. Let them wrap
+at larger text sizes without line clamping.
 
 Put Search and Filters side by side with at least 8 CSS pixels between
 their 44-pixel targets. With Filters open, a complete first

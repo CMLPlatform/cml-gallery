@@ -23,7 +23,7 @@ function projectPath(project) {
 }
 
 function projectLink(page, project) {
-  return page.getByRole('main').locator(`h3 a[href^="${projectPath(project)}"]`);
+  return page.getByRole('main').locator(`h2 a[href^="${projectPath(project)}"]`);
 }
 
 function search(page) {
@@ -186,7 +186,7 @@ test('keyboard reset from zero results restores records and a useful focus targe
   const focusIsUseful = await page.evaluate(() => {
     const focused = document.activeElement;
     return focused?.matches('input[type="search"], [role="searchbox"]') ||
-      (focused?.matches('h2, [role="heading"]') && /projects|results/.test(focused.textContent.toLowerCase()));
+      focused?.matches('#project-index-title');
   });
   assert.ok(focusIsUseful, 'Focus should land on Search or the results heading');
 });
@@ -306,11 +306,13 @@ test('proposed listings keep their status in the index and on the detail page', 
   assert.ok(await page.getByText('Proposed listing for the official gallery.', { exact: true }).isVisible());
 });
 
-test('the hero stays at two lines and gives the first project the early viewport', async (t) => {
+test('one compact title explains the catalogue and leaves room for results', async (t) => {
   for (const width of [320, 390, 768, 1024, 1280]) {
     const page = await openPage(t, { viewport: { width, height: 800 } });
     await openIndex(page);
-    const heading = page.getByRole('heading', { level: 1 });
+    const heading = page.getByRole('heading', { level: 1, name: 'Research tools and data', exact: true });
+    assert.equal(await heading.count(), 1);
+    assert.equal(await page.getByRole('heading', { name: 'Projects', exact: true }).count(), 0);
     const countLines = (locator) => locator.evaluate((element) => {
       const range = document.createRange();
       range.selectNodeContents(element);
@@ -320,13 +322,13 @@ test('the hero stays at two lines and gives the first project the early viewport
     const description = page.locator('.intro-description');
     const introLines = await countLines(description);
     assert.match(await description.textContent(), /University’s Institute/);
-    assert.ok(headingLines <= 2, `Hero occupied ${headingLines} lines at ${width}px`);
+    assert.ok(headingLines <= 2, `Catalogue heading occupied ${headingLines} lines at ${width}px`);
     if (width >= 1024) assert.equal(introLines, 1, `Desktop introduction wraps at ${width}px`);
     assert.ok(introLines <= 2, `Introduction occupied ${introLines} lines at ${width}px`);
     assert.equal(await page.getByRole('link', { name: 'Institute of Environmental Sciences (CML)' }).getAttribute('href'),
       'https://www.universiteitleiden.nl/en/science/environmental-sciences');
     const firstProject = await projectLink(page, first).boundingBox();
-    assert.ok(firstProject && firstProject.y <= 345, `First project starts at ${firstProject?.y}px at ${width}px`);
+    assert.ok(firstProject && firstProject.y <= 280, `First project starts at ${firstProject?.y}px at ${width}px`);
     await assertNoOverflow(page);
   }
 });
@@ -547,7 +549,7 @@ test('reviewed logos and share images are served locally with the gallery fallba
 test('search ranks names first, restores browse order and preserves correct keyboard navigation', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
-  const links = page.locator('#project-register > li:not([hidden]) h3 a');
+  const links = page.locator('#project-register > li:not([hidden]) h2 a');
   const browseOrder = await links.allTextContents();
   const explorer = projects.find(({ id }) => id === 'ramascene-explorer');
   await search(page).fill('ramascene explorer');
@@ -584,7 +586,7 @@ test('the record header surfaces data and resources before the full article', as
 test('short research queries find their records without guessing at unrelated requests', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
-  const links = page.locator('#project-register > li:not([hidden]) h3 a');
+  const links = page.locator('#project-register > li:not([hidden]) h2 a');
   for (const [q, id] of [
     ['product repair', 'r9lab'], ['pesticides', 'pesticide-atlas'],
     ['DPP', 'data-model-for-digital-product-passports'], ['machine learning', 'ai4ie-resource-hub'],

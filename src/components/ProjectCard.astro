@@ -30,12 +30,12 @@ const search = searchText(data);
   data-doi={data.doi}
 >
   <div class="project-main">
-    <h3>
+    <h2>
       <a data-catalogue-link href={projectHref}>
         {icon && <img class="project-mark" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
         {data.name}
       </a>
-    </h3>
+    </h2>
     <p class="project-summary">{data.summary}</p>
     {methodsMap && <a class="record-evidence" data-catalogue-link href={`${projectHref}#project-preview`}>See the methods map</a>}
   </div>

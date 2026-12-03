@@ -17,21 +17,18 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
 ---
 
 <Base title="CML Project Gallery">
-  <section class="intro wrap" aria-labelledby="gallery-title">
-    <h1 id="gallery-title">Environmental research projects</h1>
-    <p class="intro-description">
-      Software and data from Leiden University’s{' '}<a href="https://www.universiteitleiden.nl/en/science/environmental-sciences">Institute of Environmental Sciences (CML)</a>.
-    </p>
-  </section>
-
   <section class="index wrap" id="projects" aria-labelledby="project-index-title">
+    <header class="intro">
+      <h1 id="project-index-title" tabindex="-1">Research tools and data</h1>
+      <p class="intro-description">
+        From Leiden University’s{' '}<a href="https://www.universiteitleiden.nl/en/science/environmental-sciences">Institute of Environmental Sciences (CML)</a>.
+      </p>
+    </header>
+
     <div class="index-head">
-      <div class="index-heading">
-        <h2 id="project-index-title" tabindex="-1">Projects</h2>
-        <p class="result-line" role="status" id="result-line">
-          {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-        </p>
-      </div>
+      <p class="result-line" role="status" id="result-line">
+        {projects.length} {projects.length === 1 ? 'project' : 'projects'}
+      </p>
       <FilterBar {departments} {types} {tags} />
     </div>
 

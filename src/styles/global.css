@@ -191,11 +191,11 @@ select {
 }
 
 .intro {
-  padding-block: clamp(0.72rem, 1.6vw, 1.2rem) clamp(0.78rem, 1.7vw, 1.3rem);
+  padding-block: clamp(0.75rem, 1.6vw, 1.2rem) 0.75rem;
 }
 
 .intro h1 {
-  font-size: clamp(1.9rem, 6.6vw, 3.55rem);
+  font-size: clamp(1.65rem, 3.8vw, 2.45rem);
   letter-spacing: -0.035em;
 }
 
@@ -221,16 +221,10 @@ select {
   padding-block: 0.45rem;
 }
 
-.index-heading {
-  display: flex;
-  align-items: baseline;
-  flex-wrap: wrap;
-  gap: 0.1rem 0.6rem;
-  margin-top: 0.18rem;
-}
-
-.index-heading h2 {
-  font-size: clamp(1.6rem, 2.6vw, 1.95rem);
+@media (min-width: 35.01rem) {
+  .index-head:has(.index-tools:not([hidden])) > .result-line {
+    padding-top: 0.65rem;
+  }
 }
 
 .index-tools {
@@ -584,12 +578,12 @@ select {
   min-width: 0;
 }
 
-.project-entry h3 {
+.project-entry h2 {
   font-size: clamp(1.65rem, 3vw, 2.4rem);
   letter-spacing: -0.024em;
 }
 
-.project-entry h3 a {
+.project-entry h2 a {
   display: inline-block;
   color: var(--ink);
   text-decoration-color: var(--accent);
@@ -606,8 +600,8 @@ select {
   vertical-align: -0.04em;
 }
 
-.project-entry h3 a:hover,
-.project-entry h3 a:focus-visible {
+.project-entry h2 a:hover,
+.project-entry h2 a:focus-visible {
   color: var(--accent);
   text-decoration-color: currentColor;
 }
