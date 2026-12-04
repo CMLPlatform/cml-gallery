@@ -14,7 +14,6 @@ const secondaryCount = document.getElementById("filter-count");
 const secondaryCountDetail = document.getElementById("filter-count-detail");
 const resultsHeading = document.getElementById("catalogue-results-title");
 const resultLine = document.getElementById("result-line");
-const examples = document.getElementById("catalogue-examples");
 const empty = document.getElementById("empty");
 const emptyHelp = empty.querySelector("p");
 const defaultEmptyHelp = emptyHelp.textContent;
@@ -176,7 +175,6 @@ function apply() {
 
   const facetCount = updateActiveFacets(topics);
   clearSearch.hidden = !q.value;
-  if (examples) examples.hidden = Boolean(query);
   const message = !query ? count : visibleCount ? `${visibleCount} of ${count}` : "No matching projects";
   if (resultLine.textContent.trim() !== message) resultLine.textContent = message;
   if (sheetCount.textContent !== message) sheetCount.textContent = message;

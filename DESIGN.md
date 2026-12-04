@@ -143,10 +143,9 @@ Avoid a second Projects heading above search. The heading and credit each
 fit within two lines from 320 CSS pixels at the default size. Let them wrap
 at larger text sizes without line clamping.
 
-Put labelled Search and the project types before the featured examples.
-Use two sourced examples as the way into the unfiltered catalogue. Show the
-question, one or two useful readings, and the source. Keep a direct route
-to the register. Research examples do not appear above active results.
+Group labelled search, project types and More filters before the results.
+Keep evidence links in the relevant project rows. Show measurements, captions
+and sources on the record itself rather than in a separate catalogue feature.
 
 From 48rem, give records a steady secondary column for type and authors.
 Stack that column below the summary on narrow screens. On wider detail pages
@@ -200,7 +199,7 @@ share art when it shows the project more clearly.
 
 Start with More filters closed, including on shared URLs. Expose project
 types directly and keep the Department and Topics controls in More filters.
-Topic search only searches the list of topic names. Filters update the
+Topic search only searches the list of topic names. Give the option labels a compact grid with a visible check and a tinted selected state. Filters update the
 catalogue as they change. On phones, the dialog gives its own result count,
 clear action and return to results. Escape closes it and restores focus.
 

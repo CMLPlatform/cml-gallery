@@ -111,16 +111,21 @@ test('phone use keeps standalone controls large and separated', async (t) => {
   await assertNoOverflow(page);
 });
 
-test('390px entrance shows two real research examples and reaches the register', async (t) => {
+test('390px catalogue groups discovery controls above the first project', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
   await assertNoOverflow(page);
-  await assertFullyShown(search(page), 'Search');
-  await assertFullyShown(page.getByText('24 g', { exact: true }), 'Observed fan mass');
-  await assertFullyShown(page.getByText('−0.03%', { exact: true }), 'Modelled emissions change');
-  assert.ok(await projectLink(page, second).isVisible());
+  const controls = page.locator('.catalogue-controls');
+  const filter = controls.getByRole('button', { name: 'More filters', exact: true });
+  const query = controls.getByRole('searchbox', { name: 'Search projects' });
+  await assertFullyShown(query, 'Search');
+  await assertFullyShown(filter, 'More filters');
+  const [queryBox, filterBox] = await Promise.all([query.boundingBox(), filter.boundingBox()]);
+  assert.equal(queryBox.y, filterBox.y, 'Search and More filters share a row');
+  assert.ok(queryBox.x + queryBox.width <= filterBox.x, 'Search and More filters do not overlap');
+  await assertFullyShown(projectLink(page, first), 'First project');
+  assert.equal(await page.getByText('24 g', { exact: true }).count(), 0, 'Evidence values are on the project record');
   await search(page).fill('materials');
-  assert.equal(await page.getByText('24 g', { exact: true }).isVisible(), false, 'Results do not compete with featured examples');
   assert.ok(await projectLink(page, r9lab).isVisible());
 });
 
@@ -237,7 +242,6 @@ test('the no-JavaScript index keeps every published project visible', async (t) 
   const page = await openPage(t, { javaScriptEnabled: false });
   await openIndex(page, '?q=unmatched-test-query-9595');
   assert.equal(await search(page).count(), 0, 'No inert search box is exposed');
-  assert.equal(await page.getByRole('link', { name: 'Browse projects', exact: true }).getAttribute('href'), '#catalogue-results-title');
   const contribute = page.getByRole('contentinfo').getByRole('link', { name: 'Read the contribution guide on GitHub', exact: true });
   assert.equal(await contribute.count(), 1, 'The contribution guide is linked from the catalogue');
   assert.match(await contribute.getAttribute('href'), /\/CONTRIBUTING\.md$/);
@@ -263,10 +267,8 @@ test('mobile detail puts the primary action above the DOI without horizontal scr
 test('research figures, their provenance, and research trails work without JavaScript', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   await openIndex(page);
-  assert.ok(await page.getByText('24 g', { exact: true }).isVisible());
-  assert.ok(await page.getByText('−0.03%', { exact: true }).isVisible());
-
-  await projectLink(page, r9lab).click();
+  await page.getByRole('link', { name: 'See the laptop teardown', exact: true }).click();
+  assert.equal(new URL(page.url()).hash, '#teardown');
   assert.ok(await page.getByText('Cooling fan', { exact: true }).isVisible());
   assert.equal(await page.locator('#teardown a').getAttribute('href'), 'https://app.r9lab.io/products/464');
   await page.getByRole('region', { name: 'Related projects' }).getByRole('link', { name: 'r9cam', exact: true }).click();

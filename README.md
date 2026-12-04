@@ -13,7 +13,7 @@ can showcase their work in one place.
 
 **Live demo: [cmlplatform.github.io/cml-gallery](https://cmlplatform.github.io/cml-gallery/)**
 
-[![Screenshot of the gallery landing page: sourced research examples, search and project filters](docs/screenshot.png)](https://cmlplatform.github.io/cml-gallery/)
+[![Screenshot of the gallery landing page: search, filters and a browsable project list](docs/screenshot.png)](https://cmlplatform.github.io/cml-gallery/)
 
 > **Proposal-stage prototype.** Built to demonstrate an approach for discussion with the institute. It is **not an official CML site**.
 
@@ -90,9 +90,9 @@ The renderer checks the centred square crop and wide-frame text insets.
 ### Design notes
 
 - **Astro static site**, typed content collections, no client framework.
-  The catalogue opens with sourced examples and a browsable project list.
+  The catalogue opens with grouped search and filters above the project list.
   Search and native filters work on that list in the browser. Queries and
-  filters can be shared as a URL. Without JavaScript, the examples, full
+  filters can be shared as a URL. Without JavaScript, the full
   list, project records and citation downloads remain available.
   Each record separates its main destination from its example, citations
   and resources.

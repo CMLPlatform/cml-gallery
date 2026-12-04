@@ -43,6 +43,7 @@ const researchEvidence = new Map<string, Evidence>([
     sourceLabel: 'R9lab teardown 464',
     sourceUrl: 'https://app.r9lab.io/products/464',
     anchor: 'teardown',
+    summaryLink: 'See the laptop teardown',
     previewKind: 'teardown',
     figureTitle: 'Inside a laptop',
     samples: teardownParts.map(({ label, grams }) => ({ label, value: `${grams} g` })),
@@ -53,6 +54,7 @@ const researchEvidence = new Map<string, Evidence>([
     sourceLabel: 'Donati et al. (2021), section 4.3',
     sourceUrl: 'https://doi.org/10.1111/jiec.13046',
     anchor: 'steel-scenario',
+    summaryLink: 'See the recycled-steel scenario',
     previewKind: 'scenario',
     figureTitle: 'Using more recycled steel in electrical machinery',
     samples: scenarioRegions.map(({ name, change }) => ({ label: name, value: signedChange(change) })),
@@ -75,8 +77,6 @@ const researchEvidence = new Map<string, Evidence>([
     imageCropStart: 356,
   }],
 ]);
-
-export const featuredEvidenceIds = ['r9lab', 'ramascene'] as const;
 
 export function projectEvidence(id: string): Evidence | undefined {
   return researchEvidence.get(id);

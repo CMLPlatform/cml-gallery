@@ -111,9 +111,8 @@ Start with a question the project can answer and give one result with its
 units, scope and source. If a number can be mistaken for a forecast, describe
 what it measures. Keep the example's text available without JavaScript.
 
-The catalogue’s featured examples are curated in
-[`src/lib/project-presentation.ts`](src/lib/project-presentation.ts).
-An entry can have a worked example inside its own page without being featured.
+The catalogue can link directly to a worked example on a project page.
+These links are curated in [`src/lib/project-presentation.ts`](src/lib/project-presentation.ts).
 
 ## Finding a project icon or social preview
 

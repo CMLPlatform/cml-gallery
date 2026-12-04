@@ -19,20 +19,12 @@ const { departments, types, tags } = Astro.props;
         </button>
       ))}
     </div>
-
-    <button type="button" class="catalogue-filters-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options" aria-describedby="filter-count-detail">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
-        <path d="M4 7h3m4 0h9M4 12h10m4 0h2M4 17h5m4 0h7M7 5v4m7 1v4m-5 1v4" />
-      </svg>
-      More filters <span class="filter-count" id="filter-count" aria-hidden="true" hidden></span>
-    </button>
-    <span class="sr-only" id="filter-count-detail"></span>
   </div>
 
   <div id="filter-inline">
     <section id="filter-options" class="catalogue-filter-options" aria-labelledby="filter-title" hidden>
       <header class="catalogue-filter-head">
-        <h3 id="filter-title" tabindex="-1">More filters</h3>
+        <h2 id="filter-title" tabindex="-1">More filters</h2>
         <button type="button" id="close-filter-dialog" aria-label="Close filters">
           <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
             <path d="m4 4 8 8m0-8-8 8" />
@@ -40,17 +32,9 @@ const { departments, types, tags } = Astro.props;
         </button>
       </header>
       <div class="catalogue-filter-body">
-        <label id="department-filter" hidden={departments.length < 2}>
-          <span>Department</span>
-          <select name="dept">
-            <option value="">All departments</option>
-            {departments.map((dept) => <option value={dept}>{dept}</option>)}
-          </select>
-        </label>
-
         <fieldset id="project-topics" hidden={tags.length === 0}>
           <legend>Topics</legend>
-          <p>Match any selected topic.</p>
+          <p>Projects can match any selected topic.</p>
           <label for="topic-search" class="sr-only">Find a topic</label>
           <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
           <div class="topic-options">
@@ -64,6 +48,13 @@ const { departments, types, tags } = Astro.props;
           <p id="topic-empty" hidden>No topics match. Try another word.</p>
           <span class="sr-only" id="topic-search-status" role="status"></span>
         </fieldset>
+        <label id="department-filter" hidden={departments.length < 2}>
+          <span>Department</span>
+          <select name="dept">
+            <option value="">All departments</option>
+            {departments.map((dept) => <option value={dept}>{dept}</option>)}
+          </select>
+        </label>
       </div>
       <footer class="catalogue-filter-footer">
         <p id="filter-result-count" role="status"></p>
