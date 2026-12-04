@@ -1,6 +1,6 @@
 ---
 name: r9cam
-summary: Use a Raspberry Pi to take photos automatically and send them to R9lab.
+summary: Take teardown photos automatically with a camera connected to a Raspberry Pi 4 or 5, then send them to R9lab.
 authors:
   - Simon van Lierde
 department: Industrial Ecology

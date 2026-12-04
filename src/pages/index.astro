@@ -31,6 +31,12 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
     </header>
 
     <div class="catalogue-controls">
+      <script is:inline>
+        const catalogueControls = document.currentScript.parentElement;
+        catalogueControls.dataset.loading = "";
+        // Release the reserved space if the filter script fails to load.
+        addEventListener("load", () => delete catalogueControls.dataset.loading, { once: true });
+      </script>
       <form class="catalogue-search" id="catalogue-search" role="search" aria-label="Projects" hidden>
         <label for="q">Search projects</label>
         <div class="catalogue-search-row">
@@ -56,6 +62,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
         </div>
       </form>
       <FilterBar {departments} {types} {tags} />
+      <p class="catalogue-fallback">Search and filters are unavailable. Showing all listed projects.</p>
     </div>
 
     <section class="catalogue-results" aria-labelledby="catalogue-results-title">

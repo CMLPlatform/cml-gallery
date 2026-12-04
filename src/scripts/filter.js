@@ -20,6 +20,7 @@ const defaultEmptyHelp = emptyHelp.textContent;
 const resetCatalogue = document.getElementById("reset-catalogue");
 const clearSearch = document.getElementById("clear-search");
 const clearFilters = document.getElementById("clear-filters");
+const inlineCount = document.getElementById("inline-filter-result-count");
 const sheetCount = document.getElementById("filter-result-count");
 const applySheet = document.getElementById("view-filter-results");
 const topicsField = document.getElementById("project-topics");
@@ -56,7 +57,9 @@ const count = projectCount(cards.length);
 const deptLabel = document.getElementById("department-filter");
 const deptIsOptional = deptLabel.hidden;
 const topicsAreOptional = topicsField.hidden;
-const typeLabels = new Map(typeChoices.map((button) => [button.dataset.typeChoice, button.dataset.typeLabel]));
+const typeLabels = new Map(
+  typeChoices.map((button) => [button.dataset.typeChoice, button.dataset.typeLabel]),
+);
 let firstResult;
 let visibleCount;
 let activeKey;
@@ -92,37 +95,51 @@ trigger.hidden = deptLabel.hidden && topicsField.hidden;
 function updateActiveFacets(topics) {
   const type = typeFilter.value;
   const facets = [
-    ...(type ? [{ input: typeFilter, kind: "project type", label: typeLabels.get(type) ?? `${type} (no projects)` }] : []),
-    ...(dept.value ? [{ input: dept, kind: "department", label: dept.selectedOptions[0].text }] : []),
+    ...(type
+      ? [
+          {
+            input: typeFilter,
+            kind: "project type",
+            label: typeLabels.get(type) ?? `${type} (no projects)`,
+          },
+        ]
+      : []),
+    ...(dept.value
+      ? [{ input: dept, kind: "department", label: dept.selectedOptions[0].text }]
+      : []),
     ...topics.map((input) => ({ input, kind: "topic", label: labelFor(input) })),
   ];
   const key = JSON.stringify(facets.map(({ kind, label }) => [kind, label]));
   if (activeKey !== key) {
     activeKey = key;
-    activeFacets.replaceChildren(...facets.map(({ input, kind, label }, index) => {
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "active-filter";
-      button.setAttribute("aria-label", `Remove ${kind}: ${label}`);
-      button.title = `Remove ${kind}: ${label}`;
-      const text = document.createElement("span");
-      text.textContent = label;
-      button.append(text);
-      button.addEventListener("click", () => {
-        if (input === dept || input === typeFilter) input.value = "";
-        else input.checked = false;
-        apply();
-        const next = activeFacets.children[Math.min(index, activeFacets.children.length - 1)];
-        (next ?? (trigger.hidden ? resultsHeading : trigger)).focus();
-      });
-      return button;
-    }));
+    activeFacets.replaceChildren(
+      ...facets.map(({ input, kind, label }, index) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "active-filter";
+        button.setAttribute("aria-label", `Remove ${kind}: ${label}`);
+        button.title = `Remove ${kind}: ${label}`;
+        const text = document.createElement("span");
+        text.textContent = label;
+        button.append(text);
+        button.addEventListener("click", () => {
+          if (input === dept || input === typeFilter) input.value = "";
+          else input.checked = false;
+          apply();
+          const next = activeFacets.children[Math.min(index, activeFacets.children.length - 1)];
+          (next ?? (trigger.hidden ? resultsHeading : trigger)).focus();
+        });
+        return button;
+      }),
+    );
   }
   activeActions.hidden = facets.length === 0;
   const secondary = topics.length + Number(Boolean(dept.value));
   secondaryCount.hidden = secondary === 0;
   secondaryCount.textContent = secondary || "";
-  secondaryCountDetail.textContent = secondary ? `${secondary} active ${secondary === 1 ? "filter" : "filters"}` : "";
+  secondaryCountDetail.textContent = secondary
+    ? `${secondary} active ${secondary === 1 ? "filter" : "filters"}`
+    : "";
   return facets.length;
 }
 
@@ -158,8 +175,12 @@ function apply() {
     else register.insertBefore(element, next);
   }
 
-  if (search !== location.search) {
-    history.replaceState(history.state, "", location.pathname + search + location.hash);
+  const anchor = document.getElementById(location.hash.slice(1));
+  const hash = anchor?.parentElement === register && anchor.hidden
+    ? "#catalogue-results-title"
+    : location.hash;
+  if (search !== location.search || hash !== location.hash) {
+    history.replaceState(history.state, "", location.pathname + search + hash);
   }
 
   for (const button of typeChoices) {
@@ -175,14 +196,21 @@ function apply() {
 
   const facetCount = updateActiveFacets(topics);
   clearSearch.hidden = !q.value;
-  const message = !query ? count : visibleCount ? `${visibleCount} of ${count}` : "No matching projects";
+  const message = !query
+    ? count
+    : visibleCount
+      ? `${visibleCount} of ${count}`
+      : "No matching projects";
   if (resultLine.textContent.trim() !== message) resultLine.textContent = message;
+  if (inlineCount.textContent !== message) inlineCount.textContent = message;
   if (sheetCount.textContent !== message) sheetCount.textContent = message;
   applySheet.textContent = visibleCount ? `Show ${projectCount(visibleCount)}` : "Done";
   empty.hidden = visibleCount !== 0 || !query;
   if (!empty.hidden) {
     emptyHelp.textContent = facetCount
-      ? (queryText ? "Try a different search or clear the filters." : "Try fewer filters or clear them to see all projects.")
+      ? queryText
+        ? "Try a different search or clear the filters."
+        : "Try fewer filters or clear them to see all projects."
       : defaultEmptyHelp;
   }
 }
@@ -251,9 +279,11 @@ if (location.hash.startsWith("#project-")) {
     const link = returned?.hidden ? null : returned?.querySelector("[data-catalogue-link]");
     const destination = link ?? resultsHeading;
     // The browser handles the fragment after load. Do not interrupt a visitor who already moved focus.
-    const focusReturned = () => requestAnimationFrame(() => {
-      if (document.activeElement === document.body || document.activeElement === returned) destination.focus();
-    });
+    const focusReturned = () =>
+      requestAnimationFrame(() => {
+        if (document.activeElement === document.body || document.activeElement === returned)
+          destination.focus();
+      });
     if (document.readyState === "complete") focusReturned();
     else addEventListener("load", focusReturned, { once: true });
   }

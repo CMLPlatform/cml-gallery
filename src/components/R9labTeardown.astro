@@ -1,10 +1,15 @@
 ---
 import { teardownParts } from '../lib/project-presentation';
 
+interface Props {
+  sourceUrl: string;
+  sourceLabel: string;
+}
+const { sourceUrl, sourceLabel } = Astro.props;
 const scale = 30;
 ---
 
-<figure class="teardown" id="teardown">
+<figure class="teardown">
   <figcaption class="teardown-title">Two parts from an HP ProBook 430 G2</figcaption>
   <ul class="part-masses" role="list">
     {teardownParts.map(({ label, grams }) => (
@@ -16,7 +21,7 @@ const scale = 30;
     ))}
   </ul>
   <p class="teardown-source">
-    <a href="https://app.r9lab.io/products/464">See R9lab teardown 464</a>
+    <a href={sourceUrl}>{sourceLabel}</a>
   </p>
 </figure>
 
@@ -77,6 +82,18 @@ const scale = 30;
     padding: 0.65rem 0 0;
     border-block-end: 0;
     background: transparent;
+  }
+
+  @media (forced-colors: active) {
+    .mass-track {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+
+    .mass-track::before {
+      background: Highlight;
+    }
   }
 
 </style>

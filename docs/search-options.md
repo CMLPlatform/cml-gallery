@@ -114,6 +114,24 @@ with questions about the specific examples. The catalogue also finds EXIOBASE
 for “find data to trace a supply chain”. It still misses “emissions driven by
 imported goods”.
 
+## Match whole words and use the reader’s terms
+
+Phrase matches now start and end at word boundaries. A final unfinished
+word such as “emiss” still works, but “missions” no longer matches
+“emissions”. Project summaries use familiar terms such as imports, a
+graphical interface and a Raspberry Pi camera where the descriptions
+support them.
+
+Compared with the preceding catalogue, relevant first results rose from
+10/12 to 11/12 on the previous holdout topics and from 4/5 to 5/5 on the
+original discovery topics. The original topic set stayed at 6/12. All 21
+known names and aliases still rank first. Correct abstentions rose from
+16/17 to 17/17 because “Raspberry Pi” counts as one clue in a longer
+query. It still finds r9cam by itself, but is not enough on its own for
+a question about carbon dioxide sensors. The previous holdout was already
+known when this change was made. The two follow-up queries check the
+reported problems and are not a new holdout.
+
 ## Run the comparison
 
 ```sh

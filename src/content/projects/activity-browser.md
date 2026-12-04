@@ -1,6 +1,6 @@
 ---
 name: Activity Browser
-summary: A desktop app for building life cycle assessments and exploring results without writing Python.
+summary: A graphical desktop tool for building life cycle assessments and exploring results without writing Python.
 authors:
   - Activity Browser contributors
 department: Industrial Ecology

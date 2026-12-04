@@ -38,6 +38,25 @@ typography:
     fontWeight: 570
     lineHeight: 1.06
     letterSpacing: "-0.035em"
+  catalogue-results-heading:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "clamp(1.5rem, 2.8vw, 2rem)"
+    fontWeight: 570
+    lineHeight: 1.06
+  field-text:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 400
+  catalogue-intro:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(0.9rem, 2.05vw, 1.12rem)"
+    fontWeight: 400
+    lineHeight: 1.36
+  detail-summary:
+    fontFamily: "Atkinson Hyperlegible Next, system-ui, sans-serif"
+    fontSize: "clamp(1.12rem, 1.9vw, 1.48rem)"
+    fontWeight: 400
+    lineHeight: 1.4
   detail-heading:
     fontFamily: "Newsreader Variable, Georgia, serif"
     fontSize: "clamp(2.2rem, 5vw, 4.65rem)"
@@ -121,7 +140,7 @@ the same roles with lighter blues and greens. Keep project marks in their
 own colours.
 
 Use paired OKLCH tokens and test the rendered contrast in both themes.
-Figure surfaces use a quiet blue tint. Signed labels and a zero line
+Use a quiet blue tint to mark the region selected in a comparison. Signed labels and a zero line
 distinguish decreases from increases independently of blue and rust.
 
 ## Typography
@@ -199,8 +218,8 @@ share art when it shows the project more clearly.
 
 Start with More filters closed, including on shared URLs. Expose project
 types directly and keep the Department and Topics controls in More filters.
-Topic search only searches the list of topic names. Give the option labels a compact grid with a visible check and a tinted selected state. Filters update the
-catalogue as they change. On phones, the dialog gives its own result count,
+Topic search only searches the topic names. Use a compact grid with a visible
+check and a tinted selected state. Filters update the catalogue as they change. On phones, the dialog gives its own result count,
 clear action and return to results. Escape closes it and restores focus.
 
 Keep the unfiltered catalogue browsable without JavaScript. Rank exact
@@ -226,7 +245,13 @@ section jumps distinct from external resources and downloads.
 Put a readable citation, DOI, known reuse terms and CSL JSON export together.
 Say what the citation and licence cover when they apply to different
 outputs. Give related links a short explanation of the relationship.
-Caption figures and keep numbers and takeaways available as text.
+Caption figures and keep numbers and takeaways available as text. Link to the
+start of the worked example so the question and context are visible. Topics
+in a record link to the matching catalogue filter.
+
+Keep navigation and result order still. In a regional comparison, the newly
+selected row can tint briefly while the values and explanation update
+immediately. With reduced motion, show the tint immediately too.
 
 A social share image can identify the project or show its work. Show it
 inside the article only if it illustrates the work and adds to the text.

@@ -1,6 +1,6 @@
 ---
 name: "EXIOBASE 3"
-summary: "Economic and environmental tables for tracing resource use and emissions through international supply chains."
+summary: "Economic and environmental tables for tracing resource use and emissions through international supply chains, including for imported goods."
 authors:
   - EXIOBASE consortium
 department: "Industrial Ecology"

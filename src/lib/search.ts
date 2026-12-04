@@ -69,6 +69,15 @@ function terms(text: string): string[] {
   return text ? text.split(" ").filter((word) => !stop.has(word)) : [];
 }
 
+const raspberryPi = /\braspberry pi\b/g;
+const hardwareTerm = "raspberry-pi";
+
+function indexedTerms(text: string): string[] {
+  const tokens = terms(text);
+  if (text.search(raspberryPi) !== -1) tokens.push(hardwareTerm);
+  return tokens;
+}
+
 function countTerms(tokens: string[]): Map<string, number> {
   const counts = new Map<string, number>();
   for (const token of tokens) counts.set(token, (counts.get(token) ?? 0) + 1);
@@ -82,12 +91,11 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
   const index = new Map(
     records.map((record) => {
       const phrase = topicWords(record.search);
-      const raw = fold(record.search);
       const name = words(record.name);
-      const tokens = terms(phrase);
+      const tokens = indexedTerms(phrase);
       const counts = countTerms(tokens);
       const detailsOnly = new Set(
-        terms(topicWords(record.searchDetails ?? "")).filter((token) => !counts.has(token)),
+        indexedTerms(topicWords(record.searchDetails ?? "")).filter((token) => !counts.has(token)),
       );
       for (const token of detailsOnly) counts.set(token, 1);
       const length = tokens.length + detailsOnly.size;
@@ -98,7 +106,6 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
         record,
         {
           phrase,
-          raw,
           compactName: name.replaceAll(" ", ""),
           aliases,
           counts,
@@ -118,10 +125,11 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
     const title = words(text);
     if (!title) return [];
     const phrase = topicWords(text);
-    const raw = fold(text);
     const compact = title.replaceAll(" ", "");
-    const queryTerms = [...new Set(terms(phrase))];
-    const last = phrase.split(" ").at(-1) ?? "";
+    // Keep standalone terms searchable, but one hardware name is only one clue in a longer request.
+    const concepts = phrase.replace(raspberryPi, hardwareTerm);
+    const queryTerms = [...new Set(terms(concepts))];
+    const last = concepts.split(" ").at(-1) ?? "";
     // Require more than an incidental mention without demanding an exact sentence.
     const minimum = queryTerms.length <= 1 ? 1 : Math.max(2, Math.ceil(queryTerms.length / 3));
     // Reviewed examples add useful vocabulary, but an incidental phrase in one is weaker evidence.
@@ -134,7 +142,7 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
       if (row.aliases.has(phrase)) return [{ record, tier: 3, score: 0 }];
       if (row.compactName.startsWith(compact)) return [{ record, tier: 2, score: 0 }];
       if (!queryTerms.length) return [];
-      if (row.raw.includes(raw) || row.phrase.includes(phrase)) {
+      if ((` ${row.phrase} `).includes(` ${phrase} `)) {
         return [{ record, tier: 1, score: 0 }];
       }
 

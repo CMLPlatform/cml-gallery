@@ -16,7 +16,7 @@ export interface Evidence {
   sourceUrl: string;
   anchor: string;
   previewKind?: 'teardown' | 'scenario';
-  samples?: readonly { label: string; value: string }[];
+  searchTerms?: readonly string[];
   summaryLink?: string;
   figureTitle?: string;
   imageCropStart?: number;
@@ -46,7 +46,7 @@ const researchEvidence = new Map<string, Evidence>([
     summaryLink: 'See the laptop teardown',
     previewKind: 'teardown',
     figureTitle: 'Inside a laptop',
-    samples: teardownParts.map(({ label, grams }) => ({ label, value: `${grams} g` })),
+    searchTerms: teardownParts.map(({ label }) => label),
   }],
   ['ramascene', {
     question: 'What changes when an industry uses more recycled steel?',
@@ -57,7 +57,7 @@ const researchEvidence = new Map<string, Evidence>([
     summaryLink: 'See the recycled-steel scenario',
     previewKind: 'scenario',
     figureTitle: 'Using more recycled steel in electrical machinery',
-    samples: scenarioRegions.map(({ name, change }) => ({ label: name, value: signedChange(change) })),
+    searchTerms: scenarioRegions.map(({ name }) => name),
   }],
   ['ramascene-explorer', {
     question: 'Where do the emissions from what Germany buys occur?',
@@ -89,7 +89,7 @@ export function projectSearchDetails(id: string, data: Parameters<typeof project
     evidence?.question ?? '',
     evidence?.takeaway ?? '',
     evidence?.figureTitle ?? '',
-    ...(evidence?.samples?.map(({ label }) => label) ?? []),
+    ...(evidence?.searchTerms ?? []),
   ].filter(Boolean).join(' ');
 }
 

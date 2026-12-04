@@ -330,7 +330,7 @@ select {
 
 .primary-action {
   gap: 0.65rem;
-  border-radius: 0.22rem;
+  border-radius: var(--control-radius);
   background: var(--accent);
   color: var(--on-accent);
   font-weight: 700;
@@ -503,4 +503,17 @@ select {
     align-items: start;
   }
 
+}
+
+@supports (text-wrap: pretty) {
+  .prose p,
+  .catalogue-scope {
+    text-wrap: pretty;
+  }
+}
+
+@media (forced-colors: active) {
+  .primary-action {
+    border: 1px solid ButtonText;
+  }
 }

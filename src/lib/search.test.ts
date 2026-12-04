@@ -52,6 +52,17 @@ it("supports the final unfinished word without accepting one incidental match", 
   assert.deepEqual(search("national energy prices chromium"), []);
 });
 
+it("matches whole normalized words without losing the final unfinished word", () => {
+  const trade = { name: "Trade tables", search: "estimate emissions from imported goods" };
+  const rank = createSearch([trade]);
+  for (const query of ["emissions", "emiss", "emissions from imp", "Émissions-from-imported"]) {
+    assert.deepEqual(rank(query), [trade], query);
+  }
+  for (const query of ["missions", "emissions from ported", "ported goods", "goods missions"]) {
+    assert.deepEqual(rank(query), [], query);
+  }
+});
+
 it("keeps reference identity, candidate boundaries, and browse ordering", () => {
   assert.deepEqual(search(" "), records);
   assert.equal(search("soil")[0], soil);
@@ -152,4 +163,16 @@ it("does not rank a record just because it repeats a generic request verb", () =
   const trade = { name: "Trade tables", search: "economic flows along supply chains" };
   const rank = createSearch([gallery, trade]);
   assert.deepEqual(rank("find data to trace a supply chain"), [trade]);
+});
+
+it("does not count the two words of a hardware name as independent matches", () => {
+  const camera = {
+    name: "Teardown camera",
+    search: "take teardown photos automatically with a camera connected to a Raspberry Pi 4 or 5",
+  };
+  const rank = createSearch([camera]);
+  for (const query of ["Pi", "raspberry", "Raspberry-Pi", "Raspberry Pi camera", "Raspberry Pi 4"]) {
+    assert.deepEqual(rank(query), [camera], query);
+  }
+  assert.deepEqual(rank("carbon dioxide sensors I can connect to a Raspberry Pi"), []);
 });

@@ -151,6 +151,38 @@ test('search is shareable and Back to results restores the filtered index', asyn
   assert.ok(await projectLink(page, first).evaluate((link) => document.activeElement === link), 'Back to results restores the result focus');
 });
 
+test('editing a returned search does not share an anchor to a now-hidden result', async (t) => {
+  const page = await openPage(t);
+  await page.goto(new URL('?q=r9lab#project-r9lab', root).href);
+  await search(page).fill('EXIOBASE 3');
+  assert.equal(new URL(page.url()).hash, '#catalogue-results-title');
+  await projectLink(page, r9lab).waitFor({ state: 'hidden' });
+});
+
+test('slow search enhancement does not move the already-browsable catalogue', async (t) => {
+  const page = await openPage(t);
+  let release;
+  const paused = new Promise((resolve) => { release = resolve; });
+  await page.route(/[/]index[.]astro_astro_type_script[^/]*[.]js$/, async (route) => {
+    await paused;
+    await route.continue();
+  });
+  await page.goto(root.href, { waitUntil: 'commit' });
+  const firstLink = projectLink(page, first);
+  let before;
+  try {
+    await firstLink.waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    assert.equal(await search(page).isVisible(), false);
+    before = await firstLink.boundingBox();
+  } finally {
+    release();
+  }
+  await search(page).waitFor();
+  const after = await firstLink.boundingBox();
+  assert.ok(Math.abs(before.y - after.y) < 1, 'Search reserves its space before enhancement');
+});
+
 test('ordinary catalogue fragments do not run the result-return focus handler', async (t) => {
   const page = await openPage(t);
   const errors = [];
@@ -242,6 +274,7 @@ test('the no-JavaScript index keeps every published project visible', async (t) 
   const page = await openPage(t, { javaScriptEnabled: false });
   await openIndex(page, '?q=unmatched-test-query-9595');
   assert.equal(await search(page).count(), 0, 'No inert search box is exposed');
+  assert.ok(await page.getByText('Search and filters are unavailable. Showing all listed projects.').isVisible());
   const contribute = page.getByRole('contentinfo').getByRole('link', { name: 'Read the contribution guide on GitHub', exact: true });
   assert.equal(await contribute.count(), 1, 'The contribution guide is linked from the catalogue');
   assert.match(await contribute.getAttribute('href'), /\/CONTRIBUTING\.md$/);
@@ -318,6 +351,55 @@ test('scenario selection explains one region without hiding the comparison', asy
   assert.equal(await fallback.locator('.comparison').getByRole('listitem').count(), 3);
 });
 
+test('worked-example links land on the question and provenance in forced colors', async (t) => {
+  const page = await openPage(t, { forcedColors: 'active' });
+  await openIndex(page);
+  for (const [label, hash, track, fill] of [
+    ['See the laptop teardown', '#teardown', '.mass-track', '::before'],
+    ['See the recycled-steel scenario', '#steel-scenario', '.comparison-track', '::after'],
+    ['See the methods map', '#project-preview', null, null],
+  ]) {
+    await page.getByRole('link', { name: label, exact: true }).click();
+    assert.equal(new URL(page.url()).hash, hash);
+    assert.ok(await page.locator(hash).getByRole('heading', { level: 2 }).isVisible());
+    if (track) {
+      const [background, foreground] = await page.locator(track).first().evaluate((element, pseudo) => [
+        getComputedStyle(element).backgroundColor, getComputedStyle(element, pseudo).backgroundColor,
+      ], fill);
+      assert.notEqual(background, foreground, 'The plotted value is distinct from its track');
+    }
+    await openIndex(page);
+  }
+});
+
+test('record topics open the matching catalogue filter', async (t) => {
+  const page = await openPage(t);
+  await page.goto(new URL('projects/r9lab/', root).href);
+  await page.getByRole('link', { name: 'circular economy', exact: true }).click();
+  assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+  assert.ok(await page.getByRole('button', { name: 'Remove topic: circular economy', exact: true }).isVisible());
+});
+
+test('only the selected comparison tint animates, and reduced motion is immediate', async (t) => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const page = await openPage(t, { reducedMotion });
+    await page.goto(new URL('projects/ramascene/', root).href);
+    const rows = page.locator('.comparison li');
+    const before = await rows.first().boundingBox();
+    await page.getByLabel('Explore a region').selectOption({ label: 'United States' });
+    const row = rows.filter({ hasText: 'United States' });
+    assert.equal(await row.getAttribute('data-selected'), '');
+    assert.match(await page.getByRole('status').textContent(), /0\.01% higher/);
+    const [times, property] = await row.evaluate((element) => {
+      const style = getComputedStyle(element);
+      return [style.transitionDuration, style.transitionProperty];
+    });
+    assert.equal(times, reducedMotion === 'reduce' ? '0s' : '0.14s');
+    if (reducedMotion !== 'reduce') assert.equal(property, 'background-color');
+    assert.deepEqual(await rows.first().boundingBox(), before);
+  }
+});
+
 test('proposed listings keep their status in the index and on the detail page', async (t) => {
   const proposal = projects.find(({ status }) => status === 'proposal');
   if (!proposal) return t.skip('No proposed entries in the current collection');
@@ -369,24 +451,32 @@ test('filters fit short phones and disclose in flow on desktop', async (t) => {
   }
 });
 
-test('short phone filter dialog scrolls as one sheet at enlarged text', async (t) => {
-  const page = await openPage(t, { viewport: { width: 320, height: 256 } });
-  await openIndex(page);
-  await page.addStyleTag({ content: 'html { font-size: 125%; }' });
-  await page.getByRole('button', { name: 'More filters', exact: true }).click();
-  const panel = page.getByRole('dialog', { name: 'More filters' });
-  const department = panel.getByRole('combobox', { name: 'Department' });
-  await department.scrollIntoViewIfNeeded();
-  const [dialogBox, departmentBox] = await Promise.all([panel.boundingBox(), department.boundingBox()]);
-  assert.ok(departmentBox.y >= dialogBox.y && departmentBox.y + departmentBox.height <= dialogBox.y + dialogBox.height);
-  assert.ok(await department.evaluate((element) => {
-    const rect = element.getBoundingClientRect();
-    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
-    return element.contains(hit);
-  }));
-  await department.selectOption('Industrial Ecology');
-  assert.equal(new URL(page.url()).searchParams.get('dept'), 'Industrial Ecology');
-  await assertNoOverflow(page);
+test('short phone filter dialog keeps fields and actions usable at enlarged text', async (t) => {
+  for (const textSize of ['125%', '200%']) {
+    const page = await openPage(t, { viewport: { width: 320, height: 256 } });
+    await openIndex(page);
+    await page.addStyleTag({ content: `html { font-size: ${textSize}; }` });
+    await page.getByRole('button', { name: 'More filters', exact: true }).click();
+    const panel = page.getByRole('dialog', { name: 'More filters' });
+    const department = panel.getByRole('combobox', { name: 'Department' });
+    const action = panel.getByRole('button', { name: /Show \d+ projects?/ });
+    if (textSize === '125%') {
+      const actionBox = await action.boundingBox();
+      assert.ok(actionBox.y >= 0 && actionBox.y + actionBox.height <= 256, 'The results action stays on screen');
+    }
+    await department.focus();
+    await department.scrollIntoViewIfNeeded();
+    assert.ok(await department.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+      return element.contains(hit);
+    }), `Department remains unobscured at ${textSize}`);
+    await department.selectOption('Industrial Ecology');
+    assert.equal(new URL(page.url()).searchParams.get('dept'), 'Industrial Ecology');
+    await action.click();
+    await panel.waitFor({ state: 'hidden' });
+    await assertNoOverflow(page);
+  }
 });
 
 test('mobile zero-result filter combinations can be recovered inside the dialog', async (t) => {

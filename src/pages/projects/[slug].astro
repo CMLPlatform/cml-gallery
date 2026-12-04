@@ -26,6 +26,8 @@ const { data } = project;
 const citation = projectCitation(citations, project.id, data);
 const { icon, preview } = projectMedia(project.id) ?? {};
 const evidence = projectEvidence(project.id);
+const evidencePreview = preview?.showOnPage ? preview : undefined;
+const evidenceAnchor = evidence?.anchor ?? (evidencePreview ? 'project-preview' : undefined);
 const { Content } = await render(project);
 const dataset = data.type === 'data';
 const datasetRecord = dataset && data.doi ? `https://doi.org/${data.doi}` : undefined;
@@ -55,7 +57,7 @@ const resources = [
 ];
 const hasReference = Boolean(citation || data.doi || data.license);
 const jumpLinks = [
-  ...(evidence ? [{ label: 'Worked example', anchor: evidence.anchor }] : []),
+  ...(evidenceAnchor ? [{ label: evidence ? 'Worked example' : 'Project preview', anchor: evidenceAnchor }] : []),
   ...(hasReference ? [{ label: 'Citation and reuse', anchor: 'project-citation' }] : []),
   ...(resources.length ? [{ label: 'Resources', anchor: 'project-resources' }] : []),
   ...(related.length ? [{ label: 'Related projects', anchor: 'related-projects' }] : []),
@@ -65,7 +67,7 @@ const jumpLinks = [
 <Base title={`${data.name} · CML Project Gallery`} description={data.summary} shareImage={preview}>
   <article class="detail record wrap">
     <a class="back" id="project-back" data-project-slug={project.id} href={href('/')}>All projects</a>
-    <div class:list={['record-lead', { 'with-evidence': evidence }]}>
+    <div class:list={['record-lead', { 'with-evidence': evidenceAnchor }]}>
       <header class="record-heading">
         <div class="detail-title">
           {icon && <img class="project-mark project-mark-large" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
@@ -82,7 +84,7 @@ const jumpLinks = [
           </div>
         )}
       </header>
-      {evidence && <ProjectEvidence projectId={project.id} />}
+      {evidenceAnchor && <ProjectEvidence anchor={evidenceAnchor} {evidence} preview={evidencePreview} />}
     </div>
 
     {jumpLinks.length > 0 && (
@@ -138,7 +140,11 @@ const jumpLinks = [
             {data.tags.length > 0 && (
               <div>
                 <dt>Topics</dt>
-                <dd>{data.tags.map((tag) => tag.replaceAll('-', ' ')).join(', ')}</dd>
+                <dd>
+                  <ul class="record-topics" role="list">
+                    {data.tags.map((tag) => <li><a href={href(`/?tags=${encodeURIComponent(tag)}`)}>{tag.replaceAll('-', ' ')}</a></li>)}
+                  </ul>
+                </dd>
               </div>
             )}
           </dl>
@@ -240,7 +246,21 @@ const jumpLinks = [
     text-wrap: pretty;
   }
 
-  .record :global(:is(#teardown, #steel-scenario, #project-preview, #project-citation, #related-projects, #project-resources)) {
+  .record-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.85rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .record-topics a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+  }
+
+  .record :global(:is(.record-evidence, #project-citation, #related-projects, #project-resources)) {
     scroll-margin-block-start: 1rem;
   }
 

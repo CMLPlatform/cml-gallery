@@ -1,17 +1,30 @@
 ---
 import { scenarioRegions as regions, signedChange } from '../lib/project-presentation';
 
+interface Props {
+  sourceUrl: string;
+  sourceLabel: string;
+}
+const { sourceUrl, sourceLabel } = Astro.props;
 const limit = 0.04;
 const summary = 'Two regions show a small decrease. The United States shows a small increase.';
 const reading = ({ place, change }: { place: string; change: number }) =>
   `In ${place}, modelled emissions were ${Math.abs(change).toFixed(2)}% ${change < 0 ? 'lower' : 'higher'} than the baseline.`;
 ---
 
-<figure class="scenario" aria-labelledby="steel-scenario" data-steel-scenario>
-  <figcaption id="steel-scenario">
+<figure class="scenario" aria-labelledby="steel-scenario-caption" data-steel-scenario>
+  <figcaption id="steel-scenario-caption">
     <strong>Modelled change from baseline</strong>
     <span>Greenhouse gas emissions from electrical machinery, by region</span>
   </figcaption>
+  <div class="scenario-explorer" hidden>
+    <label for="steel-region">Explore a region</label>
+    <select id="steel-region">
+      <option value="">All three regions</option>
+      {regions.map(({ name }) => <option value={name}>{name}</option>)}
+    </select>
+    <p role="status">{summary}</p>
+  </div>
   <ul class="comparison" role="list">
     {regions.map((region) => {
       const { name, change } = region;
@@ -28,17 +41,9 @@ const reading = ({ place, change }: { place: string; change: number }) =>
       );
     })}
   </ul>
-  <div class="scenario-explorer" hidden>
-    <label for="steel-region">Explore a region</label>
-    <select id="steel-region">
-      <option value="">All three regions</option>
-      {regions.map(({ name }) => <option value={name}>{name}</option>)}
-    </select>
-    <p role="status">{summary}</p>
-  </div>
   <p class="scenario-source">
     Three regions from a published RaMa-Scene scenario, not a forecast.{' '}
-    <a href="https://doi.org/10.1111/jiec.13046">Donati et al. (2021), section 4.3</a>.
+    <a href={sourceUrl}>{sourceLabel}</a>.
   </p>
 </figure>
 
@@ -107,6 +112,12 @@ const reading = ({ place, change }: { place: string; change: number }) =>
     font-variant-numeric: tabular-nums;
   }
 
+  @media (prefers-reduced-motion: no-preference) {
+    .comparison li {
+      transition: background-color 140ms ease-out;
+    }
+  }
+
   .comparison li[data-selected] {
     outline: 1px solid var(--accent);
     outline-offset: 0.25rem;
@@ -151,8 +162,7 @@ const reading = ({ place, change }: { place: string; change: number }) =>
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 0.4rem 0.7rem;
     align-items: center;
-    border-top: 1px solid var(--rule);
-    padding-block: 0.55rem 0.7rem;
+    margin-block: 0.75rem 0.25rem;
   }
 
   .scenario-explorer select {
@@ -173,6 +183,23 @@ const reading = ({ place, change }: { place: string; change: number }) =>
 
   .scenario-source {
     margin: 0;
+  }
+
+  @media (forced-colors: active) {
+    .comparison-track {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+
+    .comparison-track::before {
+      background: CanvasText;
+    }
+
+    .comparison-track::after,
+    .comparison-track.decrease::after {
+      background: Highlight;
+    }
   }
 
   @media (max-width: 24rem) {

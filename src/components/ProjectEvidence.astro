@@ -1,29 +1,28 @@
 ---
 import { href } from '../lib/format';
-import { projectMedia } from '../lib/project-media';
-import { projectEvidence } from '../lib/project-presentation';
+import type { projectMedia } from '../lib/project-media';
+import type { Evidence } from '../lib/project-presentation';
 import R9labTeardown from './R9labTeardown.astro';
 import RaMaSceneSteel from './RaMaSceneSteel.astro';
 
 interface Props {
-  projectId: string;
+  anchor: string;
+  evidence?: Evidence;
+  preview?: NonNullable<ReturnType<typeof projectMedia>>['preview'];
 }
 
-const { projectId } = Astro.props;
-const evidence = projectEvidence(projectId);
-const media = projectMedia(projectId)?.preview;
-const preview = media?.showOnPage ? media : undefined;
+const { anchor, evidence, preview } = Astro.props;
 const figures = { teardown: R9labTeardown, scenario: RaMaSceneSteel };
 const WorkedFigure = evidence?.previewKind ? figures[evidence.previewKind] : undefined;
 const cropStart = evidence?.imageCropStart;
 ---
 
-{evidence && (
-  <section class="record-evidence" aria-labelledby="evidence-heading">
-    <h2 id="evidence-heading">{evidence.question}</h2>
-    <p class="takeaway">{evidence.takeaway}</p>
-    {WorkedFigure ? <WorkedFigure /> : preview ? (
-      <figure id={evidence.anchor}>
+{(evidence || preview) && (
+  <section class="record-evidence" id={anchor} aria-labelledby="evidence-heading">
+    <h2 id="evidence-heading">{evidence?.question ?? 'Project preview'}</h2>
+    {evidence && <p class="takeaway">{evidence.takeaway}</p>}
+    {WorkedFigure && evidence ? <WorkedFigure sourceUrl={evidence.sourceUrl} sourceLabel={evidence.sourceLabel} /> : preview ? (
+      <figure>
         <div class="record-evidence-image">
           <img
             src={href(preview.path)}
@@ -35,12 +34,12 @@ const cropStart = evidence?.imageCropStart;
           />
         </div>
         <figcaption>
-          {preview.caption && preview.caption !== evidence.takeaway && <>{preview.caption}{' '}</>}
-          <a href={evidence.sourceUrl}>{evidence.sourceLabel}</a>
+          {preview.caption && preview.caption !== evidence?.takeaway && <>{preview.caption}{' '}</>}
+          <a href={evidence?.sourceUrl ?? preview.source}>{evidence?.sourceLabel ?? 'View the original preview'}</a>
         </figcaption>
       </figure>
-    ) : (
-      <p class="source" id={evidence.anchor}><a href={evidence.sourceUrl}>{evidence.sourceLabel}</a></p>
+    ) : evidence && (
+      <p class="source"><a href={evidence.sourceUrl}>{evidence.sourceLabel}</a></p>
     )}
   </section>
 )}

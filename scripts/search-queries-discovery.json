@@ -18,6 +18,8 @@
     ["emissions driven by imported goods", ["exiobase-3", "ramascene-explorer"]]
   ],
   "task phrases": [["find data to trace a supply chain", ["exiobase-3"]]],
+  "follow-up topic": [["emissions from imports", ["exiobase-3", "ramascene-explorer"]]],
+  "follow-up no answer": [["missions", []]],
   "no answer": [
     ["where to buy reclaimed timber in Leiden", []],
     ["download daily temperature readings for Madrid", []],
