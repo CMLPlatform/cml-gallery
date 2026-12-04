@@ -173,7 +173,11 @@ test('slow search enhancement preserves catalogue position, including shared fil
     let before;
     try {
       await heading.waitFor();
-      await page.evaluate(() => document.fonts.ready);
+      // Firefox can hold fonts.ready until the paused module has run.
+      await heading.evaluate((element) => {
+        const font = ({ fontWeight, fontSize, fontFamily }) => `${fontWeight} ${fontSize} ${fontFamily}`;
+        return Promise.all([element, document.body].map((node) => document.fonts.load(font(getComputedStyle(node)))));
+      });
       assert.equal(await search(page).isVisible(), false);
       before = await heading.boundingBox();
     } finally {
