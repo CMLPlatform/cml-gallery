@@ -159,28 +159,42 @@ test('editing a returned search does not share an anchor to a now-hidden result'
   await projectLink(page, r9lab).waitFor({ state: 'hidden' });
 });
 
-test('slow search enhancement does not move the already-browsable catalogue', async (t) => {
-  const page = await openPage(t);
-  let release;
-  const paused = new Promise((resolve) => { release = resolve; });
-  await page.route(/[/]index[.]astro_astro_type_script[^/]*[.]js$/, async (route) => {
-    await paused;
-    await route.continue();
-  });
-  await page.goto(root.href, { waitUntil: 'commit' });
-  const firstLink = projectLink(page, first);
-  let before;
-  try {
-    await firstLink.waitFor();
-    await page.evaluate(() => document.fonts.ready);
-    assert.equal(await search(page).isVisible(), false);
-    before = await firstLink.boundingBox();
-  } finally {
-    release();
+test('slow search enhancement preserves catalogue position, including shared filters', async (t) => {
+  for (const searchParams of ['', '?tags=life-cycle-assessment']) {
+    const page = await openPage(t);
+    let release;
+    const paused = new Promise((resolve) => { release = resolve; });
+    await page.route(/[/]index[.]astro_astro_type_script[^/]*[.]js$/, async (route) => {
+      await paused;
+      await route.continue();
+    });
+    await page.goto(new URL(searchParams || './', root).href, { waitUntil: 'commit' });
+    const heading = page.locator('#catalogue-results-title');
+    let before;
+    try {
+      await heading.waitFor();
+      await page.evaluate(() => document.fonts.ready);
+      assert.equal(await search(page).isVisible(), false);
+      before = await heading.boundingBox();
+    } finally {
+      release();
+    }
+    await search(page).waitFor();
+    const after = await heading.boundingBox();
+    assert.ok(Math.abs(before.y - after.y) < 1, `Catalogue moved from ${before.y} to ${after.y} on ${searchParams || 'the bare index'}`);
+    if (searchParams) assert.ok(await page.getByRole('button', { name: 'Remove topic: life cycle assessment' }).isVisible());
   }
-  await search(page).waitFor();
-  const after = await firstLink.boundingBox();
-  assert.ok(Math.abs(before.y - after.y) < 1, 'Search reserves its space before enhancement');
+});
+
+test('failed evidence images leave the result and original source available', async (t) => {
+  const page = await openPage(t);
+  await page.route('**/project-media/ramascene-explorer/preview.png', (route) => route.abort());
+  await page.goto(new URL('projects/ramascene-explorer/#project-preview', root).href);
+  const worked = page.locator('#project-preview');
+  assert.ok(await worked.getByText(/49%/).first().isVisible());
+  assert.ok(await worked.getByRole('link', { name: 'RaMa-Scene Explorer', exact: true }).isVisible());
+  await worked.getByText('Preview unavailable.', { exact: true }).waitFor();
+  assert.equal(await worked.locator('img').isVisible(), false);
 });
 
 test('ordinary catalogue fragments do not run the result-return focus handler', async (t) => {

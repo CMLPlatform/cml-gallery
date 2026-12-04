@@ -23,7 +23,7 @@ const cropStart = evidence?.imageCropStart;
     {evidence && <p class="takeaway">{evidence.takeaway}</p>}
     {WorkedFigure && evidence ? <WorkedFigure sourceUrl={evidence.sourceUrl} sourceLabel={evidence.sourceLabel} /> : preview ? (
       <figure>
-        <div class="record-evidence-image">
+        <div class="record-evidence-image" data-record-preview>
           <img
             src={href(preview.path)}
             width={preview.width}
@@ -32,6 +32,7 @@ const cropStart = evidence?.imageCropStart;
             alt={preview.alt}
             decoding="async"
           />
+          <p class="record-preview-unavailable" hidden>Preview unavailable.</p>
         </div>
         <figcaption>
           {preview.caption && preview.caption !== evidence?.takeaway && <>{preview.caption}{' '}</>}
@@ -43,6 +44,20 @@ const cropStart = evidence?.imageCropStart;
     )}
   </section>
 )}
+
+<script>
+  for (const preview of document.querySelectorAll('[data-record-preview]')) {
+    const image = preview.querySelector('img');
+    const fallback = preview.querySelector<HTMLElement>('.record-preview-unavailable');
+    if (!image || !fallback) continue;
+    const showFallback = () => {
+      image.hidden = true;
+      fallback.hidden = false;
+    };
+    image.addEventListener('error', showFallback, { once: true });
+    if (image.complete && !image.naturalWidth) showFallback();
+  }
+</script>
 
 <style>
   .record-evidence {
@@ -79,7 +94,14 @@ const cropStart = evidence?.imageCropStart;
     margin-block-end: 0.4rem;
   }
 
-  img {
+  .record-preview-unavailable {
+    margin: 0;
+    padding: 0.75rem;
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
+
+  img:not([hidden]) {
     display: block;
     inline-size: 100%;
     block-size: auto;

@@ -111,7 +111,7 @@ use details from published examples and are not a measure of visitor behavior.
 
 Known items and aliases still come first in all 21 cases. The new text helps
 with questions about the specific examples. The catalogue also finds EXIOBASE
-for “find data to trace a supply chain”. It still misses “emissions driven by
+for “find data to trace a supply chain”. At that point it missed “emissions driven by
 imported goods”.
 
 ## Match whole words and use the reader’s terms
@@ -131,6 +131,12 @@ query. It still finds r9cam by itself, but is not enough on its own for
 a question about carbon dioxide sensors. The previous holdout was already
 known when this change was made. The two follow-up queries check the
 reported problems and are not a new holdout.
+
+The final copy pass describes what the remaining records actually let readers
+do, including comparing product footprints and finding data on herbicides.
+All 74 existing queries now found a relevant first result or correctly
+returned none. These queries guided the wording, so this is a regression
+check, not evidence of accuracy on new visitor queries.
 
 ## Run the comparison
 

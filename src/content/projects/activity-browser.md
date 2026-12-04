@@ -1,6 +1,6 @@
 ---
 name: Activity Browser
-summary: A graphical desktop tool for building life cycle assessments and exploring results without writing Python.
+summary: Compare the environmental footprint of products and explore life cycle assessment results in a graphical desktop tool. No Python code needed.
 authors:
   - Activity Browser contributors
 department: Industrial Ecology

@@ -1,6 +1,6 @@
 ---
 name: r9cam
-summary: Take teardown photos automatically with a camera connected to a Raspberry Pi 4 or 5, then send them to R9lab.
+summary: Automate workbench photos during a teardown with a camera connected to a Raspberry Pi 4 or 5 and send them to R9lab.
 authors:
   - Simon van Lierde
 department: Industrial Ecology

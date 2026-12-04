@@ -1,6 +1,6 @@
 ---
 name: CML-IA Characterisation Factors
-summary: Reference factors for translating emissions and resource use into life cycle impact indicators.
+summary: Use published characterisation factors to turn emissions and resource use into life cycle impact scores.
 authors:
   - CML Industrial Ecology
 department: Industrial Ecology

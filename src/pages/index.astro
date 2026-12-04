@@ -34,6 +34,10 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
       <script is:inline>
         const catalogueControls = document.currentScript.parentElement;
         catalogueControls.dataset.loading = "";
+        const saved = new URLSearchParams(location.search);
+        if (saved.get("type") || saved.get("dept") || saved.get("tags")?.split(",").some(Boolean)) {
+          catalogueControls.dataset.savedFacets = "";
+        }
         // Release the reserved space if the filter script fails to load.
         addEventListener("load", () => delete catalogueControls.dataset.loading, { once: true });
       </script>

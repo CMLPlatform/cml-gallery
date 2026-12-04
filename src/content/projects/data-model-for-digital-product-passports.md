@@ -1,6 +1,6 @@
 ---
 name: "Data fields for digital product passports"
-summary: "A spreadsheet of proposed fields for recording and sharing information in digital product passports."
+summary: A spreadsheet of proposed fields for recording and sharing information in a digital product passport (DPP).
 searchAliases:
   - DPP
 authors:
