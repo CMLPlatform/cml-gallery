@@ -218,15 +218,16 @@ share art when it shows the project more clearly.
 
 Start with More filters closed, including on shared URLs. Expose project
 types directly and keep the Department and Topics controls in More filters.
-Topic search only searches the topic names. Use a compact grid with a visible
-check and a tinted selected state. Filters update the catalogue as they change. On phones, the dialog gives its own result count,
+Topic search matches the displayed labels and their URL terms. Keep selected
+topics visible during search, using native checks, ruled rows and a tinted selected state. Filters update the catalogue as they change. On phones, the dialog gives its own result count,
 clear action and return to results. Escape closes it and restores focus.
 
 Keep the unfiltered catalogue browsable without JavaScript. Rank exact
 DOIs and project names first and keep visual and keyboard order the same.
 Clear search and Clear filters are separate. Back to results restores the
 query, filters and originating record even after a related-project link.
-An empty result offers Show all projects.
+An empty result offers Show all projects. When both text and facets are set,
+also offer Clear filters to keep the text query.
 
 ### Register row
 
@@ -239,8 +240,9 @@ record has it, but keep the register easy to scan.
 
 Use one primary external action. A dataset with a DOI leads to its record.
 Otherwise, prefer a working tool, then documentation, source or a paper.
-Place the worked example near the opening, before long prose. Keep local
-section jumps distinct from external resources and downloads.
+Place local section jumps just after the project heading and primary action,
+then the worked example before the long prose. Label licence-only sections
+separately from citation sections.
 
 Put a readable citation, DOI, known reuse terms and CSL JSON export together.
 Say what the citation and licence cover when they apply to different

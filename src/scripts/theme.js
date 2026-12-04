@@ -15,6 +15,7 @@
 
   // Apply the stored override in the head before the page can paint.
   restore();
+  root.dataset.themeScript = "";
   document.addEventListener("DOMContentLoaded", () => {
     const control = document.querySelector("#site-theme");
     if (!control) return;

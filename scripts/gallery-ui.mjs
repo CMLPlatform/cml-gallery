@@ -44,7 +44,7 @@ async function openIndex(page, query = '') {
   const url = new URL(root);
   url.search = query;
   await page.goto(url.href);
-  await page.evaluate(() => document.fonts.ready);
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
 async function assertNoOverflow(page) {
@@ -160,8 +160,10 @@ test('editing a returned search does not share an anchor to a now-hidden result'
 });
 
 test('slow search enhancement preserves catalogue position, including shared filters', async (t) => {
-  for (const searchParams of ['', '?tags=life-cycle-assessment']) {
-    const page = await openPage(t);
+  for (const [searchParams, enlarged] of [
+    ['', false], ['?tags=life-cycle-assessment', false], ['?tags=life-cycle-assessment', true],
+  ]) {
+    const page = await openPage(t, enlarged ? { viewport: { width: 320, height: 680 } } : {});
     let release;
     const paused = new Promise((resolve) => { release = resolve; });
     await page.route(/[/]index[.]astro_astro_type_script[^/]*[.]js$/, async (route) => {
@@ -173,6 +175,7 @@ test('slow search enhancement preserves catalogue position, including shared fil
     let before;
     try {
       await heading.waitFor();
+      if (enlarged) await page.addStyleTag({ content: ':root { font-size: 200%; }' });
       // Firefox can hold fonts.ready until the paused module has run.
       await heading.evaluate((element) => {
         const font = ({ fontWeight, fontSize, fontFamily }) => `${fontWeight} ${fontSize} ${fontFamily}`;
@@ -503,7 +506,7 @@ test('mobile zero-result filter combinations can be recovered inside the dialog'
   const trigger = page.getByRole('button', { name: 'More filters', exact: true });
   await trigger.click();
   const panel = page.getByRole('dialog', { name: 'More filters' });
-  await panel.getByRole('checkbox', { name: 'brightway', exact: true }).check();
+  await panel.getByRole('checkbox', { name: 'Brightway', exact: true }).check();
   assert.match(await panel.locator('#filter-result-count').textContent(), /No matching projects|0 projects|0 matching projects/i);
   await panel.getByRole('button', { name: 'Clear filters', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.has('tags'), false);
@@ -679,6 +682,30 @@ test('search ranks names first, restores browse order and preserves correct keyb
   assert.ok(await page.getByText('Gallery listing under review', { exact: true }).first().isVisible());
 });
 
+test('record shortcuts precede evidence on a narrow phone and distinguish licence from citation', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 667 }, javaScriptEnabled: false });
+  for (const [slug, label, anchor] of [
+    ['ramascene', 'Licence', '#steel-scenario'],
+    ['ramascene-explorer', 'Citation and reuse', '#project-preview'],
+  ]) {
+    await page.goto(new URL(`projects/${slug}/`, root).href);
+    const jump = page.getByRole('navigation', { name: 'On this page' }).getByRole('link', { name: label, exact: true });
+    const [shortcut, evidence] = await Promise.all([jump.boundingBox(), page.locator(anchor).boundingBox()]);
+    assert.ok(shortcut.y + shortcut.height <= Math.min(evidence.y, 667), 'The shortcut must fit before the evidence in the first viewport');
+    await jump.click();
+    assert.equal(new URL(page.url()).hash, '#project-citation');
+    assert.ok(await page.locator('#project-citation').getByRole('heading', { name: label, exact: true }).isVisible());
+  }
+});
+
+test('the built missing-page screen keeps a static path back to the catalogue', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await page.goto(new URL('404.html', root).href);
+  assert.ok(await page.getByRole('heading', { name: 'Page not found', exact: true }).isVisible());
+  await page.getByRole('link', { name: 'Browse the project catalogue', exact: true }).click();
+  assert.equal(new URL(page.url()).pathname, root.pathname);
+});
+
 test('records give datasets an appropriate destination and explain R9lab reuse beside the citation', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   for (const project of projects.filter(({ type, doi }) => type === 'data' && doi)) {
@@ -687,6 +714,10 @@ test('records give datasets an appropriate destination and explain R9lab reuse b
     assert.equal(await dataAction.getAttribute('href'), `https://doi.org/${project.doi}`);
     assert.ok(await dataAction.isVisible());
   }
+  const cmlIa = projects.find(({ id }) => id === 'cml-ia');
+  await page.goto(new URL(projectPath(cmlIa), root).href);
+  assert.equal(await page.getByRole('link', { name: 'View dataset record', exact: true }).getAttribute('href'), cmlIa.links.docs);
+  assert.equal(await page.getByRole('link', { name: 'Read documentation', exact: true }).count(), 0);
   await page.goto(new URL(projectPath(r9lab), root).href);
   const cite = page.locator('#project-citation');
   assert.match(await cite.innerText(), /AGPL-3.0-or-later/);
@@ -746,6 +777,17 @@ test('AI4IE’s methods map is discoverable in filtered results and preserves th
   await page.getByRole('link', { name: 'Back to results', exact: true }).click();
   assert.equal(await search(page).inputValue(), 'AI4IE');
   assert.equal(new URL(page.url()).searchParams.get('type'), 'other');
+});
+
+test('zero-result recovery can clear facets without losing the query', async (t) => {
+  const page = await openPage(t, { viewport: { width: 390, height: 844 } });
+  await openIndex(page, '?q=steel&type=data');
+  const empty = page.locator('#empty');
+  await empty.getByRole('button', { name: 'Clear filters', exact: true }).click({ timeout: 1500 });
+  assert.equal(await search(page).inputValue(), 'steel');
+  assert.equal(new URL(page.url()).searchParams.get('type'), null);
+  assert.ok(await page.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
+  assert.equal(await page.locator('#catalogue-results-title').evaluate((heading) => heading === document.activeElement), true);
 });
 
 test('zero results offers a direct route back to the full catalogue', async (t) => {
@@ -815,8 +857,14 @@ test('topic search is local, focuses the matching checkbox, and keeps selections
   await topic.press('Space');
   assert.ok(await topic.isChecked());
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+  await topicSearch.fill('lifecycle');
+  assert.ok(await topic.isVisible(), 'A checked topic stays visible while looking for a different topic');
+  await topicSearch.press('Enter');
+  const lifecycle = panel.getByRole('checkbox', { name: 'life cycle assessment', exact: true });
+  assert.ok(await lifecycle.evaluate((checkbox) => checkbox === document.activeElement));
   await topicSearch.fill('no-such-topic');
   assert.ok(await panel.getByText(/No topics match/).isVisible());
+  assert.ok(await topic.isChecked());
   await topicSearch.press('Escape');
   await topicSearch.waitFor({ state: 'hidden' });
   assert.ok(await trigger.evaluate((button) => button === document.activeElement));
@@ -831,6 +879,20 @@ test('the mobile dialog can show matching projects with an explicit close action
   await panel.getByRole('button', { name: /Show \d+ projects?/ }).click();
   await panel.waitFor({ state: 'hidden' });
   assert.ok(await projectLink(page, r9lab).isVisible());
+  await assertNoOverflow(page);
+});
+
+test('phone users can discover active filters beyond the first row edge', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 680 } });
+  await openIndex(page, '?tags=artificial-intelligence,circular-economy,industrial-ecology,life-cycle-assessment,open-data,research-software');
+  const more = page.getByRole('button', { name: 'See more active filters', exact: true });
+  const facets = page.locator('#active-facets');
+  assert.equal(await facets.evaluate((element) => element.scrollLeft), 0);
+  await more.press('Enter');
+  assert.ok(await facets.evaluate((element) => element.scrollLeft) > 0);
+  await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+  await page.setViewportSize({ width: 321, height: 680 });
+  assert.ok(await facets.evaluate((element) => element.clientWidth) > 44, 'The chip region stays usable at enlarged text');
   await assertNoOverflow(page);
 });
 

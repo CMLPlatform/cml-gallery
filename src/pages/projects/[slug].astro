@@ -9,7 +9,7 @@ import Base from '../../layouts/Base.astro';
 import { asset, href } from '../../lib/format';
 import { projectCitation } from '../../lib/project-citations';
 import { projectMedia } from '../../lib/project-media';
-import { projectDemoLabel, projectDemoUrl, projectEvidence, projectKind, projectRelationship } from '../../lib/project-presentation';
+import { projectDemoLabel, projectDemoUrl, projectEvidence, projectKind, projectRelationship, topicLabel } from '../../lib/project-presentation';
 import { publishedProjects } from '../../lib/projects';
 
 export async function getStaticPaths() {
@@ -30,7 +30,9 @@ const evidencePreview = preview?.showOnPage ? preview : undefined;
 const evidenceAnchor = evidence?.anchor ?? (evidencePreview ? 'project-preview' : undefined);
 const { Content } = await render(project);
 const dataset = data.type === 'data';
-const datasetRecord = dataset && data.doi ? `https://doi.org/${data.doi}` : undefined;
+const datasetRecord = dataset && data.doi
+  ? `https://doi.org/${data.doi}`
+  : project.id === 'cml-ia' ? data.links.docs : undefined;
 const demoUrl = projectDemoUrl(project.id, data.links.demo);
 const candidates = [
   ['View dataset record', datasetRecord],
@@ -55,10 +57,12 @@ const resources = [
   ...secondary,
   ...(data.resources ?? []).filter(({ url }) => !seen.has(new URL(url).href.replace(trailingSlash, ''))),
 ];
-const hasReference = Boolean(citation || data.doi || data.license);
+const referenceLabel = citation || data.doi
+  ? 'Citation and reuse'
+  : data.license ? 'Licence' : undefined;
 const jumpLinks = [
   ...(evidenceAnchor ? [{ label: evidence ? 'Worked example' : 'Project preview', anchor: evidenceAnchor }] : []),
-  ...(hasReference ? [{ label: 'Citation and reuse', anchor: 'project-citation' }] : []),
+  ...(referenceLabel ? [{ label: referenceLabel, anchor: 'project-citation' }] : []),
   ...(resources.length ? [{ label: 'Resources', anchor: 'project-resources' }] : []),
   ...(related.length ? [{ label: 'Related projects', anchor: 'related-projects' }] : []),
 ];
@@ -68,32 +72,34 @@ const jumpLinks = [
   <article class="detail record wrap">
     <a class="back" id="project-back" data-project-slug={project.id} href={href('/')}>All projects</a>
     <div class:list={['record-lead', { 'with-evidence': evidenceAnchor }]}>
-      <header class="record-heading">
-        <div class="detail-title">
-          {icon && <img class="project-mark project-mark-large" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
-          <h1>{data.name}</h1>
-        </div>
-        <p class="detail-summary">{data.summary}</p>
-        <p class="record-meta">{projectKind(data)} <span aria-hidden="true">·</span> {data.department}</p>
-        {data.status === 'proposal' && (
-          <p class="proposal-note">Gallery listing under review</p>
-        )}
-        {primary && (
-          <div class="project-actions">
-            <a class="primary-action" href={primary.url}>{primary.label}</a>
+      <div class="record-heading">
+        <header>
+          <div class="detail-title">
+            {icon && <img class="project-mark project-mark-large" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
+            <h1>{data.name}</h1>
           </div>
+          <p class="detail-summary">{data.summary}</p>
+          <p class="record-meta">{projectKind(data)} <span aria-hidden="true">·</span> {data.department}</p>
+          {data.status === 'proposal' && (
+            <p class="proposal-note">Gallery listing under review</p>
+          )}
+          {primary && (
+            <div class="project-actions">
+              <a class="primary-action" href={primary.url}>{primary.label}</a>
+            </div>
+          )}
+        </header>
+
+        {jumpLinks.length > 0 && (
+          <nav class="record-navigation" aria-label="On this page">
+            <ul role="list">
+              {jumpLinks.map(({ label, anchor }) => <li><a href={`#${anchor}`}>{label}</a></li>)}
+            </ul>
+          </nav>
         )}
-      </header>
+      </div>
       {evidenceAnchor && <ProjectEvidence anchor={evidenceAnchor} {evidence} preview={evidencePreview} />}
     </div>
-
-    {jumpLinks.length > 0 && (
-      <nav class="record-navigation" aria-label="On this page">
-        <ul role="list">
-          {jumpLinks.map(({ label, anchor }) => <li><a href={`#${anchor}`}>{label}</a></li>)}
-        </ul>
-      </nav>
-    )}
 
     {data.links.image && <img class="detail-media" src={asset(data.links.image)} alt="" loading="lazy" decoding="async" />}
 
@@ -103,8 +109,8 @@ const jumpLinks = [
         <Content components={{ Embed, Figure }} />
       </section>
       <aside class="record-reference" aria-label="Project reference">
-        {hasReference && (
-          <ProjectReference projectId={project.id} {citation} doi={data.doi} licence={data.license} {dataset} />
+        {referenceLabel && (
+          <ProjectReference projectId={project.id} heading={referenceLabel} {citation} doi={data.doi} licence={data.license} {dataset} />
         )}
 
         {resources.length > 0 && (
@@ -142,7 +148,7 @@ const jumpLinks = [
                 <dt>Topics</dt>
                 <dd>
                   <ul class="record-topics" role="list">
-                    {data.tags.map((tag) => <li><a href={href(`/?tags=${encodeURIComponent(tag)}`)}>{tag.replaceAll('-', ' ')}</a></li>)}
+                    {data.tags.map((tag) => <li><a href={href(`/?tags=${encodeURIComponent(tag)}`)}>{topicLabel(tag)}</a></li>)}
                   </ul>
                 </dd>
               </div>
@@ -205,11 +211,14 @@ const jumpLinks = [
     padding: 0;
   }
 
+  .record-navigation {
+    margin-block-start: 0.75rem;
+  }
+
   .record-navigation ul {
     display: flex;
     flex-wrap: wrap;
     gap: 0 1.15rem;
-    border-block-end: 1px solid var(--rule);
   }
 
   .record-navigation a,

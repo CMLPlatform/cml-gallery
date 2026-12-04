@@ -124,13 +124,12 @@ select {
   min-height: 3.75rem;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 0.25rem 0.5rem;
   padding-block: 0.25rem;
 }
 
 .site-identity {
-  flex: 1 1 10rem;
+  flex: 1 1 0;
   min-width: 0;
 }
 
@@ -143,6 +142,7 @@ select {
   font-size: 0.95rem;
   line-height: 1.15;
   text-decoration: none;
+  overflow-wrap: anywhere;
 }
 
 .brand-name strong {
@@ -270,7 +270,13 @@ select {
   border-top: 1px solid var(--rule);
 }
 
-#reset-catalogue {
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.empty-actions button {
   min-height: 2.75rem;
   padding: 0.35rem 0.75rem;
   border: 1px solid var(--control);
@@ -279,6 +285,16 @@ select {
   color: var(--accent);
   font-weight: 700;
   cursor: pointer;
+}
+
+#reset-empty-facets {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+#reset-empty-facets:hover {
+  background: var(--accent-hover);
 }
 
 #reset-catalogue:hover {

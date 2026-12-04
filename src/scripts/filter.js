@@ -10,6 +10,27 @@ const typeChoices = [...form.querySelectorAll("[data-type-choice]")];
 const trigger = document.getElementById("filter-trigger");
 const activeFacets = document.getElementById("active-facets");
 const activeActions = activeFacets.parentElement;
+const pageFacets = document.getElementById("page-active-facets");
+
+function updateFacetPager() {
+  const available = activeFacets.clientWidth + pageFacets.offsetWidth;
+  const hasOverflow = activeFacets.scrollWidth - available > 1;
+  const hadFocus = document.activeElement === pageFacets;
+  pageFacets.hidden = !hasOverflow;
+  if (hadFocus && !hasOverflow) activeFacets.querySelector("button")?.focus();
+  const atEnd = activeFacets.scrollWidth - activeFacets.clientWidth - activeFacets.scrollLeft <= 1;
+  pageFacets.toggleAttribute("data-at-end", atEnd);
+  const label = atEnd ? "Back to first active filters" : "See more active filters";
+  pageFacets.setAttribute("aria-label", label);
+  pageFacets.title = label;
+}
+
+activeFacets.addEventListener("scroll", updateFacetPager);
+pageFacets.addEventListener("click", () => {
+  if (pageFacets.hasAttribute("data-at-end")) activeFacets.scrollLeft = 0;
+  else activeFacets.scrollLeft += Math.max(1, activeFacets.clientWidth - 20);
+});
+addEventListener("resize", updateFacetPager);
 const secondaryCount = document.getElementById("filter-count");
 const secondaryCountDetail = document.getElementById("filter-count-detail");
 const resultsHeading = document.getElementById("catalogue-results-title");
@@ -17,6 +38,7 @@ const resultLine = document.getElementById("result-line");
 const empty = document.getElementById("empty");
 const emptyHelp = empty.querySelector("p");
 const defaultEmptyHelp = emptyHelp.textContent;
+const resetEmptyFacets = document.getElementById("reset-empty-facets");
 const resetCatalogue = document.getElementById("reset-catalogue");
 const clearSearch = document.getElementById("clear-search");
 const clearFilters = document.getElementById("clear-filters");
@@ -110,7 +132,8 @@ function updateActiveFacets(topics) {
     ...topics.map((input) => ({ input, kind: "topic", label: labelFor(input) })),
   ];
   const key = JSON.stringify(facets.map(({ kind, label }) => [kind, label]));
-  if (activeKey !== key) {
+  const changed = activeKey !== key;
+  if (changed) {
     activeKey = key;
     activeFacets.replaceChildren(
       ...facets.map(({ input, kind, label }, index) => {
@@ -124,7 +147,10 @@ function updateActiveFacets(topics) {
         button.append(text);
         button.addEventListener("click", () => {
           if (input === dept || input === typeFilter) input.value = "";
-          else input.checked = false;
+          else {
+            input.checked = false;
+            filterTopics();
+          }
           apply();
           const next = activeFacets.children[Math.min(index, activeFacets.children.length - 1)];
           (next ?? (trigger.hidden ? resultsHeading : trigger)).focus();
@@ -134,6 +160,7 @@ function updateActiveFacets(topics) {
     );
   }
   activeActions.hidden = facets.length === 0;
+  if (changed) updateFacetPager();
   const secondary = topics.length + Number(Boolean(dept.value));
   secondaryCount.hidden = secondary === 0;
   secondaryCount.textContent = secondary || "";
@@ -207,10 +234,11 @@ function apply() {
   applySheet.textContent = visibleCount ? `Show ${projectCount(visibleCount)}` : "Done";
   empty.hidden = visibleCount !== 0 || !query;
   if (!empty.hidden) {
+    resetEmptyFacets.hidden = !facetCount || !queryText;
     emptyHelp.textContent = facetCount
       ? queryText
-        ? "Try a different search or clear the filters."
-        : "Try fewer filters or clear them to see all projects."
+        ? "Clear filters to keep your search, or try different words."
+        : "Try fewer filters or show all projects."
       : defaultEmptyHelp;
   }
 }
@@ -226,6 +254,7 @@ function resetFacets() {
   topicsField.hidden = topicsAreOptional;
   trigger.hidden = deptLabel.hidden && topicsField.hidden;
   q.value = searchText;
+  filterTopics();
   apply();
 }
 
@@ -251,7 +280,10 @@ clearSearch.addEventListener("click", () => {
 
 form.addEventListener("submit", (event) => event.preventDefault());
 form.addEventListener("change", (event) => {
-  if (event.target === dept || event.target.name === "tags") apply();
+  if (event.target === dept || event.target.name === "tags") {
+    apply();
+    if (event.target.name === "tags") filterTopics();
+  }
 });
 for (const button of typeChoices) {
   button.addEventListener("click", () => {
@@ -263,6 +295,10 @@ clearFilters.addEventListener("click", () => {
   resetFacets();
   (trigger.hidden ? resultsHeading : trigger).focus();
 });
+resetEmptyFacets.addEventListener("click", () => {
+  resetFacets();
+  (visibleCount ? resultsHeading : q).focus();
+});
 resetCatalogue.addEventListener("click", () => {
   q.value = "";
   resetFacets();
@@ -272,6 +308,9 @@ resetCatalogue.addEventListener("click", () => {
 apply();
 searchForm.hidden = false;
 form.hidden = false;
+updateFacetPager();
+// Font metrics can change which chips fit after the initial layout.
+document.fonts.ready.then(updateFacetPager);
 
 if (location.hash.startsWith("#project-")) {
   const returned = document.getElementById(location.hash.slice(1));
@@ -296,21 +335,35 @@ const dialog = document.getElementById("filter-dialog");
 const mobile = matchMedia("(max-width: 40rem)");
 const closeButton = document.getElementById("close-filter-dialog");
 const topicSearch = document.getElementById("topic-search");
+const topicSelectionNote = document.getElementById("topic-selection-note");
 const topicEmpty = document.getElementById("topic-empty");
 const topicSearchStatus = document.getElementById("topic-search-status");
 
-const topicBreaks = /[\s-]+/;
+const topicBreaks = /[\s–-]+/g;
 
 function filterTopics() {
   const words = topicSearch.value.toLowerCase().trim().split(topicBreaks).filter(Boolean);
-  let shown = 0;
-  for (const option of topicList.children) {
-    const text = option.textContent.toLowerCase();
-    option.hidden = !words.every((word) => text.includes(word));
-    if (!option.hidden) shown++;
+  let matched = 0;
+  let retained = 0;
+  for (const input of topicInputs()) {
+    const option = input.labels[0];
+    const label = labelFor(input).toLowerCase();
+    const searchable = `${label} ${input.value}`;
+    const compact = label.replaceAll(topicBreaks, "");
+    const matches = words.every((word) => searchable.includes(word) || compact.includes(word));
+    const hadFocus = document.activeElement === input;
+    option.toggleAttribute("data-topic-match", matches);
+    option.hidden = !matches && !input.checked;
+    if (option.hidden && hadFocus) topicSearch.focus();
+    if (matches) matched++;
+    else if (input.checked) retained++;
   }
-  topicEmpty.hidden = shown !== 0;
-  const message = words.length ? `${shown} matching ${shown === 1 ? "topic" : "topics"}` : "";
+  topicEmpty.hidden = matched !== 0;
+  topicSelectionNote.hidden = retained === 0;
+  const selectionStatus = retained ? `. ${retained} selected outside the search.` : "";
+  const message = words.length
+    ? `${matched} matching ${matched === 1 ? "topic" : "topics"}${selectionStatus}`
+    : "";
   if (topicSearchStatus.textContent !== message) topicSearchStatus.textContent = message;
 }
 
@@ -357,7 +410,6 @@ closeButton.addEventListener("click", () => closePanel(trigger));
 applySheet.addEventListener("click", () => closePanel(visibleCount ? resultsHeading : q));
 document.getElementById("clear-sheet-filters").addEventListener("click", () => {
   resetFacets();
-  filterTopics();
   if (trigger.hidden) closePanel(resultsHeading);
 });
 panel.addEventListener("keydown", (event) => {
@@ -366,10 +418,11 @@ panel.addEventListener("keydown", (event) => {
     closePanel(trigger);
   }
 });
+filterTopics();
 topicSearch.addEventListener("input", filterTopics);
 topicSearch.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.isComposing) {
     event.preventDefault();
-    topicList.querySelector("label:not([hidden]) input")?.focus();
+    topicList.querySelector("label[data-topic-match] input")?.focus();
   }
 });

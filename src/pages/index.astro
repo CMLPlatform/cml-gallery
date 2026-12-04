@@ -35,9 +35,10 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
         const catalogueControls = document.currentScript.parentElement;
         catalogueControls.dataset.loading = "";
         const saved = new URLSearchParams(location.search);
-        if (saved.get("type") || saved.get("dept") || saved.get("tags")?.split(",").some(Boolean)) {
-          catalogueControls.dataset.savedFacets = "";
-        }
+        const secondaryFacets = Number(Boolean(saved.get("dept"))) +
+          new Set(saved.get("tags")?.split(",").filter(Boolean)).size;
+        if (secondaryFacets || saved.get("type")) catalogueControls.dataset.savedFacets = "";
+        if (secondaryFacets) catalogueControls.dataset.savedSecondary = "";
         // Release the reserved space if the filter script fails to load.
         addEventListener("load", () => delete catalogueControls.dataset.loading, { once: true });
       </script>
@@ -80,7 +81,10 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
 
       <div class="empty" id="empty" hidden>
         <p>Try a shorter topic, such as recycling, or search for a project by name.</p>
-        <button id="reset-catalogue" type="button">Show all projects</button>
+        <div class="empty-actions">
+          <button id="reset-empty-facets" type="button" hidden>Clear filters</button>
+          <button id="reset-catalogue" type="button">Show all projects</button>
+        </div>
       </div>
     </section>
   </section>

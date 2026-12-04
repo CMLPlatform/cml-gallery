@@ -34,6 +34,11 @@ const initialLabel = "Theme: System. Switch to Light.";
     display: none;
   }
 
+  :global(html[data-theme-script]) .theme-control[hidden] {
+    display: grid;
+    visibility: hidden;
+  }
+
   .theme-control:hover {
     border-color: var(--accent);
     background-color: var(--selection);

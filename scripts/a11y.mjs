@@ -18,7 +18,7 @@ const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // Every built page, as a path relative to the site root ('' is the home page).
 const pages = (await readdir('dist', { recursive: true }))
-  .filter((f) => f.endsWith('index.html'))
+  .filter((f) => f === '404.html' || f.endsWith('index.html'))
   .map((f) => f.replace(/index\.html$/, ''));
 
 const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });

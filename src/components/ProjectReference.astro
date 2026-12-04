@@ -4,13 +4,14 @@ import { projectReuseNote, readableCitation } from '../lib/project-reference';
 
 interface Props {
   projectId: string;
+  heading: string;
   citation?: Record<string, unknown>;
   doi?: string;
   licence?: string;
   dataset: boolean;
 }
 
-const { projectId, citation, doi, licence, dataset } = Astro.props;
+const { projectId, heading, citation, doi, licence, dataset } = Astro.props;
 const reference = readableCitation(citation);
 const reuseNote = projectReuseNote(projectId);
 const doiUrl = doi ? `https://doi.org/${doi}` : undefined;
@@ -18,7 +19,7 @@ const repository = typeof citation?.URL === 'string' && citation.URL.startsWith(
 ---
 
 <section class="record-citation" id="project-citation" aria-labelledby="citation-heading">
-  <h2 id="citation-heading">Citation and reuse</h2>
+  <h2 id="citation-heading">{heading}</h2>
   {reference ? (
     <p class="citation-line">
       {reference.people.length > 0 && <>{reference.people.join(', ')}{reference.year ? ' ' : '. '}</>}
@@ -28,7 +29,7 @@ const repository = typeof citation?.URL === 'string' && citation.URL.startsWith(
     </p>
   ) : doiUrl && <p><a href={doiUrl}>{doi}</a></p>}
   {licence && (
-    <p>Licence <a href={`https://spdx.org/licenses/${licence}.html`}>{licence}</a></p>
+    <p>{(reference || doiUrl) && 'Licence '}<a href={`https://spdx.org/licenses/${licence}.html`}>{licence}</a></p>
   )}
   {reuseNote && <p class="reuse-note">{reuseNote}</p>}
   {dataset && doiUrl && (

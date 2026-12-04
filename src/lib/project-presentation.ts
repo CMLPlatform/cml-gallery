@@ -9,6 +9,20 @@ export function projectKind({ type }: { type: keyof typeof projectKindLabels }):
   return projectKindLabels[type];
 }
 
+const topicLabels = new Map([
+  ['brightway', 'Brightway'],
+  ['eeio', 'environmentally extended input–output (EEIO)'],
+  ['exiobase', 'EXIOBASE'],
+  ['grafana', 'Grafana'],
+  ['input-output-analysis', 'input–output analysis'],
+  ['opentelemetry', 'OpenTelemetry'],
+  ['raspberry-pi', 'Raspberry Pi'],
+]);
+
+export function topicLabel(tag: string): string {
+  return topicLabels.get(tag) ?? tag.replaceAll('-', ' ');
+}
+
 export interface Evidence {
   question: string;
   takeaway: string;
