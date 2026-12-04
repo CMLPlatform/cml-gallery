@@ -237,7 +237,7 @@ function apply() {
     resetEmptyFacets.hidden = !facetCount || !queryText;
     emptyHelp.textContent = facetCount
       ? queryText
-        ? "Clear filters to keep your search, or try different words."
+        ? "Try different words or change the filters."
         : "Try fewer filters or show all projects."
       : defaultEmptyHelp;
   }

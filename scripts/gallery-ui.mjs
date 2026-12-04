@@ -698,6 +698,24 @@ test('record shortcuts precede evidence on a narrow phone and distinguish licenc
   }
 });
 
+test('four record shortcuts use two balanced rows only on narrow screens', async (t) => {
+  const page = await openPage(t, { viewport: { width: 390, height: 844 }, javaScriptEnabled: false });
+  await page.goto(new URL('projects/ramascene/', root).href);
+  const links = page.getByRole('navigation', { name: 'On this page' }).getByRole('link');
+  assert.equal(await links.count(), 4);
+  const rows = () => links.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+  for (const width of [320, 390]) {
+    await page.setViewportSize({ width, height: 844 });
+    const [first, second, third, fourth] = await rows();
+    assert.equal(first, second, 'The first row contains two shortcuts');
+    assert.ok(second < third, 'The next pair is on a new row');
+    assert.equal(third, fourth, 'The second row contains two shortcuts');
+    await assertNoOverflow(page);
+  }
+  await page.setViewportSize({ width: 1440, height: 960 });
+  assert.equal(new Set(await rows()).size, 1, 'Desktop shortcuts stay on one row');
+});
+
 test('the built missing-page screen keeps a static path back to the catalogue', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   await page.goto(new URL('404.html', root).href);
@@ -783,7 +801,7 @@ test('zero-result recovery can clear facets without losing the query', async (t)
   const page = await openPage(t, { viewport: { width: 390, height: 844 } });
   await openIndex(page, '?q=steel&type=data');
   const empty = page.locator('#empty');
-  await empty.getByRole('button', { name: 'Clear filters', exact: true }).click({ timeout: 1500 });
+  await empty.getByRole('button', { name: 'Clear filters and keep search', exact: true }).click({ timeout: 1500 });
   assert.equal(await search(page).inputValue(), 'steel');
   assert.equal(new URL(page.url()).searchParams.get('type'), null);
   assert.ok(await page.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
