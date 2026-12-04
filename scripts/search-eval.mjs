@@ -1,4 +1,5 @@
 import { readFile } from 'node:fs/promises';
+import { projectSearchDetails } from '../src/lib/project-presentation.ts';
 import { createSearch, searchText } from '../src/lib/search.ts';
 
 const json = async (path) => JSON.parse(await readFile(path, 'utf8'));
@@ -8,15 +9,24 @@ const records = projects.map((project) => ({
   name: project.name,
   doi: project.doi,
   search: searchText(project),
+  searchDetails: projectSearchDetails(project.id, project),
   searchAliases: project.searchAliases,
 }));
 const rank = createSearch(records);
+const baseFields = records.map(({ searchDetails, ...record }) => record);
+const rankBaseFields = createSearch(baseFields);
 
-for (const name of ['search-queries.json', 'search-queries-holdout.json', 'search-queries-aliases.json']) {
+for (const name of [
+  'search-queries.json',
+  'search-queries-holdout.json',
+  'search-queries-aliases.json',
+  'search-queries-discovery.json',
+]) {
   const cases = await json(new URL(name, import.meta.url));
   for (const [group, queries] of Object.entries(cases)) {
     const methods = {
       literal: (q) => records.filter(({ search }) => search.includes(q.trim().toLowerCase())),
+      baseFields: rankBaseFields,
       ranked: rank,
     };
     for (const [method, search] of Object.entries(methods)) {

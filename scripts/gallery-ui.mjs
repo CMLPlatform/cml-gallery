@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { after, test } from 'node:test';
-import { chromium } from 'playwright';
+import { chromium, firefox, webkit } from 'playwright';
 
 const root = new URL(process.argv[2] ?? 'http://localhost:4321/cml-gallery/');
 const response = await fetch(new URL('projects.json', root));
@@ -16,7 +16,9 @@ const r9lab = projects.find(({ id }) => id === 'r9lab');
 assert.ok(first && second && r9lab?.links.demo && r9lab.doi, 'Expected gallery records and a project with a demo and DOI');
 
 const viewport = { width: 390, height: 844 };
-const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
+const engine = { chromium, firefox, webkit }[process.env.GALLERY_BROWSER ?? 'chromium'];
+assert.ok(engine, 'Set GALLERY_BROWSER to chromium, firefox, or webkit');
+const browser = await engine.launch({ executablePath: process.env.GALLERY_BROWSER_PATH ?? process.env.CHROMIUM_EXECUTABLE_PATH });
 after(() => browser.close());
 
 function projectPath(project) {
@@ -24,7 +26,7 @@ function projectPath(project) {
 }
 
 function projectLink(page, project) {
-  return page.getByRole('main').locator(`h2 a[href^="${projectPath(project)}"]`);
+  return page.locator(`#project-register h3 a[href^="${projectPath(project)}"]`);
 }
 
 function search(page) {
@@ -95,31 +97,31 @@ test('the Gallery mark and tab icon share the same local asset without JavaScrip
 test('phone use keeps standalone controls large and separated', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page);
-  const filters = page.getByRole('button', { name: 'Filters', exact: true });
   const targets = [
     page.getByRole('banner').getByRole('link', { name: 'CML Project Gallery', exact: true }),
     page.getByRole('button', { name: /^Theme:/ }),
     search(page),
-    filters,
+    page.getByRole('button', { name: 'More filters', exact: true }),
     page.getByRole('link', { name: 'See the methods map', exact: true }),
   ];
   for (const target of targets) {
     const rect = await target.boundingBox();
     assert.ok(rect && rect.height >= 44 && rect.width >= 44, `Small touch target: ${target}`);
   }
-  const input = await search(page).boundingBox();
-  const button = await filters.boundingBox();
-  assert.ok(input && button && button.x - input.x - input.width >= 8, 'Search and Filters need an 8 px gap');
+  await assertNoOverflow(page);
 });
 
-test('390px index shows the complete first summary and second title without scrolling', async (t) => {
+test('390px entrance shows two real research examples and reaches the register', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
   await assertNoOverflow(page);
-  const summary = page.getByRole('main').getByText(first.summary, { exact: true });
-  assert.equal(await summary.count(), 1, 'The first project has a visible summary');
-  await assertFullyShown(summary, 'First project summary');
-  await assertFullyShown(projectLink(page, second), 'Second project title');
+  await assertFullyShown(search(page), 'Search');
+  await assertFullyShown(page.getByText('24 g', { exact: true }), 'Observed fan mass');
+  await assertFullyShown(page.getByText('−0.03%', { exact: true }), 'Modelled emissions change');
+  assert.ok(await projectLink(page, second).isVisible());
+  await search(page).fill('materials');
+  assert.equal(await page.getByText('24 g', { exact: true }).isVisible(), false, 'Results do not compete with featured examples');
+  assert.ok(await projectLink(page, r9lab).isVisible());
 });
 
 test('search is shareable and Back to results restores the filtered index', async (t) => {
@@ -140,33 +142,59 @@ test('search is shareable and Back to results restores the filtered index', asyn
   assert.equal(await search(page).inputValue(), first.name);
   assert.ok(await projectLink(page, first).isVisible());
   await projectLink(page, second).waitFor({ state: 'hidden' });
+  assert.equal(new URL(page.url()).hash, `#project-${first.id}`);
+  assert.ok(await projectLink(page, first).evaluate((link) => document.activeElement === link), 'Back to results restores the result focus');
 });
 
-test('mobile filters preserve the filtered result and reset paths', async (t) => {
+test('ordinary catalogue fragments do not run the result-return focus handler', async (t) => {
+  const page = await openPage(t);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.goto(new URL('#project-filters', root).href);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.deepEqual(errors, []);
+  assert.ok(await search(page).isVisible());
+});
+
+test('returning to a result does not steal focus while an asset finishes loading', async (t) => {
+  const page = await openPage(t);
+  let release;
+  const paused = new Promise((resolve) => { release = resolve; });
+  await page.route('**/favicon.svg', async (route) => {
+    await paused;
+    await route.continue();
+  });
+  const url = new URL(root);
+  url.searchParams.set('q', r9lab.name);
+  url.hash = 'project-r9lab';
+  try {
+    await page.goto(url.href, { waitUntil: 'domcontentloaded' });
+    await search(page).focus();
+  } finally {
+    release();
+  }
+  await page.waitForLoadState('load');
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.ok(await search(page).evaluate((element) => document.activeElement === element));
+});
+
+test('quick types and search each reset without dropping the other', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
   const term = r9lab.summary;
   await search(page).fill(term);
-  const filters = page.getByRole('button', { name: 'Filters', exact: true });
-  const type = page.getByRole('combobox', { name: 'Project type', exact: true });
-  await filters.click();
-  await type.selectOption({ label: 'Software' });
+  const type = page.getByRole('button', { name: /^Software(?:\s|$)/ });
+  await type.click();
   await page.waitForURL((url) => url.searchParams.get('type') === 'software');
-  await page.getByRole('button', { name: 'Close filters', exact: true }).click();
   await projectLink(page, r9lab).click();
   await page.getByRole('link', { name: /back to results/i }).click();
   await page.waitForURL((url) => url.pathname === root.pathname &&
     url.searchParams.get('q') === term && url.searchParams.get('type') === 'software');
-  if (!(await type.isVisible())) await filters.click();
-  assert.equal(await type.inputValue(), 'software');
-  await page.getByRole('button', { name: 'Close filters', exact: true }).click();
+  assert.equal(await type.getAttribute('aria-pressed'), 'true');
   await page.getByRole('button', { name: 'Clear filters', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('type'), null);
   assert.equal(await search(page).inputValue(), term, 'Clearing facets preserves the search');
-  assert.ok(await filters.evaluate((element) => element === document.activeElement));
-
-  await filters.click();
-  await type.selectOption('software');
+  await type.click();
   await page.getByRole('button', { name: 'Clear search', exact: true }).click();
   assert.equal(await search(page).inputValue(), '');
   assert.equal(new URL(page.url()).searchParams.get('type'), 'software', 'Clearing the search preserves facets');
@@ -178,9 +206,8 @@ test('keyboard reset from zero results restores records and a useful focus targe
   await projectLink(page, first).waitFor({ state: 'hidden' });
   const reset = page.getByRole('button', { name: 'Clear search', exact: true });
   assert.ok(await reset.isVisible(), 'The reset button is visible from the zero-result state');
-  assert.ok(await page.getByText('Try a shorter topic, such as recycling, or search for a project by name.').isVisible());
-  assert.equal(await page.locator('#proposal-note').isVisible(), false);
-  assert.equal(await page.getByRole('main').getByRole('link', { name: 'Contribute a project', exact: true }).count(), 1);
+  assert.ok(await page.getByRole('button', { name: 'Show all projects', exact: true }).isVisible());
+  assert.equal(await page.getByText('Gallery listing under review', { exact: true }).first().isVisible(), false);
   assert.ok(await reset.evaluate((button) => button.tabIndex >= 0), 'The reset button is tabbable');
   await reset.focus();
   await page.keyboard.press('Enter');
@@ -190,7 +217,7 @@ test('keyboard reset from zero results restores records and a useful focus targe
   const focusIsUseful = await page.evaluate(() => {
     const focused = document.activeElement;
     return focused?.matches('input[type="search"], [role="searchbox"]') ||
-      focused?.matches('#project-index-title');
+      focused?.matches('#catalogue-results-title');
   });
   assert.ok(focusIsUseful, 'Focus should land on Search or the results heading');
 });
@@ -199,7 +226,7 @@ test('a long unlisted topic is explained without widening mobile Filters', async
   const page = await openPage(t);
   const topic = 'a'.repeat(90);
   await openIndex(page, `?tags=${topic}`);
-  await page.getByRole('button', { name: 'Filters', exact: true }).click();
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
   const legacy = page.getByRole('checkbox', { name: `${topic} (no projects)`, exact: true });
   assert.ok(await legacy.isChecked(), 'The unlisted topic stays selected with a visible explanation');
   assert.equal(new URL(page.url()).searchParams.get('tags'), topic);
@@ -210,10 +237,11 @@ test('the no-JavaScript index keeps every published project visible', async (t) 
   const page = await openPage(t, { javaScriptEnabled: false });
   await openIndex(page, '?q=unmatched-test-query-9595');
   assert.equal(await search(page).count(), 0, 'No inert search box is exposed');
-  const contribute = page.getByRole('main').getByRole('link', { name: 'Contribute a project', exact: true });
+  assert.equal(await page.getByRole('link', { name: 'Browse projects', exact: true }).getAttribute('href'), '#catalogue-results-title');
+  const contribute = page.getByRole('contentinfo').getByRole('link', { name: 'Read the contribution guide on GitHub', exact: true });
   assert.equal(await contribute.count(), 1, 'The contribution guide is linked from the catalogue');
   assert.match(await contribute.getAttribute('href'), /\/CONTRIBUTING\.md$/);
-  await assertFullyShown(contribute, 'Contribution link');
+  assert.ok(await page.getByRole('contentinfo').getByText(/documented CML contribution/).isVisible());
   for (const project of projects) {
     assert.ok(await projectLink(page, project).isVisible(), `${project.name} is missing from the no-JavaScript index`);
   }
@@ -223,7 +251,8 @@ test('the no-JavaScript index keeps every published project visible', async (t) 
 test('mobile detail puts the primary action above the DOI without horizontal scrolling', async (t) => {
   const page = await openPage(t);
   await page.goto(new URL(projectPath(r9lab), root).href);
-  const primary = page.getByRole('main').locator(`a[href="${r9lab.links.demo}"]`).first();
+  const primary = page.getByRole('link', { name: 'Browse teardown records', exact: true });
+  assert.equal(await primary.getAttribute('href'), 'https://app.r9lab.io/products');
   const doi = page.getByRole('main').locator(`a[href="https://doi.org/${r9lab.doi}"]`).first();
   assert.ok(await primary.isVisible(), 'The project demo is visible');
   assert.ok(await doi.isVisible(), 'The project DOI remains available');
@@ -231,49 +260,35 @@ test('mobile detail puts the primary action above the DOI without horizontal scr
   await assertNoOverflow(page);
 });
 
-test('research figures and their source links work without JavaScript', async (t) => {
+test('research figures, their provenance, and research trails work without JavaScript', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   await openIndex(page);
-  assert.equal(await page.getByText('Inside a laptop', { exact: true }).isVisible(), false);
+  assert.ok(await page.getByText('24 g', { exact: true }).isVisible());
+  assert.ok(await page.getByText('−0.03%', { exact: true }).isVisible());
 
-  await page.setViewportSize({ width: 1280, height: 800 });
-  assert.ok(await page.getByText('Inside a laptop', { exact: true }).isVisible());
-  const thirdSummary = await page.getByText(projects[2].summary, { exact: true }).boundingBox();
-  assert.ok(thirdSummary && thirdSummary.y + thirdSummary.height <= 800, 'The figure keeps three summaries above the desktop fold');
-
-  await page.setViewportSize(viewport);
   await projectLink(page, r9lab).click();
   assert.ok(await page.getByText('Cooling fan', { exact: true }).isVisible());
-  assert.equal(await page.getByRole('link', { name: /see r9lab teardown/i }).getAttribute('href'),
-    'https://app.r9lab.io/products/464');
-  await page.getByRole('link', { name: /see how r9cam captures/i }).click();
+  assert.equal(await page.locator('#teardown a').getAttribute('href'), 'https://app.r9lab.io/products/464');
+  await page.getByRole('region', { name: 'Related projects' }).getByRole('link', { name: 'r9cam', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, new URL('projects/r9cam/', root).pathname);
 
   await page.goto(new URL('projects/ramascene/', root).href);
-  assert.ok(await page.getByRole('heading', { name: 'What changes when an industry changes?' }).isVisible());
-  assert.ok(await page.getByText('Three regions from a published RaMa-Scene scenario, not a forecast.', { exact: false }).isVisible());
-  assert.equal(await page.getByRole('link', { name: /Donati et al/ }).getAttribute('href'),
-    'https://doi.org/10.1111/jiec.13046');
+  assert.ok(await page.getByText(/published RaMa-Scene scenario, not a forecast/).isVisible());
+  assert.equal(await page.locator('.scenario-source a').getAttribute('href'), 'https://doi.org/10.1111/jiec.13046');
   await assertNoOverflow(page);
 });
 
-test('the Filters panel settles without moving its trigger and respects reduced motion', async (t) => {
-  for (const reducedMotion of ['no-preference', 'reduce']) {
-    const page = await openPage(t, { reducedMotion });
-    await openIndex(page);
-    const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-    const panel = page.getByRole('dialog', { name: 'Filter projects' });
-    const before = await trigger.boundingBox();
-    await trigger.click();
-    assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
-    assert.deepEqual(await trigger.boundingBox(), before);
-    const duration = await panel.evaluate((element) => getComputedStyle(element).getPropertyValue('--show-duration'));
-    const milliseconds = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
-    assert.equal(milliseconds, reducedMotion === 'reduce' ? 0 : 120);
-    await trigger.click();
-    assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
-    await panel.waitFor({ state: 'hidden' });
-  }
+test('the mobile filter dialog restores keyboard focus under reduced motion', async (t) => {
+  const page = await openPage(t, { reducedMotion: 'reduce' });
+  await openIndex(page);
+  const trigger = page.getByRole('button', { name: 'More filters', exact: true });
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  await trigger.press('Enter');
+  await panel.waitFor();
+  assert.ok(await panel.evaluate((element) => element.matches('dialog:modal')));
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'hidden' });
+  assert.ok(await trigger.evaluate((button) => document.activeElement === button));
 });
 
 test('scenario selection explains one region without hiding the comparison', async (t) => {
@@ -309,78 +324,80 @@ test('proposed listings keep their status in the index and on the detail page', 
   await openIndex(page);
   const title = page.getByRole('link', { name: proposal.name, exact: true });
   const row = page.getByRole('listitem').filter({ has: title });
-  assert.ok(await row.getByText('Proposed listing', { exact: true }).isVisible());
+  assert.ok(await row.getByText('Gallery listing under review', { exact: true }).isVisible());
   await title.click();
-  assert.ok(await page.getByText('Proposed listing for the official gallery.', { exact: true }).isVisible());
+  assert.ok(await page.getByText(/Gallery listing under review/).isVisible());
 });
 
-test('one compact title explains the catalogue and leaves room for results', async (t) => {
+test('the catalogue keeps its identity and reflows from 320px to desktop', async (t) => {
   for (const width of [320, 390, 768, 1024, 1280]) {
     const page = await openPage(t, { viewport: { width, height: 800 } });
     await openIndex(page);
-    const heading = page.getByRole('heading', { level: 1, name: 'Research tools and data', exact: true });
+    const heading = page.getByRole('heading', { level: 1 });
     assert.equal(await heading.count(), 1);
-    assert.equal(await page.getByRole('heading', { name: 'Projects', exact: true }).count(), 0);
-    const countLines = (locator) => locator.evaluate((element) => {
-      const range = document.createRange();
-      range.selectNodeContents(element);
-      return new Set([...range.getClientRects()].filter((rect) => rect.width > 0).map((rect) => Math.round(rect.top))).size;
-    });
-    const headingLines = await countLines(heading);
-    const description = page.locator('.intro-description');
-    const introLines = await countLines(description);
-    assert.match(await description.textContent(), /University’s Institute/);
-    assert.ok(headingLines <= 2, `Catalogue heading occupied ${headingLines} lines at ${width}px`);
-    if (width >= 1024) assert.equal(introLines, 1, `Desktop introduction wraps at ${width}px`);
-    assert.ok(introLines <= 2, `Introduction occupied ${introLines} lines at ${width}px`);
+    assert.match(await heading.textContent(), /Research tools and data/i);
     assert.equal(await page.getByRole('link', { name: 'Institute of Environmental Sciences (CML)' }).getAttribute('href'),
       'https://www.universiteitleiden.nl/en/science/environmental-sciences');
-    const firstProject = await projectLink(page, first).boundingBox();
-    assert.ok(firstProject && firstProject.y <= 280, `First project starts at ${firstProject?.y}px at ${width}px`);
+    assert.ok(await search(page).isVisible());
     await assertNoOverflow(page);
   }
 });
 
-test('opening Filters overlays the results without moving them at any tested width', async (t) => {
-  for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-    const page = await openPage(t, { viewport, reducedMotion: 'reduce' });
+test('filters fit short phones and disclose in flow on desktop', async (t) => {
+  for (const size of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
+    const page = await openPage(t, { viewport: size, reducedMotion: 'reduce' });
     await openIndex(page, '?tags=circular-economy');
-    const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-    const panel = page.getByRole('dialog', { name: 'Filter projects' });
-    const first = projectLink(page, r9lab);
-    const before = await first.boundingBox();
-    assert.equal(await panel.isVisible(), false);
+    const trigger = page.getByRole('button', { name: 'More filters', exact: true });
+    const panel = page.getByRole('dialog', { name: 'More filters' });
     await trigger.click();
-    assert.equal(await trigger.getAttribute('aria-expanded'), 'true');
-    assert.deepEqual(await first.boundingBox(), before, 'Opening Filters must not shift the results');
-    assert.equal(await page.evaluate(() => scrollY), 0);
-    await panel.waitFor();
-    const sheet = page.locator('.filter-sheet');
-    await sheet.waitFor();
-    const rect = await sheet.boundingBox();
-    assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= viewport.width && rect.y >= 0
-      && rect.y + rect.height <= viewport.height, 'The overlay fits short and wide viewports');
-    assert.ok(await page.getByRole('combobox', { name: 'Project type' }).isVisible());
     assert.ok(await page.getByRole('combobox', { name: 'Department' }).isVisible());
     assert.ok(await page.getByRole('searchbox', { name: 'Find a topic' }).isVisible());
     assert.ok(await page.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
-    await page.keyboard.press('Escape');
-    await panel.waitFor({ state: 'hidden' });
-    assert.ok(await trigger.evaluate((button) => button === document.activeElement));
+    if (size.width < 600) {
+      const rect = await panel.boundingBox();
+      assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= size.width + 1
+        && rect.y >= 0 && rect.y + rect.height <= size.height + 1, 'The mobile dialog fits the viewport');
+      await page.keyboard.press('Escape');
+      await panel.waitFor({ state: 'hidden' });
+    } else {
+      assert.equal(await panel.isVisible(), false, 'Desktop More filters is not a dialog');
+      await trigger.click();
+    }
     await assertNoOverflow(page);
   }
 });
 
-test('clicking outside dismisses Filters without changing the selections', async (t) => {
+test('short phone filter dialog scrolls as one sheet at enlarged text', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 256 } });
+  await openIndex(page);
+  await page.addStyleTag({ content: 'html { font-size: 125%; }' });
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  const department = panel.getByRole('combobox', { name: 'Department' });
+  await department.scrollIntoViewIfNeeded();
+  const [dialogBox, departmentBox] = await Promise.all([panel.boundingBox(), department.boundingBox()]);
+  assert.ok(departmentBox.y >= dialogBox.y && departmentBox.y + departmentBox.height <= dialogBox.y + dialogBox.height);
+  assert.ok(await department.evaluate((element) => {
+    const rect = element.getBoundingClientRect();
+    const hit = document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2);
+    return element.contains(hit);
+  }));
+  await department.selectOption('Industrial Ecology');
+  assert.equal(new URL(page.url()).searchParams.get('dept'), 'Industrial Ecology');
+  await assertNoOverflow(page);
+});
+
+test('mobile zero-result filter combinations can be recovered inside the dialog', async (t) => {
   const page = await openPage(t);
-  await openIndex(page, '?tags=circular-economy');
-  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-  const panel = page.getByRole('dialog', { name: 'Filter projects' });
+  await openIndex(page, '?type=data');
+  const trigger = page.getByRole('button', { name: 'More filters', exact: true });
   await trigger.click();
-  await search(page).click();
-  await panel.waitFor({ state: 'hidden' });
-  assert.ok(await search(page).evaluate((input) => input === document.activeElement));
-  assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  await panel.getByRole('checkbox', { name: 'brightway', exact: true }).check();
+  assert.match(await panel.locator('#filter-result-count').textContent(), /No matching projects|0 projects|0 matching projects/i);
+  await panel.getByRole('button', { name: 'Clear filters', exact: true }).click();
+  assert.equal(new URL(page.url()).searchParams.has('tags'), false);
+  assert.doesNotMatch(await panel.locator('#filter-result-count').textContent(), /No matching projects|^0 projects/i);
 });
 
 test('one theme button cycles all three modes and persists an override', async (t) => {
@@ -508,15 +525,10 @@ test('reviewed logos and share images are served locally with the gallery fallba
     assert.notEqual(await page.locator('meta[property="og:image:alt"]').getAttribute('content'), '');
     const imageResponse = await page.request.get(new URL(card.pathname, root).href);
     assert.equal(imageResponse.headers()['content-type'], 'image/png');
-    const previewLabel = id === 'ai4ie-resource-hub' ? 'Open the full-size diagram on AI4IE' : 'Preview from the project site';
-    const visiblePreview = page.getByRole('link', { name: previewLabel });
-    const showPreview = id !== 'r9lab';
-    assert.equal(await visiblePreview.isVisible(), showPreview);
-    assert.equal(await page.getByRole('link', { name: 'See a preview' }).count(), Number(showPreview));
-    if (showPreview) {
-      await page.getByRole('link', { name: 'See a preview' }).click();
-      assert.equal(new URL(page.url()).hash, '#project-preview');
-      assert.ok(await page.locator('#project-preview img').evaluate(async (img) => {
+    const preview = page.locator('#project-preview');
+    assert.equal(await preview.isVisible(), id !== 'r9lab');
+    if (id !== 'r9lab') {
+      assert.ok(await preview.locator('img').evaluate(async (img) => {
         await img.decode();
         return img.naturalWidth === 1200;
       }));
@@ -543,39 +555,34 @@ test('reviewed logos and share images are served locally with the gallery fallba
 test('search ranks names first, restores browse order and preserves correct keyboard navigation', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
-  const links = page.locator('#project-register > li:not([hidden]) h2 a');
+  const links = page.locator('#project-register > li:not([hidden]) h3 a');
   const browseOrder = await links.allTextContents();
   const explorer = projects.find(({ id }) => id === 'ramascene-explorer');
   await search(page).fill('ramascene explorer');
-  assert.equal(await links.first().getAttribute('href'), `${projectPath(explorer)}?q=ramascene+explorer`);
+  const firstUrl = new URL(await links.first().getAttribute('href'), root);
+  assert.equal(firstUrl.pathname, projectPath(explorer));
+  assert.equal(firstUrl.searchParams.get('q'), 'ramascene explorer');
   await search(page).press('Enter');
   assert.ok(await links.first().evaluate((element) => element === document.activeElement), 'Enter focuses the ranked first result');
   await page.getByRole('button', { name: 'Clear search', exact: true }).click();
   assert.deepEqual(await links.allTextContents(), browseOrder);
-  assert.ok(await page.locator('#proposal-note').isVisible());
+  assert.ok(await page.getByText('Gallery listing under review', { exact: true }).first().isVisible());
 });
 
-test('the record header surfaces data and resources before the full article', async (t) => {
+test('records give datasets an appropriate destination and explain R9lab reuse beside the citation', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   for (const project of projects.filter(({ type, doi }) => type === 'data' && doi)) {
     await page.goto(new URL(projectPath(project), root).href);
-    const header = page.getByRole('navigation', { name: 'Project links' });
-    const dataAction = header.getByRole('link').first();
-    assert.equal(await dataAction.innerText(), 'View dataset record');
+    const dataAction = page.getByRole('link', { name: 'View dataset record', exact: true });
     assert.equal(await dataAction.getAttribute('href'), `https://doi.org/${project.doi}`);
     assert.ok(await dataAction.isVisible());
-    assert.ok(await page.getByText('See the dataset record for citation details and reuse terms.', { exact: true }).isVisible());
   }
   await page.goto(new URL(projectPath(r9lab), root).href);
-  const actions = page.getByRole('navigation', { name: 'Project links' });
-  assert.equal(await actions.getByRole('link').first().getAttribute('href'), r9lab.links.demo);
-  for (const [label, target] of [
-    ['Project DOI', 'project-citation'], ['Related projects', 'related-projects'], ['Resources', 'project-resources'],
-  ]) {
-    await actions.getByRole('link', { name: label, exact: true }).click();
-    assert.equal(new URL(page.url()).hash, '#' + target);
-    assert.ok(await page.locator('#' + target).isVisible());
-  }
+  const cite = page.locator('#project-citation');
+  assert.match(await cite.innerText(), /AGPL-3.0-or-later/);
+  assert.match(await cite.innerText(), /CC BY 4.0/);
+  assert.match(await cite.innerText(), /plans to release|planned|has not been released/i);
+  assert.ok(await cite.getByRole('link', { name: 'Download citation (CSL JSON)', exact: true }).isVisible());
 });
 
 test('reviewed project citations download without JavaScript', async (t) => {
@@ -600,11 +607,12 @@ test('reviewed project citations download without JavaScript', async (t) => {
 test('short research queries find their records without guessing at unrelated requests', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
-  const links = page.locator('#project-register > li:not([hidden]) h2 a');
+  const links = page.locator('#project-register > li:not([hidden]) h3 a');
   for (const [q, id] of [
     ['product repair', 'r9lab'], ['pesticides', 'pesticide-atlas'],
     ['DPP', 'data-model-for-digital-product-passports'], ['machine learning', 'ai4ie-resource-hub'],
     ['steel recycling', 'ramascene'], ['recycled steel', 'ramascene'],
+    ['laptop', 'r9lab'], ['materials', 'r9lab'], ['what goes into a laptop', 'r9lab'], ['resource guide', 'ai4ie-resource-hub'],
   ]) {
     await search(page).fill(q);
     const expected = new URL(`projects/${id}/`, root).pathname;
@@ -618,7 +626,10 @@ test('AI4IE’s methods map is discoverable in filtered results and preserves th
   const page = await openPage(t);
   await openIndex(page, '?q=AI4IE&type=other&ref=example');
   const peek = page.getByRole('link', { name: 'See the methods map', exact: true });
-  assert.equal(await peek.getAttribute('href'), new URL('projects/ai4ie-resource-hub/', root).pathname + '?q=AI4IE&type=other#project-preview');
+  const peekUrl = new URL(await peek.getAttribute('href'), root);
+  assert.equal(peekUrl.pathname, new URL('projects/ai4ie-resource-hub/', root).pathname);
+  assert.equal(peekUrl.searchParams.get('q'), 'AI4IE');
+  assert.equal(peekUrl.hash, '#project-preview');
   await peek.click();
   assert.equal(new URL(page.url()).hash, '#project-preview');
   assert.ok(await page.locator('#project-preview').isVisible());
@@ -635,7 +646,7 @@ test('zero results offers a direct route back to the full catalogue', async (t) 
   assert.equal(await search(page).inputValue(), '');
   assert.equal(new URL(page.url()).search, '?ref=example');
   assert.ok(await projectLink(page, first).isVisible());
-  assert.ok(await page.locator('#project-index-title').evaluate((heading) => heading === document.activeElement));
+  assert.ok(await page.locator('#catalogue-results-title').evaluate((heading) => heading === document.activeElement));
 });
 
 test('related project links carry the filters back to the original search', async (t) => {
@@ -644,12 +655,14 @@ test('related project links carry the filters back to the original search', asyn
   await page.getByRole('link', { name: 'RaMa-Scene', exact: true }).click();
   await page.getByRole('region', { name: 'Related projects' })
     .getByRole('link', { name: 'RaMa-Scene Explorer', exact: true }).click();
-  assert.equal(new URL(page.url()).search, '?q=RaMa-Scene');
+  assert.equal(new URL(page.url()).searchParams.get('q'), 'RaMa-Scene');
   await page.getByRole('link', { name: 'Back to results', exact: true }).click();
   assert.equal(await search(page).inputValue(), 'RaMa-Scene');
+  assert.equal(new URL(page.url()).hash, '#project-ramascene');
+  assert.ok(await projectLink(page, projects.find(({ id }) => id === 'ramascene')).evaluate((link) => link === document.activeElement));
 });
 
-test('Gallery filters use locally bundled Web Awesome controls and apply every facet', async (t) => {
+test('filters use native controls and apply every facet without outside requests', async (t) => {
   const page = await openPage(t, { colorScheme: 'dark' });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -659,81 +672,66 @@ test('Gallery filters use locally bundled Web Awesome controls and apply every f
     external.push(route.request().url());
     return route.abort();
   });
-  await openIndex(page);
-  await page.getByRole('button', { name: 'Filters', exact: true }).press('Enter');
-  const panel = page.getByRole('dialog', { name: 'Filter projects' });
+  await openIndex(page, '?type=software');
+  await page.getByRole('button', { name: 'More filters', exact: true }).press('Enter');
+  const panel = page.getByRole('dialog', { name: 'More filters' });
   await panel.waitFor();
-  assert.ok(await page.evaluate(() => typeof document.querySelector('wa-popover')?.show === 'function' &&
-    typeof document.querySelector('wa-checkbox')?.checked === 'boolean'),
-    'The filter overlay and topic checkboxes are upgraded Web Awesome elements');
-  await page.getByRole('combobox', { name: 'Project type' }).selectOption('software');
-  await page.getByRole('combobox', { name: 'Department' }).selectOption('Industrial Ecology');
-  await page.getByRole('checkbox', { name: 'circular economy', exact: true }).press('Space');
+  assert.equal(await page.locator('wa-popover,wa-checkbox').count(), 0);
+  await panel.getByRole('combobox', { name: 'Department' }).selectOption('Industrial Ecology');
+  await panel.getByRole('checkbox', { name: 'circular economy', exact: true }).press('Space');
   const query = new URL(page.url()).searchParams;
   assert.equal(query.get('type'), 'software');
   assert.equal(query.get('dept'), 'Industrial Ecology');
   assert.equal(query.get('tags'), 'circular-economy');
+  await page.keyboard.press('Escape');
   assert.ok(await projectLink(page, r9lab).isVisible());
   assert.deepEqual(errors, []);
   assert.deepEqual(external, [], 'The filter UI does not fetch assets from a CDN');
 });
 
-test('topic search is local to the picker and a checkbox applies immediately', async (t) => {
+test('topic search is local, focuses the matching checkbox, and keeps selections on Escape', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page);
-  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
+  const trigger = page.getByRole('button', { name: 'More filters', exact: true });
   await trigger.click();
-  const topicSearch = page.getByRole('searchbox', { name: 'Find a topic' });
-  assert.ok(await page.getByRole('button', { name: 'Close filters' }).evaluate((close) => close === document.activeElement));
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  const topicSearch = panel.getByRole('searchbox', { name: 'Find a topic' });
   await topicSearch.fill('CIRCULAR-econ');
   assert.equal(new URL(page.url()).search, '');
-  assert.equal(await page.getByRole('checkbox', { name: 'artificial intelligence' }).count(), 0);
-  assert.equal(await page.locator('#topic-search-status').textContent(), '1 matching topic');
+  assert.equal(await panel.getByRole('checkbox', { name: 'artificial intelligence' }).count(), 0);
   await topicSearch.press('Enter');
-  const topic = page.getByRole('checkbox', { name: 'circular economy', exact: true });
-  assert.equal(await topic.evaluate((checkbox) => checkbox === checkbox.getRootNode().activeElement), true);
+  const topic = panel.getByRole('checkbox', { name: 'circular economy', exact: true });
+  assert.ok(await topic.evaluate((checkbox) => checkbox === document.activeElement));
   await topic.press('Space');
   assert.ok(await topic.isChecked());
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
-  assert.ok(await page.getByRole('button', { name: 'Remove topic: circular economy', exact: true }).isVisible());
-
   await topicSearch.fill('no-such-topic');
-  assert.ok(await page.getByText('No topics match. Try another word.').isVisible());
-  assert.ok(await projectLink(page, r9lab).isVisible());
+  assert.ok(await panel.getByText(/No topics match/).isVisible());
   await topicSearch.press('Escape');
   await topicSearch.waitFor({ state: 'hidden' });
   assert.ok(await trigger.evaluate((button) => button === document.activeElement));
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
 });
 
-test('the mobile overlay has an explicit close action and no apply step', async (t) => {
+test('the mobile dialog can show matching projects with an explicit close action', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 568 } });
-  await openIndex(page, '?q=unmatched-test-query-9595');
-  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-  await trigger.click();
-  const panel = page.getByRole('dialog', { name: 'Filter projects' });
-  assert.equal(await page.getByRole('button', { name: 'Show results', exact: true }).count(), 0);
-  await page.getByRole('button', { name: 'Close filters' }).click();
+  await openIndex(page, '?tags=circular-economy');
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  await panel.getByRole('button', { name: /Show \d+ projects?/ }).click();
   await panel.waitFor({ state: 'hidden' });
-  assert.ok(await trigger.evaluate((element) => element === document.activeElement));
+  assert.ok(await projectLink(page, r9lab).isVisible());
   await assertNoOverflow(page);
 });
 
-test('many active filters stay compact and can be removed individually with the keyboard', async (t) => {
+test('many active filters can be removed individually with the keyboard', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page, '?q=product&type=software&dept=Industrial+Ecology&tags=artificial-intelligence,circular-economy,industrial-ecology,life-cycle-assessment,open-data,research-software');
-  const trigger = page.getByRole('button', { name: 'Filters', exact: true });
-  assert.equal(await trigger.locator('#filter-count').innerText(), '8');
-  await trigger.click();
-  const summary = await page.locator('#project-register li:not([hidden]) .project-summary').first().boundingBox();
-  assert.ok(summary && summary.y + summary.height < 680, 'Opening the overlay does not push results down');
-  await page.getByRole('button', { name: 'Close filters', exact: true }).click();
   const remove = page.getByRole('button', { name: 'Remove project type: Software', exact: true });
   await remove.focus();
   await remove.press('Enter');
   const url = new URL(page.url());
   assert.equal(url.searchParams.get('type'), null);
-  assert.equal(await trigger.locator('#filter-count').innerText(), '7');
   assert.equal(url.searchParams.get('q'), 'product');
   assert.equal(url.searchParams.get('dept'), 'Industrial Ecology');
   assert.match(url.searchParams.get('tags'), /circular-economy/);

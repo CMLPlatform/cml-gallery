@@ -53,7 +53,7 @@ body {
 
 /* biome-ignore lint/suspicious/useBaseline: unsupported browsers keep native selection */
 ::selection {
-  color: var(--ink);
+  color: var(--selection-ink);
   background: var(--selection);
 }
 
@@ -210,378 +210,6 @@ select {
   scroll-margin-top: 1rem;
 }
 
-.index-head {
-  container-type: inline-size;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 0.35rem 1rem;
-  border-top: 2px solid var(--accent);
-  padding-block: 0.45rem;
-}
-
-@media (min-width: 35.01rem) {
-  .index-head:has(.index-tools:not([hidden])) > .result-line {
-    padding-top: 0.65rem;
-  }
-}
-
-.index-tools {
-  width: min(100%, 22rem);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  align-items: start;
-  gap: 0.5rem;
-}
-
-.search-field {
-  position: relative;
-  min-width: 0;
-}
-
-.search-icon {
-  position: absolute;
-  inset-block-start: 50%;
-  inset-inline-start: 0.7rem;
-  transform: translateY(-50%);
-  color: var(--accent);
-  pointer-events: none;
-}
-
-.search-icon,
-.filter-icon {
-  flex: none;
-  width: 1.05rem;
-  height: 1.05rem;
-}
-
-.search-field input {
-  width: 100%;
-  min-width: 0;
-  min-height: 2.75rem;
-  border: 1px solid var(--control);
-  border-radius: var(--control-radius);
-  background: var(--field);
-  padding: 0.36rem 0.62rem 0.36rem 2.15rem;
-}
-
-.search-field input::placeholder {
-  color: var(--secondary);
-  opacity: 1;
-}
-
-/* Search clearing uses the same labelled control in every browser. */
-#q::-webkit-search-cancel-button {
-  appearance: none;
-}
-
-.clear-search {
-  position: absolute;
-  inset: 0 0 0 auto;
-  display: grid;
-  place-items: center;
-  width: 2.75rem;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--accent);
-  cursor: pointer;
-}
-
-.clear-search:hover {
-  color: var(--accent-hover);
-}
-
-.clear-search svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.filter-trigger,
-#clear-filters {
-  cursor: pointer;
-  min-height: 2.75rem;
-  padding: 0.44rem 0.63rem;
-  color: var(--accent);
-  background: transparent;
-  white-space: nowrap;
-}
-
-.filter-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.42rem;
-  border: 1px solid var(--control);
-  border-radius: var(--control-radius);
-  background: var(--field);
-  font-weight: 700;
-}
-
-.filter-count {
-  min-width: 1.15rem;
-  padding-inline: 0.22rem;
-  border-radius: 0.24rem;
-  background: var(--selection);
-  color: var(--selection-ink);
-  text-align: center;
-  font-size: 0.84rem;
-  font-variant-numeric: tabular-nums;
-}
-
-#filter-options {
-  --max-width: calc(100vw - var(--gutter) - var(--gutter));
-  --show-duration: 120ms;
-  --hide-duration: 0ms;
-  --wa-color-focus: var(--accent);
-  --wa-form-control-border-color: var(--control);
-  --wa-form-control-background-color: var(--field);
-  --wa-form-control-value-color: var(--ink);
-  --wa-form-control-activated-color: var(--selection-ink);
-  --wa-color-brand-on-loud: var(--selection);
-  --wa-form-control-toggle-size: 1.05rem;
-}
-
-#filter-options::part(body) {
-  width: min(23rem, var(--max-width));
-  box-sizing: border-box;
-  padding: 0;
-  border: 1px solid var(--rule);
-  border-radius: 0.75rem;
-  color: var(--ink);
-  background: var(--field);
-  box-shadow: 0 0.4rem 1rem oklch(15% 0.035 250 / 18%);
-}
-
-.filter-sheet {
-  max-block-size: min(23rem, 50dvh);
-  overflow: auto;
-  padding: 0.65rem 0.75rem 0.75rem;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  #filter-options {
-    --show-duration: 0ms;
-  }
-}
-
-@supports (width: 1cqi) {
-  .filter-actions {
-    justify-self: end;
-    width: 100cqi;
-  }
-}
-
-.filter-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  margin-bottom: 0.25rem;
-}
-
-.filter-header h2 {
-  font-size: 1.4rem;
-  letter-spacing: -0.02em;
-}
-
-.filter-dismiss {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 0;
-  border-radius: var(--control-radius);
-  background: transparent;
-  color: var(--secondary);
-  cursor: pointer;
-}
-
-.filter-dismiss svg {
-  width: 1rem;
-  height: 1rem;
-}
-
-.filter-trigger:hover,
-.filter-dismiss:hover {
-  background: var(--research-paper);
-}
-
-.filter-trigger[aria-expanded="true"] {
-  border-color: var(--accent);
-  background: var(--research-paper);
-}
-
-.filter-categories {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-  gap: 0.5rem;
-}
-
-.filter-categories label {
-  min-width: 0;
-}
-
-.filter-categories span,
-.filter-sheet legend {
-  margin-bottom: 0.25rem;
-  color: var(--secondary);
-  font-size: 0.9rem;
-  font-weight: 700;
-}
-
-.filter-categories span {
-  display: block;
-}
-
-.filter-sheet select {
-  display: block;
-  width: 100%;
-  min-height: 2.75rem;
-  margin: 0;
-  padding-inline: 0.5rem;
-  border: 1px solid var(--control);
-  border-radius: var(--control-radius);
-  background: var(--field);
-  font-size: 1rem;
-}
-
-.filter-sheet fieldset {
-  min-inline-size: 0;
-  margin: 0.65rem 0 0;
-  padding: 0;
-  border: 0;
-}
-
-.filter-sheet legend {
-  padding: 0;
-}
-
-#topic-search {
-  font-size: 1rem;
-}
-
-.topic-hint {
-  margin: 0 0 0.32rem;
-  color: var(--secondary);
-  font-size: 0.86rem;
-  line-height: 1.25;
-}
-
-.topic-options {
-  max-block-size: min(8.35rem, 24dvh);
-  overflow: auto;
-  margin-top: 0.3rem;
-}
-
-.topic-options wa-checkbox {
-  display: block;
-  border-radius: var(--control-radius);
-  font-size: 0.95rem;
-  line-height: 1.2;
-  overflow-wrap: anywhere;
-}
-
-.topic-options wa-checkbox::part(checkbox) {
-  align-items: center;
-  min-block-size: 2.75rem;
-  padding: 0.3rem 0.55rem;
-}
-
-.topic-options wa-checkbox:hover {
-  background: var(--research-paper);
-}
-
-.topic-options wa-checkbox:state(checked) {
-  --wa-form-control-value-color: var(--selection-ink);
-  background: var(--selection);
-  font-weight: 700;
-}
-
-.search-field:has(.clear-search:not([hidden])) input {
-  padding-inline-end: 2.75rem;
-}
-
-.topic-empty {
-  margin: 0;
-  padding: 0.5rem 0.25rem;
-  color: var(--secondary);
-  font-size: 0.92rem;
-}
-
-.filter-actions {
-  grid-column: 1 / -1;
-  display: flex;
-  align-items: center;
-  gap: 0.25rem 0.65rem;
-  min-width: 0;
-  color: var(--secondary);
-  overflow-wrap: anywhere;
-  font-size: 0.92rem;
-}
-
-#active-facets {
-  display: flex;
-  flex: 1 1 0%;
-  gap: 0.35rem;
-  min-width: 0;
-  overflow-x: auto;
-}
-
-@supports (scrollbar-width: thin) {
-  #active-facets {
-    scrollbar-width: thin;
-  }
-}
-
-.active-filter {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  gap: 0.35rem;
-  max-width: 100%;
-  min-height: 2.75rem;
-  padding: 0.25rem 0.47rem;
-  border: 1px solid var(--selection-edge);
-  border-radius: var(--control-radius);
-  background: var(--selection);
-  color: var(--selection-ink);
-  cursor: pointer;
-}
-
-.active-filter span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.active-filter::after {
-  content: "";
-  flex: 0 0 0.66rem;
-  height: 0.66rem;
-  background:
-    linear-gradient(45deg, transparent 44%, currentColor 45% 55%, transparent 56%),
-    linear-gradient(-45deg, transparent 44%, currentColor 45% 55%, transparent 56%);
-}
-
-.active-filter:hover {
-  background: var(--field);
-}
-
-.active-filter:focus-visible {
-  outline-offset: -2px;
-}
-
-#clear-filters {
-  flex: none;
-  border: 0;
-  padding-inline: 0.35rem;
-  text-decoration: underline;
-  text-underline-offset: 0.19em;
-}
-
 .result-line {
   color: var(--secondary);
   font-size: 0.9rem;
@@ -603,18 +231,6 @@ select {
   min-width: 0;
 }
 
-.project-entry h2 {
-  font-size: clamp(1.65rem, 3vw, 2.4rem);
-  letter-spacing: -0.024em;
-}
-
-.project-entry h2 a {
-  display: inline-block;
-  color: var(--ink);
-  text-decoration-color: var(--accent);
-  text-decoration-thickness: 1px;
-}
-
 .project-mark {
   display: inline-block;
   flex: none;
@@ -623,12 +239,6 @@ select {
   margin-inline-end: 0.4rem;
   object-fit: contain;
   vertical-align: -0.04em;
-}
-
-.project-entry h2 a:hover,
-.project-entry h2 a:focus-visible {
-  color: var(--accent);
-  text-decoration-color: currentColor;
 }
 
 .project-summary {
@@ -675,14 +285,8 @@ select {
   background: var(--research-paper);
 }
 
-.empty p,
-.catalogue-note {
+.empty p {
   margin: 0 0 0.75rem;
-}
-
-.catalogue-note {
-  color: var(--secondary);
-  margin-top: 1.25rem;
 }
 
 .detail {
@@ -694,16 +298,6 @@ select {
   align-items: center;
   min-height: 2.75rem;
   font-size: 0.96rem;
-}
-
-.detail-head {
-  padding-block: clamp(1rem, 2vw, 1.8rem) clamp(1.25rem, 4vw, 2.5rem);
-  border-bottom: 2px solid var(--ink);
-}
-
-.detail h1 {
-  font-size: clamp(2.55rem, 6.25vw, 5.5rem);
-  letter-spacing: -0.035em;
 }
 
 .detail-summary {
@@ -761,8 +355,7 @@ select {
   overflow-wrap: anywhere;
 }
 
-.prose h2,
-.reference h2 {
+.prose h2 {
   font-size: 1.8rem;
 }
 
@@ -794,12 +387,6 @@ select {
   border-bottom: 1px solid var(--rule);
   text-align: left;
   padding: 0.45rem;
-}
-
-.reference {
-  min-width: 0;
-  border-top: 1px solid var(--rule);
-  padding-top: 0.9rem;
 }
 
 .meta {
@@ -858,6 +445,22 @@ select {
   font-size: 0.92rem;
 }
 
+.footer-contribute {
+  max-width: 62ch;
+  margin-bottom: 1.4rem;
+}
+
+.footer-contribute h2 {
+  margin-bottom: 0.3rem;
+  font-size: 1.45rem;
+}
+
+.footer-contribute a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
 .footer-links {
   display: flex;
   flex-wrap: wrap;
@@ -900,15 +503,4 @@ select {
     align-items: start;
   }
 
-  .reference {
-    border-top: 0;
-    border-left: 1px solid var(--rule);
-    padding: 0 0 0 1.3rem;
-  }
-}
-
-@media (max-width: 35rem) {
-  .index-tools {
-    width: 100%;
-  }
 }

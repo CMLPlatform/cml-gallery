@@ -1,0 +1,70 @@
+---
+import { href } from '../lib/format';
+import { projectReuseNote, readableCitation } from '../lib/project-reference';
+
+interface Props {
+  projectId: string;
+  citation?: Record<string, unknown>;
+  doi?: string;
+  licence?: string;
+  dataset: boolean;
+}
+
+const { projectId, citation, doi, licence, dataset } = Astro.props;
+const reference = readableCitation(citation);
+const reuseNote = projectReuseNote(projectId);
+const doiUrl = doi ? `https://doi.org/${doi}` : undefined;
+const repository = typeof citation?.URL === 'string' && citation.URL.startsWith('https://github.com/') ? citation.URL : undefined;
+---
+
+<section class="record-citation" id="project-citation" aria-labelledby="citation-heading">
+  <h2 id="citation-heading">Citation and reuse</h2>
+  {reference ? (
+    <p class="citation-line">
+      {reference.people.length > 0 && <>{reference.people.join(', ')}{reference.year ? ' ' : '. '}</>}
+      {reference.year && <>({reference.year}).{' '}</>}
+      <cite>{reference.title}</cite>{reference.version && <> ({reference.version})</>}{reference.publisher && <>. {reference.publisher}</>}.
+      {doiUrl ? <> <a href={doiUrl}>{doi}</a></> : repository && <> <a href={repository}>Source repository</a></>}
+    </p>
+  ) : doiUrl && <p><a href={doiUrl}>{doi}</a></p>}
+  {licence && (
+    <p>Licence <a href={`https://spdx.org/licenses/${licence}.html`}>{licence}</a></p>
+  )}
+  {reuseNote && <p class="reuse-note">{reuseNote}</p>}
+  {dataset && doiUrl && (
+    <p class="reuse-note">Check the <a href={doiUrl}>dataset record</a> for release-specific reuse terms.</p>
+  )}
+  {citation && (
+    <a class="citation-download" href={href(`citations/${projectId}.csl.json`)} download>Download citation (CSL JSON)</a>
+  )}
+</section>
+
+<style>
+  .record-citation {
+    background: var(--field);
+    border-block-start: 2px solid var(--accent);
+    overflow-wrap: anywhere;
+    padding: 1rem clamp(0.75rem, 2vw, 1.15rem);
+  }
+
+  h2 {
+    font-size: clamp(1.42rem, 2.3vw, 1.8rem);
+  }
+
+  p {
+    margin: 0.68rem 0 0;
+  }
+
+  .reuse-note {
+    font-size: 0.92rem;
+    color: var(--secondary);
+  }
+
+  .citation-download {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.92rem;
+    min-block-size: 2.75rem;
+    margin-block: 0.25rem -0.5rem;
+  }
+</style>

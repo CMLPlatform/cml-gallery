@@ -2,19 +2,28 @@
 import FilterBar from "../components/FilterBar.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import Base from "../layouts/Base.astro";
-import { contributionGuide } from "../lib/format.ts";
+import { href } from "../lib/format.ts";
+import { featuredEvidenceIds, projectEvidence, projectKindLabels } from "../lib/project-presentation.ts";
 import { publishedProjects } from "../lib/projects.ts";
+import "../styles/catalogue.css";
 
 const projects = await publishedProjects();
-const kinds = { software: "Software", data: "Dataset", model: "Model", other: "Other" };
-const departments = [...new Set(projects.map(({ data }) => data.department))].sort();
-const types = [...new Set(projects.map(({ data }) => data.type))]
-  .map((value) => ({
+const types = Object.entries(projectKindLabels)
+  .map(([value, label]) => ({
     value,
-    label: value === "other" ? "Resources and other" : kinds[value],
+    label,
+    count: projects.filter(({ data }) => data.type === value).length,
   }))
-  .sort((a, b) => a.label.localeCompare(b.label));
+  .filter(({ count }) => count > 0);
+const departments = [...new Set(projects.map(({ data }) => data.department))].sort();
 const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
+const examples = featuredEvidenceIds.flatMap((id) => {
+  const project = projects.find((entry) => entry.id === id);
+  const evidence = projectEvidence(id);
+  return project && evidence ? [{ project, evidence }] : [];
+});
+const industrialEcology = projects.filter(({ data }) => data.department === 'Industrial Ecology').length;
+const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
 ---
 
 <Base title="CML Project Gallery">
@@ -22,44 +31,70 @@ const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
     <header class="intro">
       <h1 id="project-index-title" tabindex="-1">Research tools and data</h1>
       <p class="intro-description">
-        From Leiden University’s{' '}<a href="https://www.universiteitleiden.nl/en/science/environmental-sciences">Institute of Environmental Sciences (CML)</a>.
+        Explore work from Leiden University’s{' '}<a href="https://www.universiteitleiden.nl/en/science/environmental-sciences">Institute of Environmental Sciences (CML)</a>.
       </p>
+      <p class="catalogue-scope">A pilot selection of CML projects{industrialEcology > projects.length / 2 ? ', mainly in Industrial Ecology' : ''}.</p>
     </header>
 
-    <div class="index-head">
-      <p class="result-line" role="status" id="result-line">
-        {projects.length} {projects.length === 1 ? 'project' : 'projects'}
-      </p>
-      <a class="contribute" href={contributionGuide}>Contribute a project</a>
-      <FilterBar {departments} {types} {tags} />
-    </div>
+    <form class="catalogue-search" id="catalogue-search" role="search" aria-label="Projects" hidden>
+      <div class="catalogue-search-head">
+        <label for="q">Search projects</label>
+        <a href="#catalogue-results-title">Browse projects</a>
+      </div>
+      <div class="catalogue-input with-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+          <circle cx="10.8" cy="10.8" r="6.1" />
+          <path d="m15.2 15.2 4.1 4.1" />
+        </svg>
+        <input type="search" id="q" name="q" placeholder="Name, topic, author or DOI" autocomplete="off" />
+        <button id="clear-search" type="button" aria-label="Clear search" title="Clear search" hidden>
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+            <path d="m4 4 8 8m0-8-8 8" />
+          </svg>
+        </button>
+      </div>
+    </form>
+    <noscript><p><a href="#catalogue-results-title">Browse projects</a></p></noscript>
 
-    <ul class="register" id="project-register" role="list">
-      {projects.map((project) => (
-        <ProjectCard project={project} kind={project.id === 'ai4ie-resource-hub' ? 'Resource guide' : kinds[project.data.type]} />
-      ))}
-    </ul>
-
-    <div class="empty" id="empty" hidden>
-      <p>Try a shorter topic, such as recycling, or search for a project by name.</p>
-      <button id="reset-catalogue" type="button">Show all projects</button>
-    </div>
-
-    {projects.some(({ data }) => data.status === 'proposal') && (
-      <p class="catalogue-note" id="proposal-note">Proposed listings are here for discussion.</p>
+    {examples.length > 0 && (
+      <section id="catalogue-examples" class="catalogue-examples" aria-label="Examples from the projects">
+        {examples.map(({ project, evidence }) => (
+          <article class="catalogue-example">
+            <h2><a href={href(`projects/${project.id}/?from=${project.id}#${evidence.anchor}`)}>{evidence.question}</a></h2>
+            <p class="example-takeaway">{evidence.takeaway}</p>
+            {evidence.samples && (
+              <dl class="example-samples">
+                {evidence.samples.map(({ label, value }) => (
+                  <div><dt>{label}</dt><dd data-direction={value.startsWith('+') ? 'rise' : undefined}>{value}</dd></div>
+                ))}
+              </dl>
+            )}
+            <p class="example-source">
+              {project.data.name}<span aria-hidden="true"> · </span><span class="sr-only">. Source: </span><a href={evidence.sourceUrl}>{evidence.sourceLabel}</a>
+            </p>
+          </article>
+        ))}
+      </section>
     )}
+
+    <section class="catalogue-results" aria-labelledby="catalogue-results-title">
+      <header class="catalogue-results-head">
+        <h2 id="catalogue-results-title" tabindex="-1">Project catalogue</h2>
+        <p class="result-line" role="status" id="result-line">{catalogueCount}</p>
+      </header>
+      <FilterBar {departments} {types} {tags} />
+      <ul class="register" id="project-register" role="list">
+        {projects.map((project) => <ProjectCard project={project} />)}
+      </ul>
+
+      <div class="empty" id="empty" hidden>
+        <p>Try a shorter topic, such as recycling, or search for a project by name.</p>
+        <button id="reset-catalogue" type="button">Show all projects</button>
+      </div>
+
+    </section>
   </section>
 </Base>
-
-<style>
-  .contribute {
-    display: inline-flex;
-    align-items: center;
-    min-height: 2rem;
-    margin-inline-start: auto;
-    font-size: 0.9rem;
-  }
-</style>
 
 <script>
   import '../scripts/filter.js';

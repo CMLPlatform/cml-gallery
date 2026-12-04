@@ -1,6 +1,7 @@
 interface SearchRecord {
   name: string;
   search: string;
+  searchDetails?: string;
   doi?: string;
   searchAliases?: readonly string[];
 }
@@ -24,7 +25,7 @@ export function searchText({
 
 // These words frame a query without helping distinguish the projects.
 const stop = new Set(
-  "a an and are as at be by can could did do does for from had has have how i in into is it me my of on or our please should show than that the their them these they this to up use was we were what when where which who will with would you your".split(
+  "a an and are as at be by can could did do does find for from had has have how i in into is it me my of on or our please should show than that the their them these they this to up use was we were what when where which who will with would you your".split(
     " ",
   ),
 );
@@ -59,7 +60,9 @@ function words(text: string): string {
 function topicWords(text: string): string {
   return words(text)
     .replace(/\blife cycle\b/g, "lifecycle")
-    .replace(/\blca\b/g, "lifecycle assessment");
+    .replace(/\blca\b/g, "lifecycle assessment")
+    .replace(/\bdatasets\b/g, "dataset")
+    .replace(/\bresource guides\b/g, "resource guide");
 }
 
 function terms(text: string): string[] {
@@ -83,12 +86,25 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
       const name = words(record.name);
       const tokens = terms(phrase);
       const counts = countTerms(tokens);
+      const detailsOnly = new Set(
+        terms(topicWords(record.searchDetails ?? "")).filter((token) => !counts.has(token)),
+      );
+      for (const token of detailsOnly) counts.set(token, 1);
+      const length = tokens.length + detailsOnly.size;
       const aliases = new Set(record.searchAliases?.map(topicWords).filter(Boolean));
       for (const token of counts.keys()) frequency.set(token, (frequency.get(token) ?? 0) + 1);
-      totalLength += tokens.length;
+      totalLength += length;
       return [
         record,
-        { phrase, raw, compactName: name.replaceAll(" ", ""), aliases, counts, length: tokens.length },
+        {
+          phrase,
+          raw,
+          compactName: name.replaceAll(" ", ""),
+          aliases,
+          counts,
+          detailsOnly,
+          length,
+        },
       ] as const;
     }),
   );
@@ -108,6 +124,8 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
     const last = phrase.split(" ").at(-1) ?? "";
     // Require more than an incidental mention without demanding an exact sentence.
     const minimum = queryTerms.length <= 1 ? 1 : Math.max(2, Math.ceil(queryTerms.length / 3));
+    // Reviewed examples add useful vocabulary, but an incidental phrase in one is weaker evidence.
+    const detailsMinimum = Math.max(minimum, Math.ceil(queryTerms.length / 2));
     const ranked = candidates.flatMap((record) => {
       const row = index.get(record);
       if (!row) return [];
@@ -121,6 +139,7 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
       }
 
       let hits = 0;
+      let coreHits = 0;
       let score = 0;
       const lengthFactor = 1.2 * (0.25 + (0.75 * row.length) / average);
       for (const term of queryTerms) {
@@ -132,6 +151,7 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
             : [];
         if (!matches.length) continue;
         hits++;
+        if (matches.some((token) => !row.detailsOnly.has(token))) coreHits++;
         let strongest = 0;
         for (const token of matches) {
           const df = frequency.get(token) ?? 0;
@@ -141,7 +161,7 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
         }
         score += exact ? strongest : strongest * 0.5;
       }
-      return hits < minimum ? [] : [{ record, tier: 0, score }];
+      return coreHits >= minimum || hits >= detailsMinimum ? [{ record, tier: 0, score }] : [];
     });
     return ranked.sort((a, b) => b.tier - a.tier || b.score - a.score).map(({ record }) => record);
   };

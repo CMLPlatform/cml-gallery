@@ -1,19 +1,16 @@
 ---
-const regions = [
-  { name: 'Rest of Europe', place: 'the rest of Europe', change: -0.03 },
-  { name: 'China', place: 'China', change: -0.02 },
-  { name: 'United States', place: 'the United States', change: 0.01 },
-];
+import { scenarioRegions as regions, signedChange } from '../lib/project-presentation';
+
 const limit = 0.04;
 const summary = 'Two regions show a small decrease. The United States shows a small increase.';
-const reading = ({ place, change }: (typeof regions)[number]) =>
+const reading = ({ place, change }: { place: string; change: number }) =>
   `In ${place}, modelled emissions were ${Math.abs(change).toFixed(2)}% ${change < 0 ? 'lower' : 'higher'} than the baseline.`;
 ---
 
 <figure class="scenario" aria-labelledby="steel-scenario" data-steel-scenario>
   <figcaption id="steel-scenario">
-    <strong>Using more recycled steel in electrical machinery</strong>
-    <span>Modelled change in greenhouse gas emissions from the baseline</span>
+    <strong>Modelled change from baseline</strong>
+    <span>Greenhouse gas emissions from electrical machinery, by region</span>
   </figcaption>
   <ul class="comparison" role="list">
     {regions.map((region) => {
@@ -21,7 +18,7 @@ const reading = ({ place, change }: (typeof regions)[number]) =>
       return (
         <li data-region={name} data-reading={reading(region)}>
           <span>{name}</span>
-          <strong>{change < 0 ? '−' : '+'}{Math.abs(change).toFixed(2)}%</strong>
+          <strong>{signedChange(change)}</strong>
           <span
             class:list={['comparison-track', { decrease: change < 0 }]}
             style={`--span: ${(Math.abs(change) / limit) * 50}%`}
@@ -74,10 +71,17 @@ const reading = ({ place, change }: (typeof regions)[number]) =>
     border-block: 1px solid var(--rule);
   }
 
+  :global(.record-evidence) .scenario {
+    margin-block: 0.9rem 0;
+    padding: 0.65rem 0 0;
+    border-block-end: 0;
+    background: transparent;
+  }
+
   .scenario figcaption strong {
     display: block;
     font-family: var(--display);
-    font-size: 1.55rem;
+    font-size: 1.4rem;
     font-weight: 570;
     line-height: 1.1;
   }
@@ -157,7 +161,7 @@ const reading = ({ place, change }: (typeof regions)[number]) =>
     width: 100%;
     max-width: 20ch;
     border: 1px solid var(--control);
-    border-radius: 0.22rem;
+    border-radius: var(--control-radius);
     background: var(--paper);
     padding-inline: 0.4rem;
   }

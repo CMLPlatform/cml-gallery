@@ -1,0 +1,28 @@
+{
+  "known": [
+    ["https://doi.org/10.5281/zenodo.16637742", ["r9lab"]],
+    ["activity browser", ["activity-browser"]],
+    ["data fields for digital product passports", ["data-model-for-digital-product-passports"]]
+  ],
+  "browse terms": [
+    ["materials", ["r9lab"]],
+    ["laptop", ["r9lab"]],
+    ["dataset", ["cml-ia", "data-model-for-digital-product-passports", "exiobase-3"]],
+    ["resource guide", ["ai4ie-resource-hub"]]
+  ],
+  "topic": [
+    ["copper heatsink weight", ["r9lab"]],
+    ["recycled steel in electrical machinery", ["ramascene"]],
+    ["consumption emissions released abroad", ["ramascene-explorer"]],
+    ["map of tabular machine learning methods", ["ai4ie-resource-hub"]],
+    ["emissions driven by imported goods", ["exiobase-3", "ramascene-explorer"]]
+  ],
+  "task phrases": [["find data to trace a supply chain", ["exiobase-3"]]],
+  "no answer": [
+    ["where to buy reclaimed timber in Leiden", []],
+    ["download daily temperature readings for Madrid", []],
+    ["battery health test for electric bikes", []],
+    ["estimate rainfall from webcam photos", []],
+    ["find which farmer sprayed a particular field", []]
+  ]
+}

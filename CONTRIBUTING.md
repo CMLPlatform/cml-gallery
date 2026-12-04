@@ -11,9 +11,9 @@ You don't need to change the site's code.
 - Agree on the listing, wording, credit, department and links with the project
   team. If the team has not replied or declines, keep the entry in draft.
   A Gallery maintainer checks eligibility and team confirmation before merging.
-- In the prototype, `status: proposal` marks a candidate for the official
-  Gallery. It does not replace the project team's agreement to be listed.
-  Remove the label only when the listing is approved for the official Gallery.
+- In the prototype, `status: proposal` marks a listing under review.
+  It does not mean the project is unreleased, and it does not replace the
+  project team's agreement to be listed.
 
 ## Step by step
 
@@ -104,6 +104,16 @@ You don't need to change the site's code.
   deliberately doesn't run custom scripts or charting libraries — that would
   make it slower and every PR harder to review — so interactive content is
   embedded from its own host, not compiled in here.
+
+## Adding a sourced example
+
+Start with a question the project can answer and give one result with its
+units, scope and source. If a number can be mistaken for a forecast, describe
+what it measures. Keep the example's text available without JavaScript.
+
+The catalogue’s featured examples are curated in
+[`src/lib/project-presentation.ts`](src/lib/project-presentation.ts).
+An entry can have a worked example inside its own page without being featured.
 
 ## Finding a project icon or social preview
 

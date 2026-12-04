@@ -1,22 +1,15 @@
 ---
-interface Props {
-  compact?: boolean;
-}
+import { teardownParts } from '../lib/project-presentation';
 
-const { compact = false } = Astro.props;
-const parts = [
-  { name: 'Cooling fan', grams: 24 },
-  { name: 'Copper heatsink', grams: 28 },
-];
 const scale = 30;
 ---
 
-<figure class:list={['teardown', { 'teardown-preview': compact }]} id={compact ? undefined : 'teardown'}>
-  <figcaption class="teardown-title">Inside a laptop</figcaption>
+<figure class="teardown" id="teardown">
+  <figcaption class="teardown-title">Two parts from an HP ProBook 430 G2</figcaption>
   <ul class="part-masses" role="list">
-    {parts.map(({ name, grams }) => (
+    {teardownParts.map(({ label, grams }) => (
       <li>
-        <span>{name}</span>
+        <span>{label}</span>
         <strong>{grams} g</strong>
         <span class="mass-track" style={`--span: ${(grams / scale) * 100}%`} aria-hidden="true"></span>
       </li>
@@ -24,7 +17,6 @@ const scale = 30;
   </ul>
   <p class="teardown-source">
     <a href="https://app.r9lab.io/products/464">See R9lab teardown 464</a>
-    {!compact && <span> · Two parts from an HP ProBook 430 G2.</span>}
   </p>
 </figure>
 
@@ -40,7 +32,7 @@ const scale = 30;
 
   .teardown-title {
     font-family: var(--display);
-    font-size: 1.55rem;
+    font-size: 1.4rem;
     line-height: 1.05;
   }
 
@@ -80,29 +72,11 @@ const scale = 30;
     font-size: 0.9rem;
   }
 
-  .teardown-preview {
-    margin: 0;
-    padding: 0.56rem 0.65rem;
-    border-top: 2px solid var(--accent);
-    font-size: 0.84rem;
-    line-height: 1.25;
+  :global(.record-evidence) .teardown {
+    margin-block: 0.9rem 0;
+    padding: 0.65rem 0 0;
+    border-block-end: 0;
+    background: transparent;
   }
 
-  .teardown-preview .teardown-title {
-    font-size: 1.2rem;
-  }
-
-  .teardown-preview .part-masses {
-    margin-top: 0.4rem;
-    gap: 0.32rem;
-  }
-
-  .teardown-preview .mass-track {
-    height: 0.22rem;
-  }
-
-  .teardown-preview .teardown-source {
-    margin-top: 0.36rem;
-    font-size: inherit;
-  }
 </style>

@@ -5,6 +5,7 @@ searchAliases:
   - product repair
   - product teardown
   - product disassembly
+  - what goes into a laptop
 authors:
   - Simon van Lierde
 department: Industrial Ecology
@@ -29,12 +30,9 @@ resources:
 featured: true
 ---
 
-import R9labTeardown from '../../components/R9labTeardown.astro';
 import { href } from '../../lib/format';
 
-Take a product apart and record its components in R9lab. In the collection app you can log materials, weight, dimensions and photos. You can also note how the product comes apart and whether its parts can be recycled or remanufactured. The plan is to release the records as a citable dataset under CC BY 4.0. The DOI on this page cites the software.
-
-<R9labTeardown />
+Take a product apart and record its components in R9lab. In the collection app you can log materials, weight, dimensions and photos. You can also note how the product comes apart and whether its parts can be recycled or remanufactured.
 
 <a data-related-project href={href('projects/r9cam/')}>See how r9cam captures teardown photos</a>. A Raspberry Pi can photograph components at the workbench and send those images to R9lab. The public R9lab vocabulary defines product types, components and materials.
 

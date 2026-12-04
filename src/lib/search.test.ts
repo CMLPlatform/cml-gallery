@@ -108,3 +108,48 @@ it("uses explicit aliases only for the whole query and still prefers an exact ti
   assert.deepEqual(rank("grade student exams with machine learning", [hub, water]), []);
   assert.deepEqual(rank("machine learning", [water]), []);
 });
+
+it("finds displayed kinds and worked examples without admitting incidental evidence matches", () => {
+  const teardown = {
+    name: "Teardown log",
+    search: "record how products come apart",
+    searchDetails:
+      "software, materials and weight of the cooling fan and copper heatsink inside a laptop",
+  };
+  const dataset = {
+    name: "Trade tables",
+    search: "economic flows between countries",
+    searchDetails: "dataset",
+  };
+  const guide = {
+    name: "Methods hub",
+    search: "environmental impacts methods reading list",
+    searchDetails: "resource guide, tabular machine learning has the most links",
+    searchAliases: ["machine learning"],
+  };
+  const rank = createSearch([dataset, teardown, guide]);
+  for (const [query, expected] of [
+    ["materials", teardown],
+    ["laptop", teardown],
+    ["copper heatsink weight", teardown],
+    ["dataset", dataset],
+    ["datasets", dataset],
+    ["resource guide", guide],
+    ["resource guides", guide],
+    ["map of tabular machine learning methods", guide],
+    ["machine learning", guide],
+  ] as const) {
+    assert.deepEqual(rank(query), [expected], query);
+  }
+  assert.deepEqual(rank("grade student exams with machine learning"), []);
+  assert.deepEqual(rank("buy replacement battery for laptop"), []);
+  assert.deepEqual(rank("laptop", [dataset]), []);
+  assert.deepEqual(rank("trade tables"), [dataset]);
+});
+
+it("does not rank a record just because it repeats a generic request verb", () => {
+  const gallery = { name: "Gallery", search: "find data and tools" };
+  const trade = { name: "Trade tables", search: "economic flows along supply chains" };
+  const rank = createSearch([gallery, trade]);
+  assert.deepEqual(rank("find data to trace a supply chain"), [trade]);
+});

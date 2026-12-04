@@ -1,0 +1,89 @@
+---
+import { href } from '../lib/format';
+import { projectMedia } from '../lib/project-media';
+import { projectEvidence } from '../lib/project-presentation';
+import R9labTeardown from './R9labTeardown.astro';
+import RaMaSceneSteel from './RaMaSceneSteel.astro';
+
+interface Props {
+  projectId: string;
+}
+
+const { projectId } = Astro.props;
+const evidence = projectEvidence(projectId);
+const media = projectMedia(projectId)?.preview;
+const preview = media?.showOnPage ? media : undefined;
+const figures = { teardown: R9labTeardown, scenario: RaMaSceneSteel };
+const WorkedFigure = evidence?.previewKind ? figures[evidence.previewKind] : undefined;
+const cropStart = evidence?.imageCropStart;
+---
+
+{evidence && (
+  <section class="record-evidence" aria-labelledby="evidence-heading">
+    <h2 id="evidence-heading">{evidence.question}</h2>
+    <p class="takeaway">{evidence.takeaway}</p>
+    {WorkedFigure ? <WorkedFigure /> : preview ? (
+      <figure id={evidence.anchor}>
+        <div class="record-evidence-image">
+          <img
+            src={href(preview.path)}
+            width={preview.width}
+            height={preview.height}
+            style={cropStart ? `margin-block-start: -${(cropStart / preview.width) * 100}%` : undefined}
+            alt={preview.alt}
+            decoding="async"
+          />
+        </div>
+        <figcaption>
+          {preview.caption && preview.caption !== evidence.takeaway && <>{preview.caption}{' '}</>}
+          <a href={evidence.sourceUrl}>{evidence.sourceLabel}</a>
+        </figcaption>
+      </figure>
+    ) : (
+      <p class="source" id={evidence.anchor}><a href={evidence.sourceUrl}>{evidence.sourceLabel}</a></p>
+    )}
+  </section>
+)}
+
+<style>
+  .record-evidence {
+    min-width: 0;
+    background: var(--research-paper);
+    border-block-start: 2px solid var(--accent);
+    padding: clamp(0.9rem, 3vw, 1.6rem);
+  }
+
+  h2 {
+    font-size: clamp(1.45rem, 2.4vw, 2.15rem);
+    text-wrap: balance;
+  }
+
+  .takeaway {
+    margin: 0.45rem 0 0;
+    max-inline-size: 64ch;
+    text-wrap: pretty;
+  }
+
+  figure {
+    margin: 1rem 0 0;
+  }
+
+  figcaption,
+  .source {
+    font-size: 0.9rem;
+    color: var(--secondary);
+    text-wrap: pretty;
+  }
+
+  .record-evidence-image {
+    overflow: hidden;
+    border: 1px solid var(--rule);
+    margin-block-end: 0.4rem;
+  }
+
+  img {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+  }
+</style>

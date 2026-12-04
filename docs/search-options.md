@@ -1,10 +1,10 @@
 # Which search fits the gallery?
 
 Use exact-name matching and ranked keywords on the static site. The gallery
-has 12 public project records. Each record already exposes enough text to
-rank projects without downloading an index, sending a query to a service, or
-adding credentials. Keep queries shareable, apply facets to every result
-and leave the list browsable without JavaScript.
+has 12 public project records. Search uses the text on each listing, the project
+kind, and any reviewed example. The browser does not download a separate index
+or send queries to a service. Query links are shareable, filters apply to every
+result, and visitors can browse the catalogue without JavaScript.
 
 Checked tool versions on 3 December 2026.
 
@@ -57,7 +57,7 @@ It is a hand-written test set, not visitor traffic.
 | Method | Known item first | Topic first | Topic in first three | No result when none fits |
 | --- | ---: | ---: | ---: | ---: |
 | Previous literal phrase match | 2/6 | 0/12 | 0/12 | 6/6 |
-| Local exact-first keyword ranking | 6/6 | 9/12 | 10/12 | 6/6 |
+| v0.1 exact-first keyword ranking | 6/6 | 9/12 | 10/12 | 6/6 |
 | Snowflake Arctic Embed XS | 6/6 | 12/12 | 12/12 | 0/6 |
 | Multilingual E5-small | 6/6 | 12/12 | 12/12 | 0/6 |
 | BGE-small 1.5 | 6/6 | 11/12 | 12/12 | 0/6 |
@@ -88,6 +88,31 @@ The [six short queries](../scripts/search-queries-aliases.json) that prompted
 this change went from 0 to 6 first-place matches. Scores on the original
 set and holdout did not change. This fixes those short phrases, not the
 broader topic misses.
+
+## Find projects by kind or example
+
+Both the catalogue and the evaluator search the displayed type and example text.
+Terms from examples can make a result eligible when they help match at least
+half the query's content words, with at least two for a multiword query. A shared
+phrase like “machine learning” is not enough to match an exam-grading question.
+Exact project names, DOIs, and whole-query aliases still have priority.
+
+The [discovery set](../scripts/search-queries-discovery.json) includes the four
+short terms that previously failed and five new research questions. The questions
+use details from published examples and are not a measure of visitor behavior.
+
+| Query set and measure | v0.1 fields | With types and examples |
+| --- | ---: | ---: |
+| Original topic queries, relevant result first | 5/12 | 6/12 |
+| Holdout topic queries, relevant result first | 9/12 | 10/12 |
+| Discovery browse terms, relevant result first | 0/4 | 4/4 |
+| Discovery research questions, relevant result first | 0/5 | 4/5 |
+| Unanswerable queries across all three sets, no result | 16/17 | 16/17 |
+
+Known items and aliases still come first in all 21 cases. The new text helps
+with questions about the specific examples. The catalogue also finds EXIOBASE
+for “find data to trace a supply chain”. It still misses “emissions driven by
+imported goods”.
 
 ## Run the comparison
 

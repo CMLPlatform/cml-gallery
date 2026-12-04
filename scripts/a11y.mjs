@@ -21,7 +21,7 @@ const pages = (await readdir('dist', { recursive: true }))
   .filter((f) => f.endsWith('index.html'))
   .map((f) => f.replace(/index\.html$/, ''));
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_EXECUTABLE_PATH });
 let violations = 0;
 let filterStates = 0;
 
@@ -43,10 +43,10 @@ for (const colorScheme of ['light', 'dark']) {
   }
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(root);
-  const filters = page.getByRole('button', { name: 'Filters', exact: true });
+  const filters = page.getByRole('button', { name: 'More filters', exact: true });
   if (await filters.isVisible()) {
     await filters.click();
-    await page.getByRole('dialog', { name: 'Filter projects' }).waitFor();
+    await page.getByRole('dialog', { name: 'More filters' }).waitFor();
     await audit(page, `${colorScheme} / with Filters open`);
     filterStates++;
   }

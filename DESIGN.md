@@ -40,13 +40,13 @@ typography:
     letterSpacing: "-0.035em"
   detail-heading:
     fontFamily: "Newsreader Variable, Georgia, serif"
-    fontSize: "clamp(2.55rem, 6.25vw, 5.5rem)"
+    fontSize: "clamp(2.2rem, 5vw, 4.65rem)"
     fontWeight: 570
     lineHeight: 1.06
     letterSpacing: "-0.035em"
   record-title:
     fontFamily: "Newsreader Variable, Georgia, serif"
-    fontSize: "clamp(1.65rem, 3vw, 2.4rem)"
+    fontSize: "clamp(1.55rem, 2.85vw, 2.2rem)"
     fontWeight: 570
     lineHeight: 1.06
     letterSpacing: "-0.024em"
@@ -70,6 +70,16 @@ typography:
     fontSize: "1.0625rem"
     lineHeight: 1.53
     fontWeight: 400
+  evidence-heading:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "clamp(1.45rem, 2.4vw, 2.15rem)"
+    fontWeight: 570
+    lineHeight: 1.06
+  reference-heading:
+    fontFamily: "Newsreader Variable, Georgia, serif"
+    fontSize: "clamp(1.42rem, 2.3vw, 1.8rem)"
+    fontWeight: 570
+    lineHeight: 1.06
   filter-heading:
     fontFamily: "Newsreader Variable, Georgia, serif"
     fontSize: "1.4rem"
@@ -133,11 +143,10 @@ Avoid a second Projects heading above search. The heading and credit each
 fit within two lines from 320 CSS pixels at the default size. Let them wrap
 at larger text sizes without line clamping.
 
-Put Search and Filters side by side with at least 8 CSS pixels between
-their 44-pixel targets. Filters opens in an overlay below the trigger.
-Keep it inside the viewport from 320 CSS pixels and never move the
-underlying register when it opens or closes. Test with an active saved topic,
-not just an empty form.
+Put labelled Search and the project types before the featured examples.
+Use two sourced examples as the way into the unfiltered catalogue. Show the
+question, one or two useful readings, and the source. Keep a direct route
+to the register. Research examples do not appear above active results.
 
 From 48rem, give records a steady secondary column for type and authors.
 Stack that column below the summary on narrow screens. On wider detail pages
@@ -148,9 +157,9 @@ than filling its grid column.
 ## Elevation & Depth
 
 Keep the index flat. Rules separate entries and the inset form field colours
-distinguish the controls from the background. The Filters overlay uses a
-soft shadow to separate it from the underlying register. The rest of the
-page does not dim or move.
+distinguish the controls from the background. More filters is a disclosure
+on wide screens and a native dialog on a phone. Keep its count and closing
+action visible while the topics scroll.
 
 ## Shapes
 
@@ -189,44 +198,36 @@ share art when it shows the project more clearly.
 
 ### Index controls
 
-Start with Filters closed, even on a shared URL. Open one anchored Web
-Awesome popover over the results, without shifting them. Keep native Project
-type and Department pickers above the searchable topic list. Topic search
-narrows only that list. Its Web Awesome checkboxes use 44-pixel rows with
-a checkmark and sea-glass fill for selections. Close with the close button,
-Escape, or a click outside. Results update as each filter changes, with no
-submit step. Bundle only the components the catalogue uses, and theme them
-with the Gallery’s existing colours.
+Start with More filters closed, including on shared URLs. Expose project
+types directly and keep the Department and Topics controls in More filters.
+Topic search only searches the list of topic names. Filters update the
+catalogue as they change. On phones, the dialog gives its own result count,
+clear action and return to results. Escape closes it and restores focus.
 
-Keep the unfiltered index browsable without JavaScript. Rank exact DOIs
-and matching project names first and keep visual and keyboard order the
-same. Clear Search and Clear filters are separate actions. Keep a single
-strip of removable active filters so a long selection cannot push the
-first result off a phone. Mark the number of active filters beside the
-trigger. Back to results preserves the query and filters after a
-related-project link. An empty result gives a direct Show all projects
-action which resets both search and filters.
+Keep the unfiltered catalogue browsable without JavaScript. Rank exact
+DOIs and project names first and keep visual and keyboard order the same.
+Clear search and Clear filters are separate. Back to results restores the
+query, filters and originating record even after a related-project link.
+An empty result offers Show all projects.
 
 ### Register row
 
 Lead with the linked title and short purpose. Use an authentic icon where
-one is approved. Leave the space out when there isn't one. Align type and
-author, and mark proposals explicitly. On wide screens, a sourced data
-example may sit between the summary and credits if its detail page also
-carries it. If the example is too detailed for the row, link directly to
-its figure on the record and give the standalone link a 44-pixel tap
-target. Keep the credits aligned with the rest of the
-register.
+one is approved. Align type and author. Mark a listing under review without
+implying the project is unreleased. Link to evidence from a row when the
+record has it, but keep the register easy to scan.
 
 ### Project record
 
-Put the main action ahead of any preview. For a dataset with a DOI, lead
-with its dataset record. Otherwise, prefer a demo, then documentation,
-source code and a paper. Give readers separate jumps to the citation,
-related projects and resources when available. Skip the citation jump
-when the primary action already leads to the DOI.
-Keep secondary links underlined and useful without icons. Show the citation, licence, relationships and resources as text.
-Caption figures and keep the numbers or takeaway available as text.
+Use one primary external action. A dataset with a DOI leads to its record.
+Otherwise, prefer a working tool, then documentation, source or a paper.
+Place the worked example near the opening, before long prose. Keep local
+section jumps distinct from external resources and downloads.
+
+Put a readable citation, DOI, known reuse terms and CSL JSON export together.
+Say what the citation and licence cover when they apply to different
+outputs. Give related links a short explanation of the relationship.
+Caption figures and keep numbers and takeaways available as text.
 
 A social share image can identify the project or show its work. Show it
 inside the article only if it illustrates the work and adds to the text.

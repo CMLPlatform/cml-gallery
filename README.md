@@ -13,7 +13,7 @@ can showcase their work in one place.
 
 **Live demo: [cmlplatform.github.io/cml-gallery](https://cmlplatform.github.io/cml-gallery/)**
 
-[![Screenshot of the gallery landing page: a searchable, filterable list of CML projects](docs/screenshot.png)](https://cmlplatform.github.io/cml-gallery/)
+[![Screenshot of the gallery landing page: sourced research examples, search and project filters](docs/screenshot.png)](https://cmlplatform.github.io/cml-gallery/)
 
 > **Proposal-stage prototype.** Built to demonstrate an approach for discussion with the institute. It is **not an official CML site**.
 
@@ -89,14 +89,13 @@ The renderer checks the centred square crop and wide-frame text insets.
 
 ### Design notes
 
-- **Astro static site**, typed content collections, **zero client framework**.
-  The browser searches and filters the server-rendered list. The filter panel
-  and topic checkboxes use locally bundled Web Awesome components. With
-  JavaScript disabled, the full list remains browsable without search or filters.
-  Each entry shows its summary before category and credit. Search and filters
-  can be shared as a URL. An empty result can be reset to the full catalogue.
-  Project pages put the main action first and surface their citation, related
-  projects and resources when available.
+- **Astro static site**, typed content collections, no client framework.
+  The catalogue opens with sourced examples and a browsable project list.
+  Search and native filters work on that list in the browser. Queries and
+  filters can be shared as a URL. Without JavaScript, the examples, full
+  list, project records and citation downloads remain available.
+  Each record separates its main destination from its example, citations
+  and resources.
 - **Accessible by default:** semantic HTML, labelled and keyboard-navigable
   filters, visible focus, and light and dark colour schemes. CI runs axe (WCAG 2.2 AA)
   on every built page in light and dark mode.
