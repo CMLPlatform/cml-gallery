@@ -139,6 +139,7 @@
 .catalogue-results h2 {
   font-size: clamp(1.5rem, 2.8vw, 2rem);
   letter-spacing: -0.024em;
+  scroll-margin-block-start: 1rem;
 }
 
 #project-types:not([hidden]) {
@@ -147,6 +148,13 @@
   flex-wrap: wrap;
   gap: 0.4rem;
   padding-block: 0.35rem 0.75rem;
+}
+
+@container catalogue (16em <= width <= 23em) {
+  #project-types:not([hidden]):has(> :nth-child(4):last-child) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .catalogue-filters :where(button),
@@ -341,9 +349,14 @@ html:has(#filter-dialog[open]) {
 #filter-dialog .catalogue-filter-options:not([hidden]) {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  max-height: min(36rem, calc(100vh - 2px));
+  --filter-sheet-size: min(36rem, calc(100vh - 2px));
+  max-block-size: var(--filter-sheet-size);
   padding-block-end: max(0.8rem, env(safe-area-inset-bottom));
   border: 0;
+}
+
+#filter-dialog .catalogue-filter-options:has(#project-topics:not([hidden])) {
+  block-size: var(--filter-sheet-size);
 }
 
 #filter-dialog .catalogue-filter-content {
@@ -555,7 +568,7 @@ html:has(#filter-dialog[open]) {
 
 @supports (height: 100dvh) {
   #filter-dialog .catalogue-filter-options:not([hidden]) {
-    max-height: min(36rem, calc(100dvh - 2px));
+    --filter-sheet-size: min(36rem, calc(100dvh - 2px));
   }
 }
 

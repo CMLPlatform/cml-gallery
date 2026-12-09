@@ -149,7 +149,7 @@ const jumpLinks = [
                 <dt>Topics</dt>
                 <dd>
                   <ul class="record-topics" role="list">
-                    {data.tags.map((tag) => <li><a href={href(`/?tags=${encodeURIComponent(tag)}`)}>{topicLabel(tag)}</a></li>)}
+                    {data.tags.map((tag) => <li><a href={href(`/?tags=${encodeURIComponent(tag)}#catalogue-results-title`)}>{topicLabel(tag)}</a></li>)}
                   </ul>
                 </dd>
               </div>

@@ -34,7 +34,7 @@ const repository = typeof citation?.URL === 'string' && citation.URL.startsWith(
   )}
   {reuseNote && <p class="reuse-note">{reuseNote}</p>}
   {dataset && doiUrl && (
-    <p class="reuse-note">{reference ? 'Check the cited release for reuse terms.' : 'Check the dataset record for release-specific reuse terms.'}</p>
+    <p class="reuse-note">{reference ? 'Check the release’s reuse terms.' : 'Check the dataset record for release-specific reuse terms.'}</p>
   )}
   {citation && (
     <a class="citation-download" href={href(`citations/${projectId}.csl.json`)} download>Download citation (CSL JSON)</a>

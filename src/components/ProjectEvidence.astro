@@ -61,9 +61,45 @@ const cropStart = evidence?.imageCropStart;
 
 <style>
   .record-evidence {
+    position: relative;
     min-width: 0;
     border-block-start: 1px solid var(--rule);
     padding-block-start: 0.9rem;
+  }
+
+  .record-evidence:target::before {
+    position: absolute;
+    inset: -1px 0 auto;
+    block-size: 2px;
+    background: var(--selection-edge);
+    content: "";
+    transform-origin: left center;
+    pointer-events: none;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .record-evidence:target::before {
+      animation: evidence-arrival 400ms cubic-bezier(0.16, 1, 0.3, 1) both;
+    }
+  }
+
+  @keyframes evidence-arrival {
+    from {
+      background: var(--accent);
+      transform: scaleX(0.14);
+    }
+
+    to {
+      transform: scaleX(1);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .record-evidence:target::before {
+      background: Highlight;
+      forced-color-adjust: none;
+      animation: none;
+    }
   }
 
   h2 {

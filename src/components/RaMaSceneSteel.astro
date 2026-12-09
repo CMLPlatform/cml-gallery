@@ -7,7 +7,7 @@ interface Props {
 }
 const { sourceUrl, sourceLabel } = Astro.props;
 const limit = 0.04;
-const summary = 'Emissions fell in two of the three regions shown.';
+const summary = 'Of the three shown, two had lower emissions.';
 const reading = ({ place, change }: { place: string; change: number }) =>
   `In ${place}, modelled emissions were ${Math.abs(change).toFixed(2)}% ${change < 0 ? 'lower' : 'higher'} than the baseline.`;
 ---
@@ -189,6 +189,7 @@ const reading = ({ place, change }: { place: string; change: number }) =>
   .scenario-reading > * {
     grid-area: 1 / 1;
     margin: 0;
+    text-wrap: pretty;
   }
 
   .scenario-reading [aria-hidden] {

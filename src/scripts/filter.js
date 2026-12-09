@@ -61,6 +61,7 @@ function returnTarget(hash) {
 }
 
 const initialReturn = returnTarget(location.hash);
+const initialResults = location.hash === `#${resultsHeading.id}`;
 
 const cards = [...register.children].map((element) => {
   const { searchRecord, department, type, tags } = element.dataset;
@@ -341,15 +342,18 @@ updateFacetPager();
 // Font metrics can change which chips fit after the initial layout.
 document.fonts.ready.then(updateFacetPager);
 
-if (initialReturn) {
-  const { item } = initialReturn;
+if (initialReturn || initialResults) {
+  const item = initialReturn?.item;
   const link = item?.hidden ? null : item?.querySelector("[data-catalogue-link]");
   const destination = link ?? resultsHeading;
   // The browser handles the fragment after load. Do not interrupt a visitor who already moved focus.
   const focusReturned = () =>
     requestAnimationFrame(() => {
-      if (document.activeElement === document.body || document.activeElement === item)
+      const active = document.activeElement;
+      if (active === document.body || active === item || (initialResults && active === resultsHeading)) {
         destination.focus();
+        if (initialResults) destination.scrollIntoView();
+      }
     });
   if (document.readyState === "complete") focusReturned();
   else addEventListener("load", focusReturned, { once: true });

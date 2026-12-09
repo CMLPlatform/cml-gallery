@@ -219,8 +219,10 @@ share art when it shows the project more clearly.
 Start with More filters closed, including on shared URLs. Expose project
 types directly and keep the Department and Topics controls in More filters.
 Topic search matches the displayed labels and their URL terms. Keep selected
-topics visible during search, using native checks, ruled rows and a tinted selected state. Filters update the catalogue as they change. On phones, the dialog gives its own result count,
-clear action and return to results. Escape closes it and restores focus.
+topics visible during search, using native checks, ruled rows and a tinted
+selected state. On phones, keep the topic field and footer in place as matches
+change. The dialog gives its own result count, clear action and return to
+results. Escape closes it and restores focus.
 
 Keep the unfiltered catalogue browsable without JavaScript. Rank exact
 DOIs and project names first and keep visual and keyboard order the same.
@@ -249,9 +251,10 @@ Say what the citation and licence cover when they apply to different
 outputs. Give related links a short explanation of the relationship.
 Caption figures and keep numbers and takeaways available as text. Link to the
 start of the worked example so the question and context are visible. Topics
-in a record link to the matching catalogue filter.
+in a record link to the heading of the matching catalogue results.
 
-Keep navigation and result order still. In a regional comparison, the newly
+Keep navigation and result order still. A rule marks an intentional jump into
+a worked example. It appears immediately with reduced motion. In a regional comparison, the newly
 selected row can tint briefly while the values and explanation update
 immediately. With reduced motion, show the tint immediately too.
 

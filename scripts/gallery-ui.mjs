@@ -113,6 +113,19 @@ test('phone use keeps standalone controls large and separated', async (t) => {
   await assertNoOverflow(page);
 });
 
+test('the four type choices sit in two rows on a phone and one on desktop', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  const buttons = page.locator('#project-types button');
+  const rows = () => buttons.evaluateAll((items) => items.map((item) => item.getBoundingClientRect().top));
+  const [first, second, third, fourth] = await rows();
+  assert.equal(first, second);
+  assert.ok(second < third);
+  assert.equal(third, fourth);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  assert.equal(new Set(await rows()).size, 1);
+});
+
 test('390px catalogue groups discovery controls above the first project', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
@@ -444,7 +457,7 @@ test('scenario selection explains one region without hiding the comparison', asy
   await picker.press('Home');
   assert.equal(await picker.inputValue(), '');
   assert.equal(await comparison.locator('[data-selected]').count(), 0);
-  assert.match(await page.getByRole('status').innerText(), /Emissions fell in two of the three regions shown/);
+  assert.match(await page.getByRole('status').innerText(), /Of the three shown, two had lower emissions/);
 
   const fallback = await openPage(t, { javaScriptEnabled: false });
   await fallback.goto(route.href);
@@ -462,7 +475,15 @@ test('worked-example links land on the question and provenance in forced colors'
   ]) {
     await page.getByRole('link', { name: label, exact: true }).click();
     assert.equal(new URL(page.url()).hash, hash);
-    assert.ok(await page.locator(hash).getByRole('heading', { level: 2 }).isVisible());
+    const evidence = page.locator(hash);
+    assert.ok(await evidence.getByRole('heading', { level: 2 }).isVisible());
+    const rule = await evidence.evaluate((element) => {
+      const style = getComputedStyle(element, '::before');
+      return { duration: style.animationDuration, content: style.content, background: style.backgroundColor };
+    });
+    assert.equal(rule.duration, '0s');
+    assert.equal(rule.content, '""');
+    assert.notEqual(rule.background, 'rgba(0, 0, 0, 0)');
     if (track) {
       const [background, foreground] = await page.locator(track).first().evaluate((element, pseudo) => [
         getComputedStyle(element).backgroundColor, getComputedStyle(element, pseudo).backgroundColor,
@@ -473,12 +494,19 @@ test('worked-example links land on the question and provenance in forced colors'
   }
 });
 
-test('record topics open the matching catalogue filter', async (t) => {
+test('record topics open and focus the matching catalogue results at enlarged text', async (t) => {
   const page = await openPage(t);
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => {
+    document.documentElement.style.fontSize = '200%';
+  }));
   await page.goto(new URL('projects/r9lab/', root).href);
   await page.getByRole('link', { name: 'circular economy', exact: true }).click();
-  assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+  await page.waitForURL((url) => url.searchParams.get('tags') === 'circular-economy' && url.hash === '#catalogue-results-title');
   await page.getByRole('button', { name: 'Remove topic: circular economy', exact: true }).waitFor();
+  const heading = page.locator('#catalogue-results-title');
+  await page.waitForFunction(() => document.activeElement?.id === 'catalogue-results-title');
+  const box = await heading.boundingBox();
+  assert.ok(box.y >= 4 && box.y + box.height <= viewport.height, 'The matching heading and its focus ring are in view');
 });
 
 test('only the selected comparison tint animates, and reduced motion is immediate', async (t) => {
@@ -498,6 +526,24 @@ test('only the selected comparison tint animates, and reduced motion is immediat
     assert.equal(times, reducedMotion === 'reduce' ? '0s' : '0.14s');
     if (reducedMotion !== 'reduce') assert.equal(property, 'background-color');
     assert.deepEqual(await rows.first().boundingBox(), before);
+  }
+});
+
+test('worked-example jumps mark the arrival without moving the example layout', async (t) => {
+  for (const reducedMotion of ['no-preference', 'reduce']) {
+    const page = await openPage(t, { reducedMotion });
+    await page.goto(new URL('projects/r9lab/', root).href);
+    const example = page.locator('#teardown');
+    const before = await example.evaluate((element) => element.offsetTop);
+    await page.getByRole('link', { name: 'Worked example', exact: true }).click();
+    assert.equal(new URL(page.url()).hash, '#teardown');
+    const after = await example.evaluate((element) => {
+      const rule = getComputedStyle(element, '::before');
+      return { top: element.offsetTop, rule: rule.content, duration: rule.animationDuration };
+    });
+    assert.equal(after.top, before);
+    assert.equal(after.rule, '""');
+    assert.equal(after.duration, reducedMotion === 'reduce' ? '0s' : '0.4s');
   }
 });
 
@@ -595,6 +641,24 @@ test('the mobile filter dialog scrolls without moving the catalogue behind it', 
   await page.keyboard.press('Escape');
   await panel.waitFor({ state: 'hidden' });
   assert.equal(await page.evaluate(() => window.scrollY), position);
+});
+
+test('typing to filter topics does not move the focused field or sheet actions', async (t) => {
+  const page = await openPage(t, { reducedMotion: 'reduce' });
+  await openIndex(page);
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'More filters' });
+  const input = sheet.getByRole('searchbox', { name: 'Find a topic' });
+  const button = sheet.getByRole('button', { name: /Show \d+ projects?/ });
+  await input.focus();
+  const field = await input.boundingBox();
+  const action = await button.boundingBox();
+  for (const text of ['lifecycle', 'no matching topic', '']) {
+    await input.fill(text);
+    assert.ok(Math.abs((await input.boundingBox()).y - field.y) < 1, 'The topic input stays in place');
+    assert.ok(Math.abs((await button.boundingBox()).y - action.y) < 1, 'The results action stays in place');
+    assert.equal(await input.evaluate((element) => document.activeElement === element), true);
+  }
 });
 
 test('the mobile sheet has one vertical scroll area at short and tall sizes', async (t) => {
