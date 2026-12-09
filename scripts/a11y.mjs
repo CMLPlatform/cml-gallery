@@ -56,13 +56,15 @@ try {
       await openPage(page, path);
       await audit(page, `${colorScheme} /${path}`);
     }
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openPage(page, '');
-    const filters = page.getByRole('button', { name: 'More filters', exact: true });
-    await filters.click({ timeout: 5000 });
-    await page.getByRole('dialog', { name: 'More filters' }).waitFor({ timeout: 5000 });
-    await audit(page, `${colorScheme} / with Filters open`);
-    filterStates++;
+    for (const [width, state] of [[390, 'dialog'], [1280, 'disclosure']]) {
+      await page.setViewportSize({ width, height: 844 });
+      await openPage(page, '');
+      const filters = page.getByRole('button', { name: 'More filters', exact: true });
+      await filters.click({ timeout: 5000 });
+      await page.locator('#filter-options').waitFor({ timeout: 5000 });
+      await audit(page, `${colorScheme} / with Filters ${state} open`);
+      filterStates++;
+    }
     await context.close();
   }
 } finally {

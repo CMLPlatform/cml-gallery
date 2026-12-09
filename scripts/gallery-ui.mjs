@@ -450,14 +450,14 @@ test('scenario selection explains one region without hiding the comparison', asy
   await picker.focus();
   await picker.press('End');
   assert.equal(await picker.inputValue(), 'United States');
-  assert.match(await page.getByRole('status').innerText(), /United States.*0\.01% higher/);
+  assert.match(await page.locator('.scenario-explorer').getByRole('status').innerText(), /United States.*0\.01% higher/);
   assert.match(await comparison.locator('[data-selected]').innerText(), /United States/);
   assert.equal(await comparison.getByRole('listitem').count(), 3);
   assert.ok(await page.getByRole('link', { name: /Donati et al/ }).isVisible());
   await picker.press('Home');
   assert.equal(await picker.inputValue(), '');
   assert.equal(await comparison.locator('[data-selected]').count(), 0);
-  assert.match(await page.getByRole('status').innerText(), /Of the three shown, two had lower emissions/);
+  assert.match(await page.locator('.scenario-explorer').getByRole('status').innerText(), /Negative values mean lower emissions/);
 
   const fallback = await openPage(t, { javaScriptEnabled: false });
   await fallback.goto(route.href);
@@ -518,7 +518,7 @@ test('only the selected comparison tint animates, and reduced motion is immediat
     await page.getByLabel('Explore a region').selectOption({ label: 'United States' });
     const row = rows.filter({ hasText: 'United States' });
     assert.equal(await row.getAttribute('data-selected'), '');
-    assert.match(await page.getByRole('status').textContent(), /0\.01% higher/);
+    assert.match(await page.locator('.scenario-explorer').getByRole('status').textContent(), /0\.01% higher/);
     const [times, property] = await row.evaluate((element) => {
       const style = getComputedStyle(element);
       return [style.transitionDuration, style.transitionProperty];
@@ -557,7 +557,8 @@ test('proposed listings keep their status in the index and on the detail page', 
   const row = page.getByRole('listitem').filter({ has: title });
   assert.ok(await row.getByText('Gallery listing under review', { exact: true }).isVisible());
   await title.click();
-  assert.ok(await page.getByText(/Gallery listing under review/).isVisible());
+  await page.waitForURL((url) => url.pathname === projectPath(proposal));
+  await page.getByText(/Gallery listing under review/).waitFor();
 });
 
 test('the catalogue keeps its identity and reflows from 320px to desktop', async (t) => {
@@ -595,6 +596,30 @@ test('filters fit short phones and disclose in flow on desktop', async (t) => {
       await trigger.click();
     }
     await assertNoOverflow(page);
+  }
+});
+
+test('desktop filters keep a path to matching results beside the last topic', async (t) => {
+  const page = await openPage(t, { viewport: { width: 768, height: 768 } });
+  await openIndex(page);
+  const trigger = page.getByRole('button', { name: 'More filters', exact: true });
+  await trigger.click();
+  await page.getByRole('checkbox', { name: 'water quality', exact: true }).check();
+  await page.getByRole('button', { name: 'Show 1 project', exact: true }).click({ timeout: 1500 });
+  assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
+  assert.match(await page.locator('#result-line').textContent(), /^1 of /);
+  assert.ok(await page.locator('#catalogue-results-title').evaluate((heading) => heading === document.activeElement));
+});
+
+test('filter panels send zero matches to the catalogue recovery', async (t) => {
+  for (const width of [390, 768]) {
+    const page = await openPage(t, { viewport: { width, height: 768 } });
+    await openIndex(page, '?type=data');
+    await page.getByRole('button', { name: 'More filters', exact: true }).click();
+    await page.getByRole('checkbox', { name: 'Brightway', exact: true }).check();
+    await page.getByRole('button', { name: 'Back to catalogue', exact: true }).click();
+    assert.ok(await page.locator('#catalogue-results-title').evaluate((heading) => heading === document.activeElement));
+    assert.ok(await page.getByRole('button', { name: 'Show all projects', exact: true }).isVisible());
   }
 });
 
@@ -704,6 +729,68 @@ test('short phone filter dialog keeps fields and actions usable at enlarged text
     await panel.waitFor({ state: 'hidden' });
     await assertNoOverflow(page);
   }
+});
+
+test('topic search can be cleared in place without dropping a selected topic', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 568 } });
+  await openIndex(page, '?tags=circular-economy');
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  const topicSearch = panel.getByRole('searchbox', { name: 'Find a topic' });
+  await topicSearch.fill('unmatched-topic-9595');
+  await panel.getByText('No topics match. Try another word.').waitFor();
+  const clear = panel.getByRole('button', { name: 'Clear topic search', exact: true });
+  await clear.focus({ timeout: 1500 });
+  await clear.press('Enter');
+  assert.equal(await topicSearch.inputValue(), '');
+  assert.ok(await topicSearch.evaluate((input) => input === document.activeElement));
+  assert.ok(await panel.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
+  assert.ok(await panel.getByRole('checkbox', { name: 'water quality', exact: true }).isVisible());
+  assert.equal(await clear.count(), 0);
+});
+
+test('enlarged active filters show full labels at 320 pixels', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 844 } });
+  await openIndex(page, '?dept=Industrial%20Ecology&tags=circular-economy,input-output-analysis');
+  await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+  const facets = page.getByRole('group', { name: 'Active filters' });
+  const labels = await facets.locator('button span').evaluateAll((spans) =>
+    spans.map((span) => ({ text: span.textContent, fits: span.scrollWidth <= span.clientWidth + 1 })),
+  );
+  assert.equal(labels.length, 3);
+  assert.deepEqual(labels.filter(({ fits }) => !fits), []);
+  assert.ok(await page.getByRole('button', { name: 'See more active filters', exact: true }).isVisible());
+  await assertNoOverflow(page);
+});
+
+test('the active-filter pager updates when text is enlarged without resizing the viewport', async (t) => {
+  for (const [width, tags] of [[320, 'circular-economy,open-data'], [390, 'grafana,brightway']]) {
+    const page = await openPage(t, { viewport: { width, height: 844 } });
+    await openIndex(page, `?tags=${tags}`);
+    await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+    const pager = page.getByRole('button', { name: 'See more active filters', exact: true });
+    await pager.waitFor({ timeout: 5000 });
+    await pager.press('Enter');
+    const back = page.getByRole('button', { name: 'Back to first active filters', exact: true });
+    await back.waitFor();
+    assert.ok(await back.evaluate((button) => button === document.activeElement));
+  }
+});
+
+test('an unlisted URL filter remains removable without overtaking the enlarged layout', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 844 } });
+  const topic = 'unlisted' + 'x'.repeat(208);
+  await openIndex(page, `?tags=circular-economy,${topic}`);
+  await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+  const chip = page.getByRole('button', { name: `Remove topic: Unlisted: ${topic} (no projects)`, exact: true });
+  const chipBounds = await chip.boundingBox();
+  assert.ok(chipBounds && chipBounds.height < 160, 'An unavailable value must not expand the chip lane');
+  await chip.focus();
+  await chip.press('Enter');
+  assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+  assert.ok(await page.getByRole('button', { name: 'Remove topic: circular economy', exact: true })
+    .evaluate((button) => button === document.activeElement));
+  await assertNoOverflow(page);
 });
 
 test('mobile zero-result filter combinations can be recovered inside the dialog', async (t) => {
@@ -948,12 +1035,52 @@ test('records give datasets an appropriate destination and explain R9lab reuse b
   assert.ok(await cite.getByRole('link', { name: 'Download citation (CSL JSON)', exact: true }).isVisible());
 });
 
+test('readable citations copy the displayed reference with its full source address', async (t) => {
+  const page = await openPage(t);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      async writeText(text) {
+        if (document.body.hasAttribute('data-deny-copy')) throw new DOMException('Denied', 'NotAllowedError');
+        document.body.dataset.copiedCitation = text;
+      },
+    } });
+  });
+
+  for (const [id, source] of [
+    ['r9lab', `https://doi.org/${r9labReleaseDoi}`],
+    ['monitoring', citations.monitoring.citation.URL],
+  ]) {
+    await page.goto(new URL(`projects/${id}/`, root).href);
+    const citation = page.locator('#project-citation');
+    const copy = citation.getByRole('button', { name: 'Copy citation', exact: true });
+    const text = (await citation.locator('.citation-line').textContent()).replace(/\s+/g, ' ').trim();
+    const label = await citation.locator('.citation-line a').textContent();
+    await copy.focus({ timeout: 1500 });
+    await copy.press('Enter');
+    const status = citation.getByRole('status');
+    await status.getByText('Citation copied.', { exact: true }).waitFor();
+    assert.equal(await page.locator('body').getAttribute('data-copied-citation'), text.slice(0, -label.length) + source);
+    await page.locator('body').evaluate((body) => body.setAttribute('data-deny-copy', ''));
+    await copy.press('Enter');
+    await status.getByText(/Could not copy the citation/).waitFor();
+    assert.ok(await copy.evaluate((button) => button === document.activeElement));
+    assert.ok(await citation.getByRole('link', { name: 'Download citation (CSL JSON)' }).isVisible());
+  }
+
+  const unsupported = await openPage(t);
+  await unsupported.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await unsupported.goto(new URL('projects/r9lab/', root).href);
+  assert.equal(await unsupported.getByRole('button', { name: 'Copy citation' }).count(), 0);
+  assert.ok(await unsupported.getByRole('link', { name: 'Download citation (CSL JSON)' }).isVisible());
+});
+
 test('reviewed project citations download without JavaScript', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   for (const project of projects) {
     await page.goto(new URL(projectPath(project), root).href);
     const link = page.getByRole('link', { name: 'Download citation (CSL JSON)', exact: true });
     const snapshot = citations[project.id];
+    assert.equal(await page.getByRole('button', { name: 'Copy citation', exact: true }).count(), 0);
     if (!snapshot) {
       assert.equal(await link.count(), 0, project.id);
       continue;
@@ -1015,6 +1142,27 @@ test('zero-result recovery can clear facets without losing the query', async (t)
   assert.equal(new URL(page.url()).searchParams.get('type'), null);
   assert.ok(await page.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
   assert.equal(await page.locator('#catalogue-results-title').evaluate((heading) => heading === document.activeElement), true);
+});
+
+test('zero-result recovery clears an unmatched search but keeps useful facets', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?q=unmatched-test-query-9595&type=data&ref=example');
+  await page.locator('#empty').getByRole('button', { name: 'Clear search and keep filters', exact: true })
+    .click({ timeout: 1500 });
+  assert.equal(await search(page).inputValue(), '');
+  assert.equal(new URL(page.url()).search, '?ref=example&type=data');
+  assert.match(await page.locator('#result-line').textContent(), /[1-9] of/);
+  assert.ok(await page.locator('#catalogue-results-title').evaluate((heading) => heading === document.activeElement));
+});
+
+test('a topic link explains the full catalogue when scripting is unavailable', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await page.goto(new URL('projects/r9lab/', root).href);
+  await page.getByRole('link', { name: 'circular economy', exact: true }).click();
+  assert.ok(new URL(page.url()).searchParams.has('tags'));
+  assert.equal(new URL(page.url()).hash, '#catalogue-results-title');
+  await assertFullyShown(page.getByText('Search and filters are unavailable. Showing all listed projects.'), 'The unfiltered catalogue notice');
+  assert.equal(await page.locator('#result-line').textContent(), `${projects.length} projects`);
 });
 
 test('zero results offers a direct route back to the full catalogue', async (t) => {

@@ -7,7 +7,7 @@ interface Props {
 }
 const { sourceUrl, sourceLabel } = Astro.props;
 const limit = 0.04;
-const summary = 'Of the three shown, two had lower emissions.';
+const comparisonGuide = 'Negative values mean lower emissions.';
 const reading = ({ place, change }: { place: string; change: number }) =>
   `In ${place}, modelled emissions were ${Math.abs(change).toFixed(2)}% ${change < 0 ? 'lower' : 'higher'} than the baseline.`;
 ---
@@ -24,8 +24,7 @@ const reading = ({ place, change }: { place: string; change: number }) =>
       {regions.map(({ name }) => <option value={name}>{name}</option>)}
     </select>
     <div class="scenario-reading">
-      <p role="status">{summary}</p>
-      <span aria-hidden="true">{summary}</span>
+      <p role="status">{comparisonGuide}</p>
       {regions.map((region) => <span aria-hidden="true">{reading(region)}</span>)}
     </div>
   </div>
@@ -59,11 +58,11 @@ const reading = ({ place, change }: { place: string; change: number }) =>
 
   if (figure && explorer && picker && status) {
     const rows = [...figure.querySelectorAll<HTMLLIElement>('[data-region]')];
-    const summary = status.textContent;
+    const comparisonGuide = status.textContent;
     const showSelection = () => {
       for (const row of rows) row.toggleAttribute('data-selected', row.dataset.region === picker.value);
       const selected = rows.find((row) => row.hasAttribute('data-selected'));
-      status.textContent = selected?.dataset.reading ?? summary;
+      status.textContent = selected?.dataset.reading ?? comparisonGuide;
     };
 
     picker.addEventListener('change', showSelection);

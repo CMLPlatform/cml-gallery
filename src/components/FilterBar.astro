@@ -25,7 +25,6 @@ const { departments, types, tags } = Astro.props;
       <div class="catalogue-filter-content">
         <header class="catalogue-filter-head">
           <h2 id="filter-title" tabindex="-1">More filters</h2>
-          <p id="inline-filter-result-count" aria-hidden="true"></p>
           <button type="button" id="close-filter-dialog" aria-label="Close filters">
             <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
               <path d="m4 4 8 8m0-8-8 8" />
@@ -44,7 +43,14 @@ const { departments, types, tags } = Astro.props;
             <legend>Topics</legend>
             <p>Projects can match any of the topics you select.</p>
             <label for="topic-search" class="sr-only">Find a topic</label>
-            <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
+            <div class="catalogue-input">
+              <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
+              <button id="clear-topic-search" type="button" aria-label="Clear topic search" title="Clear topic search" hidden>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="m4 4 8 8m0-8-8 8" />
+                </svg>
+              </button>
+            </div>
             <div class="topic-options">
               {tags.map((tag) => (
                 <label>
@@ -60,10 +66,10 @@ const { departments, types, tags } = Astro.props;
         </div>
       </div>
       <footer class="catalogue-filter-footer">
-        <p id="filter-result-count" role="status"></p>
+        <p id="filter-result-count" role="status" aria-live="off"></p>
         <div>
           <button type="button" id="clear-sheet-filters">Clear filters</button>
-          <button type="button" id="view-filter-results">Done</button>
+          <button type="button" id="view-filter-results">Back to catalogue</button>
         </div>
       </footer>
     </section>

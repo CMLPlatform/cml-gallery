@@ -287,13 +287,13 @@ select {
   cursor: pointer;
 }
 
-#reset-empty-facets {
+#recover-empty {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--on-accent);
 }
 
-#reset-empty-facets:hover {
+#recover-empty:hover {
   background: var(--accent-hover);
 }
 

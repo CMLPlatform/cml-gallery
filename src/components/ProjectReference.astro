@@ -37,9 +37,41 @@ const repository = typeof citation?.URL === 'string' && citation.URL.startsWith(
     <p class="reuse-note">{reference ? 'Check the release’s reuse terms.' : 'Check the dataset record for release-specific reuse terms.'}</p>
   )}
   {citation && (
-    <a class="citation-download" href={href(`citations/${projectId}.csl.json`)} download>Download citation (CSL JSON)</a>
+    <div class="citation-actions">
+      {reference && <button class="citation-copy" type="button" data-copy-citation hidden>Copy citation</button>}
+      <a class="citation-download" href={href(`citations/${projectId}.csl.json`)} download>Download citation (CSL JSON)</a>
+    </div>
   )}
+  {reference && <div class="citation-copy-status" role="status" data-copy-status hidden></div>}
 </section>
+
+<script>
+  const section = document.querySelector("#project-citation");
+  const line = section?.querySelector(".citation-line");
+  const button = section?.querySelector<HTMLButtonElement>("[data-copy-citation]");
+  const status = section?.querySelector("[data-copy-status]");
+
+  if (line && button && status && typeof navigator.clipboard?.writeText === "function") {
+    const citation = line.cloneNode(true) as Element;
+    const source = citation.querySelector("a");
+    if (source) source.replaceWith(source.href);
+    const text = citation.textContent?.replace(/\s+/g, " ").trim();
+
+    if (text) {
+      button.hidden = false;
+      status.removeAttribute("hidden");
+      button.addEventListener("click", async () => {
+        status.textContent = "";
+        try {
+          await navigator.clipboard.writeText(text);
+          status.textContent = "Citation copied.";
+        } catch {
+          status.textContent = "Could not copy the citation. Select the text above or download the citation.";
+        }
+      });
+    }
+  }
+</script>
 
 <style>
   .record-citation {
@@ -62,11 +94,46 @@ const repository = typeof citation?.URL === 'string' && citation.URL.startsWith(
     color: var(--secondary);
   }
 
+  .citation-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.25rem 0.75rem;
+    margin-block-start: 0.65rem;
+  }
+
+  .citation-copy,
+  .citation-download,
+  .citation-copy-status {
+    font-size: 0.92rem;
+  }
+
+  .citation-copy,
+  .citation-download {
+    min-block-size: 2.75rem;
+  }
+
+  .citation-copy {
+    padding-inline: 0.6rem;
+    border: 1px solid var(--control);
+    border-radius: var(--control-radius);
+    background: var(--field);
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .citation-copy:hover {
+    border-color: var(--accent);
+    color: var(--accent-hover);
+  }
+
   .citation-download {
     display: inline-flex;
     align-items: center;
-    font-size: 0.92rem;
-    min-block-size: 2.75rem;
-    margin-block: 0.25rem -0.5rem;
+  }
+
+  .citation-copy-status:not(:empty) {
+    margin-block-start: 0.35rem;
+    color: var(--secondary);
   }
 </style>

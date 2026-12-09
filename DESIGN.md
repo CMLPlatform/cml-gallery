@@ -218,18 +218,20 @@ share art when it shows the project more clearly.
 
 Start with More filters closed, including on shared URLs. Expose project
 types directly and keep the Department and Topics controls in More filters.
-Topic search matches the displayed labels and their URL terms. Keep selected
+Topic search matches the displayed labels and their URL terms and can be
+cleared without closing More filters. Keep selected
 topics visible during search, using native checks, ruled rows and a tinted
 selected state. On phones, keep the topic field and footer in place as matches
-change. The dialog gives its own result count, clear action and return to
-results. Escape closes it and restores focus.
+change. Put the result count and return to the catalogue at the bottom of
+More filters on every screen. The phone dialog also has its own Clear
+filters action. Escape closes More filters and restores focus.
 
 Keep the unfiltered catalogue browsable without JavaScript. Rank exact
 DOIs and project names first and keep visual and keyboard order the same.
 Clear search and Clear filters are separate. Back to results restores the
 query, filters and originating record even after a related-project link.
-An empty result offers Show all projects. When both text and facets are set,
-also offer Clear filters to keep the text query.
+An empty result offers Show all projects. Offer to clear only the search
+or only the filters when that change would restore results.
 
 ### Register row
 
@@ -247,11 +249,13 @@ then the worked example before the long prose. Label licence-only sections
 separately from citation sections.
 
 Put a readable citation, DOI, known reuse terms and CSL JSON export together.
+Offer to copy the readable citation as plain text when the browser supports it.
 Say what the citation and licence cover when they apply to different
 outputs. Give related links a short explanation of the relationship.
 Caption figures and keep numbers and takeaways available as text. Link to the
 start of the worked example so the question and context are visible. Topics
-in a record link to the heading of the matching catalogue results.
+in a record link to the heading of the matching catalogue results. Without
+JavaScript, explain at that heading that the full catalogue is shown instead.
 
 Keep navigation and result order still. A rule marks an intentional jump into
 a worked example. It appears immediately with reduced motion. In a regional comparison, the newly

@@ -12,7 +12,9 @@ const activeActions = activeFacets.parentElement;
 const pageFacets = document.getElementById("page-active-facets");
 
 function updateFacetPager() {
-  const available = activeFacets.clientWidth + pageFacets.offsetWidth;
+  const width = activeFacets.clientWidth;
+  // A full-width lane keeps the pager on a separate row.
+  const available = width < activeActions.clientWidth ? width + pageFacets.offsetWidth : width;
   const hasOverflow = activeFacets.scrollWidth - available > 1;
   const hadFocus = document.activeElement === pageFacets;
   pageFacets.hidden = !hasOverflow;
@@ -29,7 +31,7 @@ pageFacets.addEventListener("click", () => {
   if (pageFacets.hasAttribute("data-at-end")) activeFacets.scrollLeft = 0;
   else activeFacets.scrollLeft += Math.max(1, activeFacets.clientWidth - 20);
 });
-addEventListener("resize", updateFacetPager);
+new ResizeObserver(updateFacetPager).observe(activeFacets);
 const secondaryCount = document.getElementById("filter-count");
 const secondaryCountDetail = document.getElementById("filter-count-detail");
 const resultsHeading = document.getElementById("catalogue-results-title");
@@ -37,13 +39,12 @@ const resultLine = document.getElementById("result-line");
 const empty = document.getElementById("empty");
 const emptyHelp = empty.querySelector("p");
 const defaultEmptyHelp = emptyHelp.textContent;
-const resetEmptyFacets = document.getElementById("reset-empty-facets");
+const recoverEmpty = document.getElementById("recover-empty");
 const resetCatalogue = document.getElementById("reset-catalogue");
 const clearSearch = document.getElementById("clear-search");
 const clearFilters = document.getElementById("clear-filters");
-const inlineCount = document.getElementById("inline-filter-result-count");
-const sheetCount = document.getElementById("filter-result-count");
-const applySheet = document.getElementById("view-filter-results");
+const filterPanelCount = document.getElementById("filter-result-count");
+const viewResults = document.getElementById("view-filter-results");
 const topicsField = document.getElementById("project-topics");
 const topicList = topicsField.querySelector(".topic-options");
 const register = document.getElementById("project-register");
@@ -88,13 +89,15 @@ const count = projectCount(cards.length);
 const deptLabel = document.getElementById("department-filter");
 const deptIsOptional = deptLabel.hidden;
 const topicsAreOptional = topicsField.hidden;
-const typeLabels = new Map(typeChoices.map((button) => [
-  button.dataset.typeChoice,
-  button.querySelector(".type-label")?.textContent,
-]));
+const typeLabels = new Map(
+  typeChoices.map((button) => [
+    button.dataset.typeChoice,
+    button.querySelector(".type-label")?.textContent,
+  ]),
+);
 let selectedType;
 let firstResult;
-let visibleCount;
+let emptyRecovery;
 let activeKey;
 let pendingUrlUpdate;
 let renderedFilters;
@@ -111,7 +114,10 @@ function updateUrl(filters, defer) {
       history.replaceState(history.state, "", location.pathname + search + hash);
     } catch (error) {
       // A refused History write must not interrupt filtering or result links.
-      if (!(error instanceof DOMException) || !["SecurityError", "QuotaExceededError"].includes(error.name)) {
+      if (
+        !(error instanceof DOMException) ||
+        !["SecurityError", "QuotaExceededError"].includes(error.name)
+      ) {
         throw error;
       }
     }
@@ -164,28 +170,47 @@ function restoreFilters(filters) {
 
 function updateActiveFacets(topics) {
   const facets = [
-    ...(selectedType ? [{
-      kind: "project type",
-      label: typeLabels.get(selectedType) ?? `${selectedType} (no projects)`,
-    }] : []),
-    ...(dept.value
-      ? [{ input: dept, kind: "department", label: dept.selectedOptions[0].text }]
+    ...(selectedType
+      ? [
+          {
+            kind: "project type",
+            label: typeLabels.get(selectedType) ?? `${selectedType} (no projects)`,
+            unlisted: !typeLabels.has(selectedType),
+          },
+        ]
       : []),
-    ...topics.map((input) => ({ input, kind: "topic", label: labelFor(input) })),
+    ...(dept.value
+      ? [
+          {
+            input: dept,
+            kind: "department",
+            label: dept.selectedOptions[0].text,
+            unlisted: dept.value === unlistedDepartment?.value,
+          },
+        ]
+      : []),
+    ...topics.map((input) => ({
+      input,
+      kind: "topic",
+      label: labelFor(input),
+      unlisted: unlistedTopics.has(input.value),
+    })),
   ];
-  const key = JSON.stringify(facets.map(({ kind, label }) => [kind, label]));
+  const key = JSON.stringify(facets.map(({ kind, label, unlisted }) => [kind, label, unlisted]));
   const changed = activeKey !== key;
   if (changed) {
     activeKey = key;
     activeFacets.replaceChildren(
-      ...facets.map(({ input, kind, label }, index) => {
+      ...facets.map(({ input, kind, label, unlisted }, index) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "active-filter";
-        button.setAttribute("aria-label", `Remove ${kind}: ${label}`);
-        button.title = `Remove ${kind}: ${label}`;
+        button.toggleAttribute("data-unlisted", unlisted);
+        const chipLabel = unlisted ? `Unlisted: ${label}` : label;
+        button.setAttribute("aria-label", `Remove ${kind}: ${chipLabel}`);
+        button.title = `Remove ${kind}: ${chipLabel}`;
         const text = document.createElement("span");
-        text.textContent = label;
+        text.textContent = chipLabel;
         button.append(text);
         button.addEventListener("click", () => {
           if (!input) selectedType = "";
@@ -210,7 +235,6 @@ function updateActiveFacets(topics) {
   secondaryCountDetail.textContent = secondary
     ? `${secondary} active ${secondary === 1 ? "filter" : "filters"}`
     : "";
-  return facets.length;
 }
 
 function apply({ deferUrl = false, syncUrl = true } = {}) {
@@ -229,7 +253,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
   const results = ranked.filter(({ data }) => !filters.type || data.type === filters.type);
   const visible = new Set(results);
   firstResult = results[0]?.link;
-  visibleCount = results.length;
+  const visibleCount = results.length;
 
   for (const card of cards) {
     card.element.hidden = !visible.has(card);
@@ -256,7 +280,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
     }
   }
 
-  const facetCount = updateActiveFacets(topics);
+  updateActiveFacets(topics);
   clearSearch.hidden = !q.value;
   const message = !query
     ? count
@@ -264,17 +288,28 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
       ? `${visibleCount} of ${count}`
       : "No matching projects";
   if (resultLine.textContent.trim() !== message) resultLine.textContent = message;
-  if (inlineCount.textContent !== message) inlineCount.textContent = message;
-  if (sheetCount.textContent !== message) sheetCount.textContent = message;
-  applySheet.textContent = visibleCount ? `Show ${projectCount(visibleCount)}` : "Done";
+  if (filterPanelCount.textContent !== message) filterPanelCount.textContent = message;
+  viewResults.textContent = visibleCount
+    ? `Show ${projectCount(visibleCount)}`
+    : "Back to catalogue";
   empty.hidden = visibleCount !== 0 || !query;
   if (!empty.hidden) {
-    resetEmptyFacets.hidden = !facetCount || !queryText;
-    emptyHelp.textContent = facetCount
-      ? queryText
-        ? "Try different words or change the filters."
-        : "Try fewer filters or show all projects."
-      : defaultEmptyHelp;
+    const hasFacets = Boolean(filters.type || filters.dept || filters.tags.length);
+    const matchesWithoutFacets = hasFacets && queryText && rank(queryText, cards).length > 0;
+    const matchesWithoutSearch =
+      queryText && candidates.some(({ data }) => !filters.type || data.type === filters.type);
+    emptyRecovery = matchesWithoutFacets ? "facets" : matchesWithoutSearch ? "search" : null;
+    recoverEmpty.hidden = !emptyRecovery;
+    if (emptyRecovery === "facets") {
+      recoverEmpty.textContent = "Clear filters and keep search";
+      emptyHelp.textContent = "Some projects match your search outside these filters.";
+    } else if (emptyRecovery === "search") {
+      recoverEmpty.textContent = "Clear search and keep filters";
+      emptyHelp.textContent = "Your filters have projects, but none match these search words.";
+    } else {
+      emptyHelp.textContent =
+        hasFacets && !queryText ? "Try fewer filters or show all projects." : defaultEmptyHelp;
+    }
   }
   if (syncUrl) updateUrl(filters, deferUrl);
 }
@@ -324,9 +359,13 @@ clearFilters.addEventListener("click", () => {
   resetFacets();
   (trigger.hidden ? resultsHeading : trigger).focus();
 });
-resetEmptyFacets.addEventListener("click", () => {
-  resetFacets();
-  (visibleCount ? resultsHeading : q).focus();
+recoverEmpty.addEventListener("click", () => {
+  if (emptyRecovery === "facets") resetFacets();
+  else if (emptyRecovery === "search") {
+    q.value = "";
+    apply();
+  }
+  resultsHeading.focus();
 });
 resetCatalogue.addEventListener("click", () => {
   q.value = "";
@@ -350,7 +389,11 @@ if (initialReturn || initialResults) {
   const focusReturned = () =>
     requestAnimationFrame(() => {
       const active = document.activeElement;
-      if (active === document.body || active === item || (initialResults && active === resultsHeading)) {
+      if (
+        active === document.body ||
+        active === item ||
+        (initialResults && active === resultsHeading)
+      ) {
         destination.focus();
         if (initialResults) destination.scrollIntoView();
       }
@@ -366,11 +409,13 @@ const dialog = document.getElementById("filter-dialog");
 const mobile = matchMedia("(max-width: 40rem)");
 const closeButton = document.getElementById("close-filter-dialog");
 const topicSearch = document.getElementById("topic-search");
+const clearTopicSearch = document.getElementById("clear-topic-search");
 const topicSelectionNote = document.getElementById("topic-selection-note");
 const topicEmpty = document.getElementById("topic-empty");
 const topicSearchStatus = document.getElementById("topic-search-status");
 
 function filterTopics() {
+  clearTopicSearch.hidden = !topicSearch.value;
   const words = searchWords(topicSearch.value).split(" ").filter(Boolean);
   let matched = 0;
   let retained = 0;
@@ -407,6 +452,7 @@ function closePanel(focus) {
 
 function openPanel() {
   const modal = mobile.matches && typeof dialog.showModal === "function";
+  filterPanelCount.setAttribute("aria-live", modal ? "polite" : "off");
   (modal ? dialog : inline).append(panel);
   panel.hidden = false;
   trigger.setAttribute("aria-expanded", "true");
@@ -436,7 +482,7 @@ dialog.addEventListener("cancel", (event) => {
   closePanel(trigger);
 });
 closeButton.addEventListener("click", () => closePanel(trigger));
-applySheet.addEventListener("click", () => closePanel(visibleCount ? resultsHeading : q));
+viewResults.addEventListener("click", () => closePanel(resultsHeading));
 document.getElementById("clear-sheet-filters").addEventListener("click", () => {
   resetFacets();
   if (trigger.hidden) closePanel(resultsHeading);
@@ -449,6 +495,11 @@ panel.addEventListener("keydown", (event) => {
 });
 filterTopics();
 topicSearch.addEventListener("input", filterTopics);
+clearTopicSearch.addEventListener("click", () => {
+  topicSearch.value = "";
+  topicSearch.focus();
+  filterTopics();
+});
 topicSearch.addEventListener("keydown", (event) => {
   if (event.key === "Enter" && !event.isComposing) {
     event.preventDefault();

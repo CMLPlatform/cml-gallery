@@ -98,7 +98,7 @@ The renderer checks the centred square crop and wide-frame text insets.
   filters can be shared as a URL. Without JavaScript, the full
   list, project records and citation downloads remain available.
   Each record separates its main destination from its example, citations
-  and resources.
+  and resources. Copy a readable citation as plain text or download its CSL JSON.
 - **Accessible by default:** semantic HTML, labelled and keyboard-navigable
   filters, visible focus, and light and dark colour schemes. CI runs axe (WCAG 2.2 AA)
   on every built page in light and dark mode.

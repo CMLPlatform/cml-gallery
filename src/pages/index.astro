@@ -27,7 +27,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
       <p class="intro-description">
         Explore work from Leiden University’s{' '}<a href="https://www.universiteitleiden.nl/en/science/environmental-sciences">Institute of Environmental Sciences (CML)</a>.
       </p>
-      <p class="catalogue-scope">A pilot selection of CML projects{industrialEcology > projects.length / 2 ? ', mainly in Industrial Ecology' : ''}.</p>
+      <p class="catalogue-scope">A CML pilot{industrialEcology > projects.length / 2 ? ', mainly in Industrial Ecology' : ''}.</p>
     </header>
 
     <div class="catalogue-controls">
@@ -66,7 +66,6 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
         </div>
       </form>
       <FilterBar {departments} {types} {tags} />
-      <p class="catalogue-fallback">Search and filters are unavailable. Showing all listed projects.</p>
     </div>
 
     <section class="catalogue-results" aria-labelledby="catalogue-results-title">
@@ -74,6 +73,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
         <h2 id="catalogue-results-title" tabindex="-1">Project catalogue</h2>
         <p class="result-line" role="status" id="result-line">{catalogueCount}</p>
       </header>
+      <p class="catalogue-fallback">Search and filters are unavailable. Showing all listed projects.</p>
       <ul class="register" id="project-register" role="list">
         {projects.map((project) => <ProjectCard project={project} />)}
       </ul>
@@ -81,7 +81,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
       <div class="empty" id="empty" hidden>
         <p>Try a shorter topic, such as recycling, or search for a project by name.</p>
         <div class="empty-actions">
-          <button id="reset-empty-facets" type="button" hidden>Clear filters and keep search</button>
+          <button id="recover-empty" type="button" hidden></button>
           <button id="reset-catalogue" type="button">Show all projects</button>
         </div>
       </div>
