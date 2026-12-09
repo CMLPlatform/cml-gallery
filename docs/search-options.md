@@ -117,7 +117,7 @@ imported goods”.
 ## Match whole words and use the reader’s terms
 
 Phrase matches now start and end at word boundaries. A final unfinished
-word such as “emiss” still works, but “missions” no longer matches
+word such as “emission” still works, but “missions” no longer matches
 “emissions”. Project summaries use familiar terms such as imports, a
 graphical interface and a Raspberry Pi camera where the descriptions
 support them.

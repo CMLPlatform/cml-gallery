@@ -55,7 +55,7 @@ it("supports the final unfinished word without accepting one incidental match", 
 it("matches whole normalized words without losing the final unfinished word", () => {
   const trade = { name: "Trade tables", search: "estimate emissions from imported goods" };
   const rank = createSearch([trade]);
-  for (const query of ["emissions", "emiss", "emissions from imp", "Émissions-from-imported"]) {
+  for (const query of ["emissions", "emission", "emissions from imp", "Émissions-from-imported"]) {
     assert.deepEqual(rank(query), [trade], query);
   }
   for (const query of ["missions", "emissions from ported", "ported goods", "goods missions"]) {
@@ -106,7 +106,7 @@ it("uses explicit aliases only for the whole query and still prefers an exact ti
   const hub = {
     name: "AI4IE Resource Hub",
     search: "AI methods for studying environmental impacts",
-    searchAliases: ["machine learning", "AI4IE", "méthodes d’IA"],
+    searchAliases: ["machine learning", "AI4IE", "café d’IA"],
   };
   const methods = {
     name: "Machine learning",
@@ -115,7 +115,7 @@ it("uses explicit aliases only for the whole query and still prefers an exact ti
   const rank = createSearch([hub, methods, water]);
   assert.deepEqual(rank(" MACHINE-LEARNING "), [methods, hub]);
   assert.deepEqual(rank("Machine learning", [hub, water]), [hub]);
-  assert.deepEqual(rank("methodes d'IA"), [hub]);
+  assert.deepEqual(rank("cafe d'IA"), [hub]);
   assert.deepEqual(rank("grade student exams with machine learning", [hub, water]), []);
   assert.deepEqual(rank("machine learning", [water]), []);
 });

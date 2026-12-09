@@ -398,7 +398,7 @@ test('record topics open the matching catalogue filter', async (t) => {
   await page.goto(new URL('projects/r9lab/', root).href);
   await page.getByRole('link', { name: 'circular economy', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
-  assert.ok(await page.getByRole('button', { name: 'Remove topic: circular economy', exact: true }).isVisible());
+  await page.getByRole('button', { name: 'Remove topic: circular economy', exact: true }).waitFor();
 });
 
 test('only the selected comparison tint animates, and reduced motion is immediate', async (t) => {
