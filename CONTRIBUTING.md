@@ -63,6 +63,14 @@ You don't need to change the site's code.
 3. **Write the description** below the second `---`, in Markdown. A short
    paragraph or two: what it does, who it's for, why it exists.
 
+   To link a related gallery entry from the text, use an `.mdx` file and list
+   its slug in `related`. The built-in component links to the entry when it
+   is published and shows your fallback as plain text otherwise.
+
+   ```mdx
+   <RelatedProject slug="r9cam" relatedIds={props.relatedIds} fallback="r9cam captures teardown photos">See how r9cam captures teardown photos</RelatedProject>.
+   ```
+
 4. **Check it (optional but nice).** If you have the repo cloned:
 
    ```bash

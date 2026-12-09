@@ -14,6 +14,7 @@ export const PROJECT_TYPES = ['software', 'data', 'model', 'other'] as const;
 export const SUMMARY_MAX = 160;
 
 export type Department = (typeof DEPARTMENTS)[number];
+export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 // Links render as clickable hrefs, so only web URLs: `javascript:` and `data:` would pass z.url().
 const webUrl = z.url({ protocol: /^https?$/ });

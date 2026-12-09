@@ -35,8 +35,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
         const catalogueControls = document.currentScript.parentElement;
         catalogueControls.dataset.loading = "";
         const saved = new URLSearchParams(location.search);
-        const secondaryFacets = Number(Boolean(saved.get("dept"))) +
-          new Set(saved.get("tags")?.split(",").filter(Boolean)).size;
+        const secondaryFacets = saved.get("dept") || saved.get("tags")?.split(",").some(Boolean);
         if (secondaryFacets || saved.get("type")) catalogueControls.dataset.savedFacets = "";
         if (secondaryFacets) catalogueControls.dataset.savedSecondary = "";
         // Release the reserved space if the filter script fails to load.
@@ -45,7 +44,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
       <form class="catalogue-search" id="catalogue-search" role="search" aria-label="Projects" hidden>
         <label for="q">Search projects</label>
         <div class="catalogue-search-row">
-          <div class="catalogue-input with-icon">
+          <div class="catalogue-input">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
               <circle cx="10.8" cy="10.8" r="6.1" />
               <path d="m15.2 15.2 4.1 4.1" />

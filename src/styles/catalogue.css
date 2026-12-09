@@ -86,7 +86,7 @@
   opacity: 1;
 }
 
-.catalogue-input:where(.with-icon) input {
+.catalogue-input input {
   padding-inline: 2.25rem 0.55rem;
 }
 
@@ -141,16 +141,11 @@
   letter-spacing: -0.024em;
 }
 
-.catalogue-filter-controls,
 #project-types:not([hidden]) {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem;
-}
-
-.catalogue-filter-controls {
-  justify-content: space-between;
   padding-block: 0.35rem 0.75rem;
 }
 
@@ -334,6 +329,7 @@ html:has(#filter-dialog[open]) {
   padding: 0;
   border: 1px solid var(--rule);
   border-radius: 0.75rem 0.75rem 0 0;
+  overflow: clip;
   background: var(--field);
   color: var(--ink);
 }
@@ -345,7 +341,7 @@ html:has(#filter-dialog[open]) {
 #filter-dialog .catalogue-filter-options:not([hidden]) {
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
-  max-height: min(36rem, 100vh);
+  max-height: min(36rem, calc(100vh - 2px));
   padding-block-end: max(0.8rem, env(safe-area-inset-bottom));
   border: 0;
 }
@@ -507,24 +503,8 @@ html:has(#filter-dialog[open]) {
   }
 }
 
-@supports (accent-color: auto) {
-  .topic-options input {
-    accent-color: var(--accent);
-  }
-}
-
-@supports (height: 100dvh) {
-  #filter-dialog .catalogue-filter-options:not([hidden]) {
-    max-height: min(36rem, 100dvh);
-  }
-}
-
 @media (max-height: 26rem) {
-  #filter-dialog .catalogue-filter-options:not([hidden]) {
-    grid-template-rows: minmax(min(4.5rem, 50vh), 1fr) auto;
-    overflow: auto;
-  }
-
+  /* Let the heading scroll with the fields so it cannot squeeze them out. */
   #filter-dialog .catalogue-filter-content {
     display: block;
     overflow: auto;
@@ -542,9 +522,21 @@ html:has(#filter-dialog[open]) {
   .catalogue-filter-footer button {
     overflow-wrap: anywhere;
   }
+
+  /* At large text sizes, the actions can be taller than the available space. */
+  @container catalogue (max-width: 12em) {
+    #filter-dialog .catalogue-filter-options:not([hidden]) {
+      display: block;
+      overflow: auto;
+    }
+
+    #filter-dialog .catalogue-filter-content {
+      overflow: visible;
+    }
+  }
 }
 
-@media (max-height: 14.99rem) {
+@media (max-height: 15rem) {
   #filter-dialog .catalogue-filter-options:not([hidden]) {
     display: block;
     overflow: auto;
@@ -555,9 +547,20 @@ html:has(#filter-dialog[open]) {
   }
 }
 
+@supports (accent-color: auto) {
+  .topic-options input {
+    accent-color: var(--accent);
+  }
+}
+
+@supports (height: 100dvh) {
+  #filter-dialog .catalogue-filter-options:not([hidden]) {
+    max-height: min(36rem, calc(100dvh - 2px));
+  }
+}
+
 @supports (overscroll-behavior: contain) {
-  #filter-dialog .catalogue-filter-content,
-  #filter-dialog .catalogue-filter-body {
+  #filter-dialog :is(.catalogue-filter-options, .catalogue-filter-content, .catalogue-filter-body) {
     overscroll-behavior: contain;
   }
 }

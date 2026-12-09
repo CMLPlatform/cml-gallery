@@ -4,6 +4,7 @@ import Embed from '../../components/Embed.astro';
 import Figure from '../../components/Figure.astro';
 import ProjectEvidence from '../../components/ProjectEvidence.astro';
 import ProjectReference from '../../components/ProjectReference.astro';
+import RelatedProject from '../../components/RelatedProject.astro';
 import citations from '../../data/project-citations.json' with { type: 'json' };
 import Base from '../../layouts/Base.astro';
 import { asset, href } from '../../lib/format';
@@ -106,7 +107,7 @@ const jumpLinks = [
     <div class="detail-grid">
       <section class="prose" aria-labelledby="about-project">
         <h2 id="about-project">About the project</h2>
-        <Content components={{ Embed, Figure }} />
+        <Content components={{ Embed, Figure, RelatedProject }} relatedIds={related.map(({ id }) => id)} />
       </section>
       <aside class="record-reference" aria-label="Project reference">
         {referenceLabel && (

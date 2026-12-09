@@ -105,8 +105,7 @@ The renderer checks the centred square crop and wide-frame text insets.
 - **Fonts are self-hosted** (`@fontsource`), so fonts make no third-party
   requests. Optional browser telemetry sends data to the configured ingestion proxy.
 - **Datum and the wordmark** identify the Gallery. The default share card uses
-  the same mark and fonts. With dependencies and Chromium installed, run
-  `pnpm og-card` to regenerate `public/og.png` from `docs/og-card/`.
+  the same mark and fonts.
 
 ## Deploy
 

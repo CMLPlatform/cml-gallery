@@ -1,11 +1,9 @@
 ---
 import type { CollectionEntry } from "astro:content";
-import citations from "../data/project-citations.json" with { type: "json" };
 import { href } from "../lib/format";
-import { projectCitation } from "../lib/project-citations";
 import { projectMedia } from "../lib/project-media";
-import { projectEvidence, projectKind, projectSearchDetails } from "../lib/project-presentation";
-import { searchText } from "../lib/search";
+import { projectEvidence, projectKind } from "../lib/project-presentation";
+import { projectSearchRecord } from "../lib/project-search";
 
 interface Props {
   project: CollectionEntry<"projects">;
@@ -16,8 +14,6 @@ const { data, id } = project;
 const { icon } = projectMedia(id) ?? {};
 const evidence = projectEvidence(id);
 const projectHref = href(`projects/${id}/?from=${id}`);
-const search = searchText(data);
-const citedDoi = projectCitation(citations, id, data)?.DOI;
 ---
 
 <li
@@ -26,11 +22,7 @@ const citedDoi = projectCitation(citations, id, data)?.DOI;
   data-department={data.department}
   data-type={data.type}
   data-tags={data.tags.join('|')}
-  data-search={search}
-  data-search-details={projectSearchDetails(id, data)}
-  data-search-aliases={data.searchAliases && JSON.stringify(data.searchAliases)}
-  data-doi={data.doi}
-  data-citation-doi={typeof citedDoi === 'string' && citedDoi !== data.doi ? citedDoi : undefined}
+  data-search-record={JSON.stringify(projectSearchRecord(id, data))}
 >
   <div class="project-main">
     <h3>

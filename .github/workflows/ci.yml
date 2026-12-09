@@ -32,6 +32,7 @@ jobs:
       # Builds too, so a fault outside the schema (a broken path, say) fails the PR
       # instead of the deploy on main.
       - run: pnpm run build
+      - run: node scripts/search-eval.mjs --check
       - run: pnpm exec playwright install --with-deps chromium firefox
       - name: Browser behaviour and accessibility
         run: |

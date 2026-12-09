@@ -27,8 +27,7 @@
       "height": 630,
       "alt": "On a globe, bands connect Germany to the regions where its consumption caused emissions. In 2011, 49% of Germany's footprint was released abroad.",
       "source": "https://simonvanlierde.com/ramascene-explorer/og.png",
-      "showOnPage": true,
-      "caption": "In the Explorer’s 2011 example, 49% of Germany’s consumption footprint came from emissions released abroad."
+      "showOnPage": true
     }
   },
   "ai4ie-resource-hub": {

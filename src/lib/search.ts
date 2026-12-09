@@ -1,27 +1,10 @@
-interface SearchRecord {
+export interface SearchRecord {
   name: string;
   search: string;
   searchDetails?: string;
   doi?: string;
   citationDoi?: string;
   searchAliases?: readonly string[];
-}
-
-/** The words searched on each record, shared by the register and the benchmark. */
-export function searchText({
-  name,
-  summary,
-  authors,
-  tags,
-}: {
-  name: string;
-  summary: string;
-  authors: readonly string[];
-  tags: readonly string[];
-}): string {
-  return [name, summary, ...authors, ...tags, ...tags.map((tag) => tag.replaceAll("-", " "))]
-    .join(" ")
-    .toLowerCase();
 }
 
 // These words frame a query without helping distinguish the projects.

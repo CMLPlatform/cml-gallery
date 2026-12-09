@@ -597,6 +597,23 @@ test('the mobile filter dialog scrolls without moving the catalogue behind it', 
   assert.equal(await page.evaluate(() => window.scrollY), position);
 });
 
+test('the mobile sheet has one vertical scroll area at short and tall sizes', async (t) => {
+  for (const [width, height, enlarged] of [[320, 256, true], [390, 844, false]]) {
+    const page = await openPage(t, { viewport: { width, height } });
+    await openIndex(page);
+    if (enlarged) await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+    await page.getByRole('button', { name: 'More filters', exact: true }).click();
+    const sheet = page.getByRole('dialog', { name: 'More filters' });
+    const owners = await sheet.evaluate((dialog) =>
+      [dialog, ...dialog.querySelectorAll('section, article, div')].filter((element) =>
+        /^(auto|scroll)$/.test(getComputedStyle(element).overflowY)
+        && element.scrollHeight - element.clientHeight > 1
+      ).map((element) => element.className || element.id)
+    );
+    assert.equal(owners.length, 1, `Vertical scroll owners at ${width} × ${height}: ${owners.join(', ')}`);
+  }
+});
+
 test('short phone filter dialog keeps fields and actions usable at enlarged text', async (t) => {
   for (const textSize of ['125%', '200%']) {
     const page = await openPage(t, { viewport: { width: 320, height: 256 } });
@@ -899,6 +916,7 @@ test('short research queries find their records without guessing at unrelated re
     ['steel recycling', 'ramascene'], ['recycled steel', 'ramascene'],
     ['laptop', 'r9lab'], ['materials', 'r9lab'], ['what goes into a laptop', 'r9lab'], ['resource guide', 'ai4ie-resource-hub'],
     ['database of flows between industries and countries', 'exiobase-3'],
+    ["What's inside a laptop?", 'r9lab'],
   ]) {
     await search(page).fill(q);
     const expected = new URL(`projects/${id}/`, root).pathname;

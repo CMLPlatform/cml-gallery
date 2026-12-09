@@ -149,6 +149,12 @@ check, including four release DOI lookups.
 
 ## Run the comparison
 
+The evaluator uses the same search document as the rendered catalogue. The
+document indexes each topic's displayed name once. CI runs
+`node scripts/search-eval.mjs --check` after the build and fails on a wrong first
+result or an unexpected match. Run it without `--check` for the diagnostic
+comparison.
+
 ```sh
 pnpm build
 node scripts/search-eval.mjs
@@ -167,6 +173,7 @@ and questions the published projects cannot answer. Keep the queries and
 relevance judgments separate from ranking changes. Check whether a useful
 result appears first or within three results, as well as how often the
 ranker correctly shows no answer. Check short identifiers and filter
-combinations in the browser. The [first trial](search-benchmark.md) found
+combinations in the browser. If you move a listed project back to draft,
+review any query judgments that name it. The CI check flags those explicitly. The [first trial](search-benchmark.md) found
 overlap in model scores for relevant and irrelevant projects, so a raw
 cosine cutoff is not a reliable decision on its own.

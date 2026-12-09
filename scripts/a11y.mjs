@@ -34,24 +34,39 @@ async function audit(page, label) {
   violations += result.violations.length;
 }
 
-for (const colorScheme of ['light', 'dark']) {
-  const context = await browser.newContext({ colorScheme, reducedMotion: 'reduce' });
-  const page = await context.newPage();
-  for (const path of pages) {
-    await page.goto(new URL(path, root).href);
-    await audit(page, `${colorScheme} /${path}`);
+async function openPage(page, path) {
+  const url = new URL(path, root);
+  const is404 = path === '404.html';
+  const response = await page.goto(url.href);
+  if (!response?.ok() && !(is404 && response?.status() === 404)) {
+    throw new Error(`Cannot audit ${url.href}: HTTP ${response?.status() ?? 'no response'}`);
   }
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto(root);
-  const filters = page.getByRole('button', { name: 'More filters', exact: true });
-  if (await filters.isVisible()) {
-    await filters.click();
-    await page.getByRole('dialog', { name: 'More filters' }).waitFor();
+  const main = page.getByRole('main');
+  const notFound = main.getByRole('heading', { name: 'Page not found', exact: true });
+  if (!await main.isVisible() || (await notFound.isVisible()) !== is404) {
+    throw new Error(`Cannot audit ${url.href}: expected the gallery ${is404 ? '404' : 'page'} content`);
+  }
+}
+
+try {
+  for (const colorScheme of ['light', 'dark']) {
+    const context = await browser.newContext({ colorScheme, reducedMotion: 'reduce' });
+    const page = await context.newPage();
+    for (const path of pages) {
+      await openPage(page, path);
+      await audit(page, `${colorScheme} /${path}`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await openPage(page, '');
+    const filters = page.getByRole('button', { name: 'More filters', exact: true });
+    await filters.click({ timeout: 5000 });
+    await page.getByRole('dialog', { name: 'More filters' }).waitFor({ timeout: 5000 });
     await audit(page, `${colorScheme} / with Filters open`);
     filterStates++;
+    await context.close();
   }
-  await context.close();
+} finally {
+  await browser.close();
 }
-await browser.close();
 console.log(`axe: ${pages.length} page(s) × 2 colour schemes, ${filterStates} open filter states, ${violations} violation(s).`);
 process.exit(violations ? 1 : 0);

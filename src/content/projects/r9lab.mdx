@@ -30,11 +30,9 @@ resources:
 featured: true
 ---
 
-import { href } from '../../lib/format';
-
 Take a product apart and record its components in R9lab. In the collection app you can log materials, weight, dimensions and photos. You can also note how the product comes apart and whether its parts can be recycled or remanufactured.
 
-<a data-related-project href={href('projects/r9cam/')}>See how r9cam captures teardown photos</a>. A Raspberry Pi can photograph components at the workbench and send those images to R9lab. The public R9lab vocabulary defines product types, components and materials.
+<RelatedProject slug="r9cam" relatedIds={props.relatedIds} fallback="r9cam captures teardown photos">See how r9cam captures teardown photos</RelatedProject>. A Raspberry Pi can photograph components at the workbench and send those images to R9lab. The public R9lab vocabulary defines product types, components and materials.
 
 The project aims to turn the work repairers, refurbishers and recyclers already do into data for industrial ecology and circular economy research. That includes life cycle assessment and using computer vision to analyse images.
 

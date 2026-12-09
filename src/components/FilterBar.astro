@@ -10,17 +10,14 @@ interface Props {
 const { departments, types, tags } = Astro.props;
 ---
 
-<form class="catalogue-filters" id="project-filters" aria-label="Project filters" hidden>
-  <input type="hidden" name="type" />
-  <div class="catalogue-filter-controls">
-    <div id="project-types" role="group" aria-label="Project type" hidden={types.length < 2}>
-      <button type="button" data-type-choice="" data-type-label="All types" aria-pressed="true">All types</button>
-      {types.map(({ value, label, count }) => (
-        <button type="button" data-type-choice={value} data-type-label={label} aria-pressed="false">
-          {label} <span class="type-total" aria-hidden="true">{count}</span>
-        </button>
-      ))}
-    </div>
+<section class="catalogue-filters" id="project-filters" aria-label="Project filters" hidden>
+  <div id="project-types" role="group" aria-label="Project type" hidden={types.length < 2}>
+    <button type="button" data-type-choice="" aria-pressed="true">All types</button>
+    {types.map(({ value, label, count }) => (
+      <button type="button" data-type-choice={value} aria-pressed="false">
+        <span class="type-label">{label}</span> <span class="type-total" aria-hidden="true">{count}</span>
+      </button>
+    ))}
   </div>
 
   <div id="filter-inline">
@@ -83,4 +80,4 @@ const { departments, types, tags } = Astro.props;
     </button>
     <button type="button" id="clear-filters">Clear filters</button>
   </div>
-</form>
+</section>

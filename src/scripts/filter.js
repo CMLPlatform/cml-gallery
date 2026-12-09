@@ -2,11 +2,10 @@ import { filterQuery, matchesFacets, readFilters } from "../lib/filter.ts";
 import { createSearch, searchWords } from "../lib/search.ts";
 
 const searchForm = document.getElementById("catalogue-search");
-const form = document.getElementById("project-filters");
+const filterControls = document.getElementById("project-filters");
 const q = searchForm.elements.namedItem("q");
-const dept = form.elements.namedItem("dept");
-const typeFilter = form.elements.namedItem("type");
-const typeChoices = [...form.querySelectorAll("[data-type-choice]")];
+const dept = filterControls.querySelector("select[name=dept]");
+const typeChoices = [...filterControls.querySelectorAll("[data-type-choice]")];
 const trigger = document.getElementById("filter-trigger");
 const activeFacets = document.getElementById("active-facets");
 const activeActions = activeFacets.parentElement;
@@ -64,22 +63,16 @@ function returnTarget(hash) {
 const initialReturn = returnTarget(location.hash);
 
 const cards = [...register.children].map((element) => {
-  const { citationDoi, doi, search, searchAliases, searchDetails, department, type, tags } = element.dataset;
+  const { searchRecord, department, type, tags } = element.dataset;
   const links = [...element.querySelectorAll("[data-catalogue-link]")].map((anchor) => ({
     link: anchor,
     url: new URL(anchor.href),
   }));
-  const { link } = links[0];
   return {
+    ...JSON.parse(searchRecord),
     element,
-    link,
+    link: links[0].link,
     links,
-    name: link.textContent.trim(),
-    search,
-    searchDetails,
-    searchAliases: searchAliases ? JSON.parse(searchAliases) : undefined,
-    doi,
-    citationDoi,
     data: { department, type, tags: tags.split("|").filter(Boolean) },
   };
 });
@@ -94,9 +87,11 @@ const count = projectCount(cards.length);
 const deptLabel = document.getElementById("department-filter");
 const deptIsOptional = deptLabel.hidden;
 const topicsAreOptional = topicsField.hidden;
-const typeLabels = new Map(
-  typeChoices.map((button) => [button.dataset.typeChoice, button.dataset.typeLabel]),
-);
+const typeLabels = new Map(typeChoices.map((button) => [
+  button.dataset.typeChoice,
+  button.querySelector(".type-label")?.textContent,
+]));
+let selectedType;
 let firstResult;
 let visibleCount;
 let activeKey;
@@ -128,7 +123,7 @@ function updateUrl(filters, defer) {
 
 function restoreFilters(filters) {
   q.value = filters.q;
-  typeFilter.value = filters.type;
+  selectedType = filters.type;
   if (unlistedDepartment && unlistedDepartment.value !== filters.dept) {
     unlistedDepartment.remove();
     unlistedDepartment = undefined;
@@ -167,17 +162,11 @@ function restoreFilters(filters) {
 }
 
 function updateActiveFacets(topics) {
-  const type = typeFilter.value;
   const facets = [
-    ...(type
-      ? [
-          {
-            input: typeFilter,
-            kind: "project type",
-            label: typeLabels.get(type) ?? `${type} (no projects)`,
-          },
-        ]
-      : []),
+    ...(selectedType ? [{
+      kind: "project type",
+      label: typeLabels.get(selectedType) ?? `${selectedType} (no projects)`,
+    }] : []),
     ...(dept.value
       ? [{ input: dept, kind: "department", label: dept.selectedOptions[0].text }]
       : []),
@@ -198,7 +187,8 @@ function updateActiveFacets(topics) {
         text.textContent = label;
         button.append(text);
         button.addEventListener("click", () => {
-          if (input === dept || input === typeFilter) input.value = "";
+          if (!input) selectedType = "";
+          else if (input === dept) dept.value = "";
           else {
             input.checked = false;
             filterTopics();
@@ -227,7 +217,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
   const filters = {
     q: q.value,
     dept: dept.value,
-    type: typeFilter.value,
+    type: selectedType,
     tags: topics.map((input) => input.value),
   };
   renderedFilters = filters;
@@ -317,19 +307,18 @@ clearSearch.addEventListener("click", () => {
   apply();
 });
 
-form.addEventListener("submit", (event) => event.preventDefault());
-form.addEventListener("change", (event) => {
+filterControls.addEventListener("change", (event) => {
   if (event.target === dept || event.target.name === "tags") {
     apply();
     if (event.target.name === "tags") filterTopics();
   }
 });
-for (const button of typeChoices) {
-  button.addEventListener("click", () => {
-    typeFilter.value = button.dataset.typeChoice;
-    apply();
-  });
-}
+filterControls.addEventListener("click", (event) => {
+  const button = event.target.closest("[data-type-choice]");
+  if (!button) return;
+  selectedType = button.dataset.typeChoice;
+  apply();
+});
 clearFilters.addEventListener("click", () => {
   resetFacets();
   (trigger.hidden ? resultsHeading : trigger).focus();
@@ -347,7 +336,7 @@ resetCatalogue.addEventListener("click", () => {
 restoreFilters(readFilters(location.search));
 apply();
 searchForm.hidden = false;
-form.hidden = false;
+filterControls.hidden = false;
 updateFacetPager();
 // Font metrics can change which chips fit after the initial layout.
 document.fonts.ready.then(updateFacetPager);

@@ -1,0 +1,13 @@
+---
+import { href } from '../lib/format';
+
+interface Props {
+  slug: string;
+  relatedIds: readonly string[];
+  fallback: string;
+}
+
+const { slug, relatedIds, fallback } = Astro.props;
+---
+
+{relatedIds.includes(slug) ? <a data-related-project href={href(`projects/${slug}/`)}><slot /></a> : fallback}

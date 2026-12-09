@@ -35,7 +35,7 @@ const cropStart = evidence?.imageCropStart;
           <p class="record-preview-unavailable" hidden>Preview unavailable.</p>
         </div>
         <figcaption>
-          {preview.caption && preview.caption !== evidence?.takeaway && <>{preview.caption}{' '}</>}
+          {preview.caption && <>{preview.caption}{' '}</>}
           <a href={evidence?.sourceUrl ?? preview.source}>{evidence?.sourceLabel ?? 'View the original preview'}</a>
         </figcaption>
       </figure>

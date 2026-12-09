@@ -1,11 +1,13 @@
+import type { ProjectType } from './entry.ts';
+
 export const projectKindLabels = {
   software: 'Software',
   data: 'Dataset',
   model: 'Model',
   other: 'Resource guide',
-} as const;
+} as const satisfies Record<ProjectType, string>;
 
-export function projectKind({ type }: { type: keyof typeof projectKindLabels }): string {
+export function projectKind({ type }: { type: ProjectType }): string {
   return projectKindLabels[type];
 }
 
@@ -32,7 +34,6 @@ export interface Evidence {
   previewKind?: 'teardown' | 'scenario';
   searchTerms?: readonly string[];
   summaryLink?: string;
-  figureTitle?: string;
   imageCropStart?: number;
 }
 
@@ -59,7 +60,6 @@ const researchEvidence = new Map<string, Evidence>([
     anchor: 'teardown',
     summaryLink: 'See the laptop teardown',
     previewKind: 'teardown',
-    figureTitle: 'Inside a laptop',
     searchTerms: teardownParts.map(({ label }) => label),
   }],
   ['ramascene', {
@@ -70,7 +70,6 @@ const researchEvidence = new Map<string, Evidence>([
     anchor: 'steel-scenario',
     summaryLink: 'See the recycled-steel scenario',
     previewKind: 'scenario',
-    figureTitle: 'Using more recycled steel in electrical machinery',
     searchTerms: scenarioRegions.map(({ name }) => name),
   }],
   ['ramascene-explorer', {
@@ -94,17 +93,6 @@ const researchEvidence = new Map<string, Evidence>([
 
 export function projectEvidence(id: string): Evidence | undefined {
   return researchEvidence.get(id);
-}
-
-export function projectSearchDetails(id: string, data: Parameters<typeof projectKind>[0]): string {
-  const evidence = projectEvidence(id);
-  return [
-    projectKind(data),
-    evidence?.question ?? '',
-    evidence?.takeaway ?? '',
-    evidence?.figureTitle ?? '',
-    ...(evidence?.searchTerms ?? []),
-  ].filter(Boolean).join(' ');
 }
 
 const demos = new Map<string, { label: string; url?: string }>([
