@@ -20,7 +20,7 @@ const projects = defineCollection({
 
 const trails = defineCollection({
   loader: glob({ pattern: '*.mdx', base: './src/content/trails' }),
-  schema: z.object({
+  schema: z.strictObject({
     title: z.string().trim().min(1),
     question: z.string().trim().min(1),
     thread: z.enum(['steel-wire']).optional(),

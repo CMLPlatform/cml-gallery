@@ -5,6 +5,12 @@ interface Props {
 }
 
 const { title, source } = Astro.props;
+if (typeof title !== 'string' || !title.trim()) {
+  throw new Error('Each TrailStop needs a title.');
+}
+if (Object.hasOwn(Astro.props, 'source') && (!source?.url || !source.name || !source.label)) {
+  throw new Error(`TrailStop "${title}" has a missing source. Check the key in the trail's sources.`);
+}
 ---
 
 <li class="trail-stop">
@@ -14,7 +20,7 @@ const { title, source } = Astro.props;
     <path class="lead-in" d="M52 0v5q0 5-5 7l-30 8q-5 2-5 7v5" />
   </svg>
   <div class="stop-paper">
-    <h2>{title}</h2>
+    <h2>{title.trim()}</h2>
     <div class="stop-body"><slot /></div>
     {source && (
       <p class="stop-source">
@@ -67,9 +73,9 @@ const { title, source } = Astro.props;
     max-width: 100%;
     padding: clamp(0.9rem, 3vw, 1.5rem);
     padding-inline-start: calc(clamp(0.9rem, 3vw, 1.5rem) + 0.4rem);
-    border: 1px solid var(--line);
+    border: 1px solid var(--rule);
     border-radius: 12px;
-    background: var(--surface);
+    background: var(--field);
     overflow-wrap: anywhere;
   }
 
@@ -123,10 +129,14 @@ const { title, source } = Astro.props;
     height: auto;
   }
 
+  .stop-body :global(pre) {
+    white-space: pre-wrap;
+  }
+
   .stop-body :global(summary) {
     min-height: 2.75rem;
     padding-block: 0.55rem;
-    color: var(--green);
+    color: var(--accent);
     font-weight: 700;
     cursor: pointer;
   }
@@ -138,8 +148,8 @@ const { title, source } = Astro.props;
   .stop-source {
     margin: 1rem 0 0;
     padding-block-start: 0.65rem;
-    border-block-start: 1px solid var(--line);
-    color: var(--ink-soft);
+    border-block-start: 1px solid var(--rule);
+    color: var(--secondary);
     font-size: 0.9rem;
   }
 

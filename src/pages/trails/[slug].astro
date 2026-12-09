@@ -5,7 +5,12 @@ import Base from '../../layouts/Base.astro';
 
 export async function getStaticPaths() {
   const trails = await getCollection('trails');
-  return trails.map((entry) => ({ params: { slug: entry.id }, props: { trail: entry } }));
+  return trails.map((entry) => {
+    if (!entry.body?.trim()) {
+      throw new Error(`Add at least one TrailStop to "${entry.id}".`);
+    }
+    return { params: { slug: entry.id }, props: { trail: entry } };
+  });
 }
 
 const { trail } = Astro.props;
@@ -17,7 +22,7 @@ const { Content } = await render(trail);
   <article class="detail wrap trail" data-thread={thread}>
     <header class="trail-intro">
       <h1>{title}</h1>
-      <p class="lede">{question}</p>
+      <p class="detail-summary">{question}</p>
     </header>
 
     <ol class="trail-stops" role="list">
@@ -28,29 +33,25 @@ const { Content } = await render(trail);
 
 <style>
   .trail {
-    --thread: var(--green);
+    --thread: var(--accent);
     --thread-width: 2px;
     max-width: 54rem;
   }
 
   .trail[data-thread='steel-wire'] {
-    --thread: var(--dept-ie);
+    --thread: var(--control);
     --thread-width: 3px;
   }
 
   .trail-intro {
     padding-inline-start: clamp(1.35rem, 3vw, 2rem);
+    overflow-wrap: anywhere;
   }
 
   .trail-intro h1 {
     max-width: 20ch;
     font-size: clamp(2.2rem, 5vw, 3.8rem);
     text-wrap: balance;
-  }
-
-  .trail-intro .lede {
-    max-width: 55ch;
-    margin-block-end: 0;
   }
 
   .trail-stops {
@@ -73,7 +74,7 @@ const { Content } = await render(trail);
 
   .trail :global(th),
   .trail :global(td) {
-    border-block-end: 1px solid var(--line);
+    border-block-end: 1px solid var(--rule);
     padding-block: 0.45rem;
     text-align: start;
   }
