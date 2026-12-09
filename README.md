@@ -72,6 +72,9 @@ checks, install Chromium with `pnpm exec playwright install chromium`, then
 run `pnpm run test:a11y` while the preview server is running.
 Run `node scripts/gallery-ui.mjs` against the same preview to check mobile layout,
 filtering, keyboard recovery and browsing without JavaScript.
+CI runs those browser checks in Chromium and Firefox. To run the Firefox
+checks locally, install it with `pnpm exec playwright install firefox` and set
+`GALLERY_BROWSER=firefox` when running the script.
 
 Run `pnpm run og-card` to rebuild `public/og.png` from `docs/og-card/`.
 The renderer checks the centred square crop and wide-frame text insets.
@@ -133,7 +136,9 @@ HTTPS ingestion proxy. See [the rollout and verification steps](docs/browser-tel
 Run `pnpm run citations` with [uv](https://docs.astral.sh/uv/) installed.
 The refresh uses CiteSync to look up each published entry by its project DOI
 or public GitHub repository. It skips entries without either identifier and
-never substitutes the DOI of a paper about the project. Review the diff in
+never substitutes the DOI of a paper about the project. A Zenodo concept DOI
+stays on the project listing. The citation uses the DOI for the release that
+Zenodo resolves at refresh time. Review the diff in
 `src/data/project-citations.json` before committing it. A failed look-up leaves
 an existing citation for the same source intact and exits with a nonzero status.
 Rebuild after reviewing the diff to preview the new downloads. Normal builds

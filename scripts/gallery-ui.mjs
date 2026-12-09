@@ -10,12 +10,15 @@ const root = new URL(process.argv[2] ?? 'http://localhost:4321/cml-gallery/');
 const response = await fetch(new URL('projects.json', root));
 assert.ok(response.ok, `Could not read published projects (${response.status})`);
 const projects = await response.json();
+const citations = JSON.parse(await readFile(new URL('../src/data/project-citations.json', import.meta.url), 'utf8'));
 const first = projects[0];
 const second = projects[1];
 const r9lab = projects.find(({ id }) => id === 'r9lab');
+const r9labReleaseDoi = citations.r9lab.citation.DOI;
 assert.ok(first && second && r9lab?.links.demo && r9lab.doi, 'Expected gallery records and a project with a demo and DOI');
 
 const viewport = { width: 390, height: 844 };
+const noScript = new WeakSet();
 const engine = { chromium, firefox, webkit }[process.env.GALLERY_BROWSER ?? 'chromium'];
 assert.ok(engine, 'Set GALLERY_BROWSER to chromium, firefox, or webkit');
 const browser = await engine.launch({ executablePath: process.env.GALLERY_BROWSER_PATH ?? process.env.CHROMIUM_EXECUTABLE_PATH });
@@ -36,6 +39,7 @@ function search(page) {
 async function openPage(t, options = {}) {
   const page = await browser.newPage({ viewport, ...options });
   page.setDefaultTimeout(5000);
+  if (options.javaScriptEnabled === false) noScript.add(page);
   t.after(() => page.close());
   return page;
 }
@@ -44,7 +48,7 @@ async function openIndex(page, query = '') {
   const url = new URL(root);
   url.search = query;
   await page.goto(url.href);
-  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  if (!noScript.has(page)) await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
 async function assertNoOverflow(page) {
@@ -81,10 +85,7 @@ test('the Gallery mark and tab icon share the same local asset without JavaScrip
   const image = home.locator('img');
   assert.equal(await image.getAttribute('src'), favicon.pathname);
   assert.equal(await image.getAttribute('alt'), '');
-  assert.ok(await image.evaluate(async (img) => {
-    await img.decode();
-    return img.naturalWidth > 0;
-  }));
+  assert.ok(await image.evaluate((img) => img.complete && img.naturalWidth > 0));
   assert.ok(await header.getByText('Prototype. Not an official CML site.', { exact: true }).isVisible());
   await assertNoOverflow(page);
   await page.emulateMedia({ forcedColors: 'active' });
@@ -106,7 +107,8 @@ test('phone use keeps standalone controls large and separated', async (t) => {
   ];
   for (const target of targets) {
     const rect = await target.boundingBox();
-    assert.ok(rect && rect.height >= 44 && rect.width >= 44, `Small touch target: ${target}`);
+    // Firefox reports some 44px boxes as 43.999998 after converting from layout units.
+    assert.ok(rect && Math.min(rect.height, rect.width) + 1e-4 >= 44, `Small touch target: ${target} ${JSON.stringify(rect)}`);
   }
   await assertNoOverflow(page);
 });
@@ -155,8 +157,86 @@ test('editing a returned search does not share an anchor to a now-hidden result'
   const page = await openPage(t);
   await page.goto(new URL('?q=r9lab#project-r9lab', root).href);
   await search(page).fill('EXIOBASE 3');
-  assert.equal(new URL(page.url()).hash, '#catalogue-results-title');
+  await page.waitForURL((url) => url.hash === '#catalogue-results-title');
   await projectLink(page, r9lab).waitFor({ state: 'hidden' });
+});
+
+test('rapid typing updates results immediately and saves only the finished URL', async (t) => {
+  const page = await openPage(t);
+  await page.addInitScript(() => {
+    const replace = history.replaceState.bind(history);
+    window.testHistoryWrites = 0;
+    history.replaceState = (...args) => {
+      window.testHistoryWrites++;
+      return replace(...args);
+    };
+  });
+  await openIndex(page);
+  await search(page).evaluate((input) => {
+    for (const value of ['s', 'st', 'ste', 'stee', 'steel']) {
+      input.value = value;
+      input.dispatchEvent(new Event('input'));
+    }
+  });
+  await page.getByRole('link', { name: 'RaMa-Scene', exact: true }).waitFor();
+  assert.equal(await page.locator('#result-line').textContent(), `1 of ${projects.length} projects`);
+  await page.waitForURL((url) => url.searchParams.get('q') === 'steel');
+  assert.equal(await page.evaluate(() => window.testHistoryWrites), 1);
+});
+
+test('same-document Back and Forward restore catalogue state from the URL', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?q=steel');
+  await page.keyboard.press('Tab');
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+  await page.waitForURL((url) => url.hash === '#main');
+  await search(page).fill('r9cam');
+  await page.waitForURL((url) => url.searchParams.get('q') === 'r9cam');
+  await page.goBack();
+  await page.waitForURL((url) => url.searchParams.get('q') === 'steel' && !url.hash);
+  await page.waitForFunction(() => document.querySelector('#q').value === 'steel', null, { timeout: 1500 });
+  assert.ok(await page.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
+  await page.goForward();
+  await page.waitForURL((url) => url.searchParams.get('q') === 'r9cam' && url.hash === '#main');
+  await page.waitForFunction(() => document.querySelector('#q').value === 'r9cam', null, { timeout: 1500 });
+  assert.equal(await page.locator('#project-register > li:not([hidden]) h3').textContent(), 'r9cam');
+});
+
+test('blocked URL updates do not leave the visible catalogue state stale', async (t) => {
+  const page = await openPage(t);
+  const errors = [];
+  page.on('pageerror', (error) => errors.push(error.message));
+  await page.addInitScript(() => {
+    window.testHistoryAttempts = 0;
+    history.replaceState = () => {
+      window.testHistoryAttempts++;
+      throw new DOMException('History updates blocked', 'SecurityError');
+    };
+  });
+  await openIndex(page, '?q=steel');
+  const results = page.locator('#result-line');
+  const before = await results.textContent();
+  await search(page).fill('zzzz unmatched project');
+  await page.locator('#empty').waitFor({ timeout: 1500 });
+  assert.equal(await results.textContent(), 'No matching projects');
+  assert.notEqual(await results.textContent(), before);
+  await search(page).press('Enter');
+  assert.ok(await page.evaluate(() => window.testHistoryAttempts) > 0);
+  assert.deepEqual(errors, []);
+  assert.equal(await results.textContent(), 'No matching projects');
+});
+
+test('returning to a filtered-out or escaped result restores useful keyboard focus', async (t) => {
+  const page = await openPage(t);
+  for (const [query, anchor, focus] of [
+    ['steel', 'project-r9lab', '#catalogue-results-title'],
+    ['circular', 'project-%72%39lab', '#project-r9lab h3 a'],
+  ]) {
+    const url = new URL(root);
+    url.searchParams.set('q', query);
+    await page.goto(url.href + '#' + anchor);
+    await page.waitForFunction((selector) => document.activeElement.matches(selector), focus, { timeout: 1500 });
+  }
 });
 
 test('slow search enhancement preserves catalogue position, including shared filters', async (t) => {
@@ -311,7 +391,7 @@ test('mobile detail puts the primary action above the DOI without horizontal scr
   await page.goto(new URL(projectPath(r9lab), root).href);
   const primary = page.getByRole('link', { name: 'Browse teardown records', exact: true });
   assert.equal(await primary.getAttribute('href'), 'https://app.r9lab.io/products');
-  const doi = page.getByRole('main').locator(`a[href="https://doi.org/${r9lab.doi}"]`).first();
+  const doi = page.getByRole('main').locator(`a[href="https://doi.org/${r9labReleaseDoi}"]`).first();
   assert.ok(await primary.isVisible(), 'The project demo is visible');
   assert.ok(await doi.isVisible(), 'The project DOI remains available');
   assert.ok((await primary.boundingBox()).y < (await doi.boundingBox()).y, 'The demo goes above ancillary metadata');
@@ -364,7 +444,7 @@ test('scenario selection explains one region without hiding the comparison', asy
   await picker.press('Home');
   assert.equal(await picker.inputValue(), '');
   assert.equal(await comparison.locator('[data-selected]').count(), 0);
-  assert.match(await page.getByRole('status').innerText(), /Two regions show a small decrease/);
+  assert.match(await page.getByRole('status').innerText(), /Emissions fell in two of the three regions shown/);
 
   const fallback = await openPage(t, { javaScriptEnabled: false });
   await fallback.goto(route.href);
@@ -470,6 +550,51 @@ test('filters fit short phones and disclose in flow on desktop', async (t) => {
     }
     await assertNoOverflow(page);
   }
+});
+
+test('catalogue search and scenario controls have room at 200% text', async (t) => {
+  const page = await openPage(t);
+  const enlarged = ':root { font-size: 200%; }';
+  await openIndex(page, '?q=recycling&tags=circular-economy');
+  await page.addStyleTag({ content: enlarged });
+  const input = await search(page).boundingBox();
+  const clear = await page.getByRole('button', { name: 'Clear search', exact: true }).boundingBox();
+  const filters = await page.getByRole('button', { name: 'More filters', exact: true }).boundingBox();
+  assert.ok(clear.x > input.x && clear.x + clear.width <= input.x + input.width + 1, 'The clear action fits inside search');
+  assert.ok(filters.y >= input.y + input.height, 'Filters move below search when text needs the room');
+  await assertNoOverflow(page);
+
+  for (const width of [390, 960]) {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto(new URL('projects/ramascene/', root).href);
+    await page.addStyleTag({ content: enlarged });
+    const picker = page.getByRole('combobox', { name: 'Explore a region' });
+    await picker.waitFor();
+    assert.ok((await picker.boundingBox()).width >= 240, `The selected region has room at ${width}px`);
+    await picker.selectOption('China');
+    assert.match(await page.locator('.scenario-explorer [role="status"]').textContent(), /China/);
+    await assertNoOverflow(page);
+  }
+});
+
+test('the mobile filter dialog scrolls without moving the catalogue behind it', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  const position = await page.evaluate(() => window.scrollY);
+  await page.mouse.move(160, 20);
+  await page.mouse.wheel(0, 500);
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.evaluate(() => window.scrollY), position);
+  const body = panel.locator('.catalogue-filter-body');
+  const area = await body.boundingBox();
+  await page.mouse.move(area.x + area.width / 2, area.y + area.height / 2);
+  await page.mouse.wheel(0, 400);
+  await page.waitForFunction(() => document.querySelector('#filter-dialog .catalogue-filter-body').scrollTop > 0);
+  await page.keyboard.press('Escape');
+  await panel.waitFor({ state: 'hidden' });
+  assert.equal(await page.evaluate(() => window.scrollY), position);
 });
 
 test('short phone filter dialog keeps fields and actions usable at enlarged text', async (t) => {
@@ -589,7 +714,7 @@ test('both palettes meet contrast targets for text, controls and focused states'
   }
 });
 
-test('project resources link the gallery records and keep the original R9lab citation', async (t) => {
+test('project resources link related records and keep verified citation destinations', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   await page.goto(new URL('projects/r9lab/', root).href);
   const related = page.getByRole('region', { name: 'Related projects' });
@@ -597,14 +722,18 @@ test('project resources link the gallery records and keep the original R9lab cit
   assert.ok(await related.getByRole('link', { name: 'r9cam', exact: true }).isVisible());
   assert.equal(await resources.getByRole('link', { name: 'R9lab vocabulary' }).getAttribute('href'),
     'https://github.com/simonvanlierde/r9lab-vocabulary');
-  assert.ok(await page.getByRole('link', { name: r9lab.doi, exact: true }).isVisible());
+  assert.ok(await page.getByRole('link', { name: r9labReleaseDoi, exact: true }).isVisible());
 
   await page.goto(new URL('projects/ramascene/', root).href);
+  assert.equal(await page.locator('.primary-action').getAttribute('href'), 'https://rama-scene.readthedocs.io/en/latest/');
+  assert.equal(await resources.getByRole('link', { name: 'Read the paper' }).getAttribute('href'), 'https://doi.org/10.1111/jiec.13046');
+  assert.match(await page.locator('#steel-scenario-caption').textContent(), /Total production greenhouse gas emissions by region/);
+  assert.equal(await page.getByRole('link', { name: 'open RaMa-Scene Explorer' }).getAttribute('href'), new URL('projects/ramascene-explorer/', root).pathname);
   await related.getByRole('link', { name: 'RaMa-Scene Explorer' }).click();
   assert.equal(new URL(page.url()).pathname, new URL('projects/ramascene-explorer/', root).pathname);
   assert.ok(await related.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
   assert.ok(await resources.getByRole('link', { name: 'Scenario definitions' }).isVisible());
-  assert.ok(await page.getByRole('link', { name: '10.5281/zenodo.23461260', exact: true }).isVisible());
+  assert.ok(await page.getByRole('link', { name: citations['ramascene-explorer'].citation.DOI, exact: true }).isVisible());
 });
 
 test('reviewed logos and share images are served locally with the gallery fallback elsewhere', async (t) => {
@@ -641,10 +770,7 @@ test('reviewed logos and share images are served locally with the gallery fallba
     const preview = page.locator('#project-preview');
     assert.equal(await preview.isVisible(), id !== 'r9lab');
     if (id !== 'r9lab') {
-      assert.ok(await preview.locator('img').evaluate(async (img) => {
-        await img.decode();
-        return img.naturalWidth === 1200;
-      }));
+      assert.ok(await preview.locator('img').evaluate((img) => img.complete && img.naturalWidth === 1200));
     }
 
     await openIndex(page);
@@ -656,10 +782,7 @@ test('reviewed logos and share images are served locally with the gallery fallba
   const mark = activityTitle.locator('img');
   assert.equal(await mark.getAttribute('src'), activityIcon);
   assert.equal(await mark.getAttribute('alt'), '');
-  assert.ok(await mark.evaluate(async (img) => {
-    await img.decode();
-    return img.naturalWidth === 64 && img.naturalHeight === 64;
-  }));
+  assert.ok(await mark.evaluate((img) => img.complete && img.naturalWidth === 64 && img.naturalHeight === 64));
   await activityTitle.click();
   assert.equal(await page.locator('.detail-title img').getAttribute('src'), activityIcon);
   assert.equal(await localShare(), fallback.href);
@@ -746,7 +869,6 @@ test('records give datasets an appropriate destination and explain R9lab reuse b
 
 test('reviewed project citations download without JavaScript', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
-  const citations = JSON.parse(await readFile(new URL('../src/data/project-citations.json', import.meta.url), 'utf8'));
   for (const project of projects) {
     await page.goto(new URL(projectPath(project), root).href);
     const link = page.getByRole('link', { name: 'Download citation (CSL JSON)', exact: true });
@@ -760,6 +882,10 @@ test('reviewed project citations download without JavaScript', async (t) => {
     const response = await page.request.get(new URL(href, root).href);
     assert.ok(response.ok(), project.id);
     assert.deepEqual(await response.json(), [snapshot.citation]);
+    if (snapshot.citation.DOI) {
+      const doi = page.locator('#project-citation').getByRole('link', { name: snapshot.citation.DOI, exact: true });
+      assert.equal(await doi.getAttribute('href'), `https://doi.org/${snapshot.citation.DOI}`);
+    }
   }
 });
 
@@ -772,6 +898,7 @@ test('short research queries find their records without guessing at unrelated re
     ['DPP', 'data-model-for-digital-product-passports'], ['machine learning', 'ai4ie-resource-hub'],
     ['steel recycling', 'ramascene'], ['recycled steel', 'ramascene'],
     ['laptop', 'r9lab'], ['materials', 'r9lab'], ['what goes into a laptop', 'r9lab'], ['resource guide', 'ai4ie-resource-hub'],
+    ['database of flows between industries and countries', 'exiobase-3'],
   ]) {
     await search(page).fill(q);
     const expected = new URL(`projects/${id}/`, root).pathname;
@@ -875,6 +1002,8 @@ test('topic search is local, focuses the matching checkbox, and keeps selections
   await topic.press('Space');
   assert.ok(await topic.isChecked());
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
+  await topicSearch.fill('life‑cycle assessment');
+  await panel.getByRole('checkbox', { name: 'life cycle assessment', exact: true }).waitFor({ timeout: 1500 });
   await topicSearch.fill('lifecycle');
   assert.ok(await topic.isVisible(), 'A checked topic stays visible while looking for a different topic');
   await topicSearch.press('Enter');
@@ -936,6 +1065,13 @@ test('the register opens the right project from a pasted DOI resolver URL', asyn
   await search(page).fill(`https://doi.org/${r9lab.doi}?ref=example`);
   assert.ok(await projectLink(page, r9lab).isVisible());
   assert.equal(await page.locator('#project-register > li:not([hidden])').count(), 1);
+  for (const project of projects) {
+    const release = citations[project.id]?.citation?.DOI;
+    if (!release || release === project.doi) continue;
+    await search(page).fill(`https://doi.org/${release}`);
+    assert.ok(await projectLink(page, project).isVisible(), release);
+    assert.equal(await page.locator('#project-register > li:not([hidden])').count(), 1);
+  }
   await search(page).fill('doi: 10.9999/not-in-this-catalogue');
   assert.equal(await page.locator('#result-line').textContent(), 'No matching projects');
 });

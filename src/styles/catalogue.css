@@ -44,7 +44,7 @@
   gap: 0.4rem;
 }
 
-@media (max-width: 22rem) {
+@container catalogue (max-width: 20em) {
   .catalogue-search-row {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -320,6 +320,10 @@
   width: 1rem;
   height: 1rem;
   margin: 0;
+}
+
+html:has(#filter-dialog[open]) {
+  overflow: hidden;
 }
 
 #filter-dialog {

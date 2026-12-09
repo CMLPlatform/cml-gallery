@@ -1,6 +1,6 @@
 ---
 name: "EXIOBASE 3"
-summary: Trace resource use and pollution embodied in imported goods. The economic and environmental tables cover emissions along international supply chains.
+summary: Trace resource use and pollution embodied in imported goods. The database links flows between industries and countries to emissions along supply chains.
 authors:
   - EXIOBASE consortium
 department: "Industrial Ecology"

@@ -32,3 +32,58 @@ test('keeps only matching prior snapshots when a source fails or returns the wro
   assert.equal(projectCitation(next, software.id, software), undefined);
   assert.deepEqual(projectCitation(next, data.id, data), prior.data.citation);
 });
+
+test('uses the exact Zenodo release DOI for a concept or a pinned project DOI', async () => {
+  const concept = '10.5281/zenodo.100';
+  const release = '10.5281/zenodo.101';
+  const calls = [];
+  const { next, failed } = await collectCitations(
+    [
+      { ...software, id: 'tool', doi: concept },
+      { ...software, id: 'pinned', doi: release },
+    ],
+    {},
+    async (source) => {
+      calls.push(source);
+      return lookup(source);
+    },
+    () => {},
+    async (url, { headers }) => {
+      assert.equal(headers.accept, 'application/json');
+      assert.match(headers['user-agent'], /CML-Project-Gallery/);
+      assert.match(url, /^https:\/\/zenodo\.org\/api\/records\/10[01]$/);
+      return Response.json({ doi: release, conceptdoi: concept });
+    },
+  );
+  assert.equal(failed, 0);
+  assert.deepEqual(calls, [release, release]);
+  assert.equal(next.pinned.source, release);
+  assert.equal(next.tool.source, concept);
+  assert.equal(next.tool.citation.DOI, release);
+  assert.deepEqual(projectCitation(next, 'tool', { ...software, doi: concept }), next.tool.citation);
+});
+
+test('keeps the previous exact citation if Zenodo or CiteSync identifies a different artifact', async () => {
+  const concept = '10.5281/zenodo.100';
+  const release = '10.5281/zenodo.101';
+  const project = { ...software, doi: concept };
+  const existing = { tool: { source: concept, citation: { DOI: release } } };
+  for (const [metadata, candidate, lookupCalls] of [
+    [{ doi: '10.5281/zenodo.300', conceptdoi: '10.5281/zenodo.200' }, release, 0],
+    [{ doi: release, conceptdoi: concept }, concept, 1],
+  ]) {
+    let calls = 0;
+    const { next, failed } = await collectCitations(
+      [project], existing,
+      async () => {
+        calls++;
+        return lookup(candidate);
+      },
+      () => {},
+      async () => Response.json(metadata),
+    );
+    assert.equal(failed, 1);
+    assert.equal(calls, lookupCalls);
+    assert.deepEqual(next.tool, existing.tool);
+  }
+});

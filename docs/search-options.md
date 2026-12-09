@@ -138,6 +138,15 @@ All 74 existing queries now found a relevant first result or correctly
 returned none. These queries guided the wording, so this is a regression
 check, not evidence of accuracy on new visitor queries.
 
+The PR review added twelve new examples before changing the copy again.
+Eight of nine topic searches found the right project first, and all three
+out-of-scope searches returned no result. EXIOBASE missed the query about
+flows between industries and countries. Its summary now names those flows,
+which the [EXIOBASE documentation](https://exiobase.eu/about-exiobase/)
+describes. The catalogue now also recognises the exact release DOIs shown in citations,
+while preserving the project concept DOIs. All 90 queries pass as a regression
+check, including four release DOI lookups.
+
 ## Run the comparison
 
 ```sh

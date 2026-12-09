@@ -87,7 +87,7 @@ it("matches life cycle and lifecycle terminology without changing the exact name
 });
 
 it("resolves a known DOI without ranking description matches or bypassing facets", () => {
-  const cited = { ...base, doi: "10.9999/demo" };
+  const cited = { ...base, doi: "10.9999/demo", citationDoi: "10.9999/release" };
   const duplicate = { ...mentions, doi: "10.9999/demo" };
   const rank = createSearch([water, cited, duplicate]);
   for (const q of [
@@ -99,6 +99,8 @@ it("resolves a known DOI without ranking description matches or bypassing facets
     assert.deepEqual(rank(q, [water, duplicate]), [duplicate]);
     assert.deepEqual(rank(q, [water]), []);
   }
+  assert.deepEqual(rank("https://doi.org/10.9999/RELEASE"), [cited]);
+  assert.deepEqual(rank("10.9999/release", [duplicate]), []);
   assert.deepEqual(rank("10.9999/missing"), []);
 });
 

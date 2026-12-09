@@ -7,6 +7,7 @@ import { citationSource } from '../src/lib/project-citations.ts';
 const run = promisify(execFile);
 const catalogue = new URL('../dist/projects.json', import.meta.url);
 const output = new URL('../src/data/project-citations.json', import.meta.url);
+const zenodoDoi = /^10\.5281\/zenodo\.(\d+)$/;
 // Keep bibliography fields only. Provider abstracts and internal lookup details do not belong in downloads.
 const fields = ['id', 'type', 'title', 'author', 'issued', 'version', 'publisher', 'container-title', 'volume', 'issue', 'page', 'DOI', 'URL'];
 
@@ -16,7 +17,25 @@ async function lookup(source) {
   return JSON.parse(stdout);
 }
 
-export async function collectCitations(projects, previous, cite = lookup, report = console.log) {
+async function resolveReleaseDoi(source, request) {
+  const match = zenodoDoi.exec(source);
+  if (!match) return source;
+  const response = await request(`https://zenodo.org/api/records/${match[1]}`, {
+    headers: {
+      accept: 'application/json',
+      'user-agent': 'CML-Project-Gallery (https://github.com/CMLPlatform/cml-gallery)',
+    },
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) throw new Error(`Zenodo lookup returned HTTP ${response.status}`);
+  const { doi, conceptdoi } = await response.json();
+  if (typeof doi !== 'string' || !zenodoDoi.test(doi) || (source !== doi && source !== conceptdoi)) {
+    throw new Error('Zenodo returned an unrelated record');
+  }
+  return doi;
+}
+
+export async function collectCitations(projects, previous, cite = lookup, report = console.log, request = fetch) {
   const next = Object.create(null);
   let failed = 0;
   for (const project of projects.toSorted((a, b) => a.id.localeCompare(b.id))) {
@@ -26,7 +45,9 @@ export async function collectCitations(projects, previous, cite = lookup, report
       continue;
     }
     try {
-      const result = await cite(source);
+      // A concept DOI follows the latest release. Keep it as the listing key only.
+      const citeDoi = await resolveReleaseDoi(source, request);
+      const result = await cite(citeDoi);
       if (result.schema_version !== 1 || result.citation?.format !== 'csl-json') {
         throw new Error('unexpected CiteSync output');
       }
@@ -34,7 +55,7 @@ export async function collectCitations(projects, previous, cite = lookup, report
       if (!item?.id || !item.title || !item.type || !Array.isArray(item.author) || !item.author.length) {
         throw new Error('citation lacks an ID, title, type or author');
       }
-      if (project.doi && item.DOI?.toLowerCase() !== source) throw new Error('citation DOI differs from the listing');
+      if (project.doi && item.DOI?.toLowerCase() !== citeDoi) throw new Error('citation DOI differs from the identified artifact');
       if (project.type === 'data' && item.type !== 'dataset') throw new Error('source is not a dataset');
       if (project.type === 'software' && item.type !== 'software') throw new Error('source is not software');
       next[project.id] = { source, citation: Object.fromEntries(fields.filter((key) => Object.hasOwn(item, key)).map((key) => [key, item[key]])) };

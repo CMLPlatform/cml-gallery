@@ -14,7 +14,8 @@ interface Props {
 const { projectId, heading, citation, doi, licence, dataset } = Astro.props;
 const reference = readableCitation(citation);
 const reuseNote = projectReuseNote(projectId);
-const doiUrl = doi ? `https://doi.org/${doi}` : undefined;
+const citationDoi = typeof citation?.DOI === 'string' ? citation.DOI : doi;
+const doiUrl = citationDoi ? `https://doi.org/${citationDoi}` : undefined;
 const repository = typeof citation?.URL === 'string' && citation.URL.startsWith('https://github.com/') ? citation.URL : undefined;
 ---
 
@@ -25,15 +26,15 @@ const repository = typeof citation?.URL === 'string' && citation.URL.startsWith(
       {reference.people.length > 0 && <>{reference.people.join(', ')}{reference.year ? ' ' : '. '}</>}
       {reference.year && <>({reference.year}).{' '}</>}
       <cite>{reference.title}</cite>{reference.version && <> ({reference.version})</>}{reference.publisher && <>. {reference.publisher}</>}.
-      {doiUrl ? <> <a href={doiUrl}>{doi}</a></> : repository && <> <a href={repository}>Source repository</a></>}
+      {doiUrl ? <> <a href={doiUrl}>{citationDoi}</a></> : repository && <> <a href={repository}>Source repository</a></>}
     </p>
-  ) : doiUrl && <p><a href={doiUrl}>{doi}</a></p>}
+  ) : doiUrl && <p><a href={doiUrl}>{citationDoi}</a></p>}
   {licence && (
     <p>{(reference || doiUrl) && 'Licence '}<a href={`https://spdx.org/licenses/${licence}.html`}>{licence}</a></p>
   )}
   {reuseNote && <p class="reuse-note">{reuseNote}</p>}
   {dataset && doiUrl && (
-    <p class="reuse-note">Check the <a href={doiUrl}>dataset record</a> for release-specific reuse terms.</p>
+    <p class="reuse-note">{reference ? 'Check the cited release for reuse terms.' : 'Check the dataset record for release-specific reuse terms.'}</p>
   )}
   {citation && (
     <a class="citation-download" href={href(`citations/${projectId}.csl.json`)} download>Download citation (CSL JSON)</a>

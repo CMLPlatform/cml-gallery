@@ -45,17 +45,17 @@ const candidates = [
 const trailingSlash = /\/$/;
 const siteBase = new URL(href('/'), Astro.site).href.replace(trailingSlash, '');
 const seen = new Set([siteBase]);
-const destinations = candidates.flatMap(([label, url]) => {
-  if (!url) return [];
+function keepDestination(url: string) {
   const normalized = new URL(url).href.replace(trailingSlash, '');
-  if (seen.has(normalized)) return [];
+  if (seen.has(normalized)) return false;
   seen.add(normalized);
-  return [{ label, url }];
-});
+  return true;
+}
+const destinations = candidates.flatMap(([label, url]) => url && keepDestination(url) ? [{ label, url }] : []);
 const [primary, ...secondary] = destinations;
 const resources = [
   ...secondary,
-  ...(data.resources ?? []).filter(({ url }) => !seen.has(new URL(url).href.replace(trailingSlash, ''))),
+  ...(data.resources ?? []).filter(({ url }) => keepDestination(url)),
 ];
 const referenceLabel = citation || data.doi
   ? 'Citation and reuse'

@@ -3,6 +3,7 @@ interface SearchRecord {
   search: string;
   searchDetails?: string;
   doi?: string;
+  citationDoi?: string;
   searchAliases?: readonly string[];
 }
 
@@ -50,7 +51,7 @@ function fold(text: string): string {
   return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "");
 }
 
-function words(text: string): string {
+export function searchWords(text: string): string {
   return fold(text)
     .replace(/['’]/g, "")
     .replace(/[^\p{L}\p{N}]+/gu, " ")
@@ -58,7 +59,7 @@ function words(text: string): string {
 }
 
 function topicWords(text: string): string {
-  return words(text)
+  return searchWords(text)
     .replace(/\blife cycle\b/g, "lifecycle")
     .replace(/\blca\b/g, "lifecycle assessment")
     .replace(/\bdatasets\b/g, "dataset")
@@ -91,7 +92,7 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
   const index = new Map(
     records.map((record) => {
       const phrase = topicWords(record.search);
-      const name = words(record.name);
+      const name = searchWords(record.name);
       const tokens = indexedTerms(phrase);
       const counts = countTerms(tokens);
       const detailsOnly = new Set(
@@ -121,8 +122,11 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
     const text = query.trim();
     if (!text) return [...candidates];
     const doi = doiKey(text);
-    if (doi) return candidates.filter((record) => record.doi?.toLowerCase() === doi);
-    const title = words(text);
+    if (doi)
+      return candidates.filter(
+        (record) => record.doi?.toLowerCase() === doi || record.citationDoi?.toLowerCase() === doi,
+      );
+    const title = searchWords(text);
     if (!title) return [];
     const phrase = topicWords(text);
     const compact = title.replaceAll(" ", "");
@@ -142,7 +146,7 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
       if (row.aliases.has(phrase)) return [{ record, tier: 3, score: 0 }];
       if (row.compactName.startsWith(compact)) return [{ record, tier: 2, score: 0 }];
       if (!queryTerms.length) return [];
-      if ((` ${row.phrase} `).includes(` ${phrase} `)) {
+      if (` ${row.phrase} `.includes(` ${phrase} `)) {
         return [{ record, tier: 1, score: 0 }];
       }
 

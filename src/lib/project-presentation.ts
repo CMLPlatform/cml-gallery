@@ -64,7 +64,7 @@ const researchEvidence = new Map<string, Evidence>([
   }],
   ['ramascene', {
     question: 'What changes when an industry uses more recycled steel?',
-    takeaway: 'Compared with the baseline, modelled emissions from electrical machinery fell slightly in two regions and rose in a third.',
+    takeaway: 'With more recycled steel in electrical machinery, total production emissions fell slightly in two of the three regions shown and rose slightly in the third.',
     sourceLabel: 'Donati et al. (2021), section 4.3',
     sourceUrl: 'https://doi.org/10.1111/jiec.13046',
     anchor: 'steel-scenario',
@@ -109,7 +109,6 @@ export function projectSearchDetails(id: string, data: Parameters<typeof project
 
 const demos = new Map<string, { label: string; url?: string }>([
   ['r9lab', { label: 'Browse teardown records', url: 'https://app.r9lab.io/products' }],
-  ['ramascene', { label: 'Open the scenario tool' }],
   ['ramascene-explorer', { label: 'Open the emissions explorer' }],
   ['pesticide-atlas', { label: 'Open the pesticide atlas' }],
   ['ai4ie-resource-hub', { label: 'Browse the AI4IE guide' }],

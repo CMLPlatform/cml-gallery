@@ -49,8 +49,8 @@
       },
       "version": "1.0",
       "publisher": "Zenodo",
-      "DOI": "10.5281/zenodo.18925212",
-      "URL": "https://zenodo.org/doi/10.5281/zenodo.18925212"
+      "DOI": "10.5281/zenodo.18925213",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.18925213"
     }
   },
   "exiobase-3": {
@@ -116,8 +116,8 @@
       },
       "version": "3.11.2",
       "publisher": "Zenodo",
-      "DOI": "10.5281/zenodo.3583070",
-      "URL": "https://zenodo.org/doi/10.5281/zenodo.3583070"
+      "DOI": "10.5281/zenodo.23039074",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.23039074"
     }
   },
   "monitoring": {
@@ -192,8 +192,8 @@
         ]
       },
       "version": "v0.5.0",
-      "DOI": "10.5281/zenodo.16637742",
-      "URL": "https://zenodo.org/doi/10.5281/zenodo.16637742"
+      "DOI": "10.5281/zenodo.23343130",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.23343130"
     }
   },
   "ramascene-explorer": {
@@ -218,8 +218,8 @@
         ]
       },
       "version": "v0.9.1",
-      "DOI": "10.5281/zenodo.23461260",
-      "URL": "https://zenodo.org/doi/10.5281/zenodo.23461260"
+      "DOI": "10.5281/zenodo.24726222",
+      "URL": "https://zenodo.org/doi/10.5281/zenodo.24726222"
     }
   }
 }

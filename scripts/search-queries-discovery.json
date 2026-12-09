@@ -20,6 +20,22 @@
   "task phrases": [["find data to trace a supply chain", ["exiobase-3"]]],
   "follow-up topic": [["emissions from imports", ["exiobase-3", "ramascene-explorer"]]],
   "follow-up no answer": [["missions", []]],
+  "PR review topics": [
+    ["data on herbicide measurements in canals", ["pesticide-atlas"]],
+    ["capture photos of disassembled parts with raspberry pi", ["r9cam"]],
+    ["database of flows between industries and countries", ["exiobase-3"]],
+    ["what materials are inside a laptop", ["r9lab"]],
+    ["where do the emissions from german consumption come from", ["ramascene-explorer"]],
+    ["model greenhouse gas emissions when electrical machinery uses recycled steel", ["ramascene"]],
+    ["download life cycle impact characterisation factors", ["cml-ia"]],
+    ["GUI for comparing impacts of products with brightway", ["activity-browser"]],
+    ["guidance on tabular machine learning for industrial ecology", ["ai4ie-resource-hub"]]
+  ],
+  "PR review no answer": [
+    ["traffic sensor dataset for cycling routes", []],
+    ["air quality forecast with satellite imagery", []],
+    ["carbon sensor for the raspberry pi", []]
+  ],
   "no answer": [
     ["where to buy reclaimed timber in Leiden", []],
     ["download daily temperature readings for Madrid", []],

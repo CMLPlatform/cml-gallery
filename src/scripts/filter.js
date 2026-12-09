@@ -1,5 +1,5 @@
 import { filterQuery, matchesFacets, readFilters } from "../lib/filter.ts";
-import { createSearch } from "../lib/search.ts";
+import { createSearch, searchWords } from "../lib/search.ts";
 
 const searchForm = document.getElementById("catalogue-search");
 const form = document.getElementById("project-filters");
@@ -49,8 +49,22 @@ const topicsField = document.getElementById("project-topics");
 const topicList = topicsField.querySelector(".topic-options");
 const register = document.getElementById("project-register");
 
+function returnTarget(hash) {
+  let id;
+  try {
+    id = decodeURIComponent(hash.slice(1));
+  } catch {
+    return null;
+  }
+  if (!id.startsWith("project-")) return null;
+  const item = document.getElementById(id);
+  return !item || item.parentElement === register ? { item } : null;
+}
+
+const initialReturn = returnTarget(location.hash);
+
 const cards = [...register.children].map((element) => {
-  const { doi, search, searchAliases, searchDetails, department, type, tags } = element.dataset;
+  const { citationDoi, doi, search, searchAliases, searchDetails, department, type, tags } = element.dataset;
   const links = [...element.querySelectorAll("[data-catalogue-link]")].map((anchor) => ({
     link: anchor,
     url: new URL(anchor.href),
@@ -65,13 +79,14 @@ const cards = [...register.children].map((element) => {
     searchDetails,
     searchAliases: searchAliases ? JSON.parse(searchAliases) : undefined,
     doi,
+    citationDoi,
     data: { department, type, tags: tags.split("|").filter(Boolean) },
   };
 });
 
 const rank = createSearch(cards);
-const initial = readFilters(location.search);
-const unlisted = [];
+const unlistedTopics = new Map();
+let unlistedDepartment;
 const topicInputs = () => [...topicList.querySelectorAll("input")];
 const labelFor = (input) => input.labels[0].textContent.trim();
 const projectCount = (n) => `${n} ${n === 1 ? "project" : "projects"}`;
@@ -85,34 +100,71 @@ const typeLabels = new Map(
 let firstResult;
 let visibleCount;
 let activeKey;
+let pendingUrlUpdate;
+let renderedFilters;
 
-q.value = initial.q;
-typeFilter.value = initial.type;
-if (initial.dept && ![...dept.options].some(({ value }) => value === initial.dept)) {
-  const option = new Option(`${initial.dept} (no projects)`, initial.dept);
-  unlisted.push(option);
-  dept.add(option);
+function updateUrl(filters, defer) {
+  clearTimeout(pendingUrlUpdate);
+  const write = () => {
+    const search = filterQuery(filters, location.search);
+    const hash = returnTarget(location.hash)?.item?.hidden
+      ? "#catalogue-results-title"
+      : location.hash;
+    if (search === location.search && hash === location.hash) return;
+    try {
+      history.replaceState(history.state, "", location.pathname + search + hash);
+    } catch (error) {
+      // A refused History write must not interrupt filtering or result links.
+      if (!(error instanceof DOMException) || !["SecurityError", "QuotaExceededError"].includes(error.name)) {
+        throw error;
+      }
+    }
+  };
+
+  // Browsers can limit frequent History writes while a reader is typing.
+  if (defer) pendingUrlUpdate = setTimeout(write, 200);
+  else write();
 }
-dept.value = initial.dept;
-deptLabel.hidden = deptIsOptional && !initial.dept;
-for (const value of new Set(initial.tags)) {
-  let input = topicInputs().find((field) => field.value === value);
-  if (!input) {
+
+function restoreFilters(filters) {
+  q.value = filters.q;
+  typeFilter.value = filters.type;
+  if (unlistedDepartment && unlistedDepartment.value !== filters.dept) {
+    unlistedDepartment.remove();
+    unlistedDepartment = undefined;
+  }
+  if (filters.dept && ![...dept.options].some(({ value }) => value === filters.dept)) {
+    unlistedDepartment = new Option(`${filters.dept} (no projects)`, filters.dept);
+    dept.add(unlistedDepartment);
+  }
+  dept.value = filters.dept;
+  deptLabel.hidden = deptIsOptional && !filters.dept;
+
+  const tags = new Set(filters.tags);
+  for (const [value, label] of unlistedTopics) {
+    if (tags.has(value)) continue;
+    label.remove();
+    unlistedTopics.delete(value);
+  }
+  const inputs = new Map(topicInputs().map((input) => [input.value, input]));
+  for (const input of inputs.values()) input.checked = tags.has(input.value);
+  for (const value of tags) {
+    if (inputs.has(value)) continue;
     const label = document.createElement("label");
-    input = document.createElement("input");
+    const input = document.createElement("input");
     input.type = "checkbox";
     input.name = "tags";
     input.value = value;
+    input.checked = true;
     const text = document.createElement("span");
     text.textContent = `${value.replaceAll("-", " ")} (no projects)`;
     label.append(input, text);
-    unlisted.push(label);
+    unlistedTopics.set(value, label);
     topicList.append(label);
   }
-  input.checked = true;
+  topicsField.hidden = topicsAreOptional && tags.size === 0;
+  trigger.hidden = deptLabel.hidden && topicsField.hidden;
 }
-topicsField.hidden = topicsAreOptional && initial.tags.length === 0;
-trigger.hidden = deptLabel.hidden && topicsField.hidden;
 
 function updateActiveFacets(topics) {
   const type = typeFilter.value;
@@ -170,7 +222,7 @@ function updateActiveFacets(topics) {
   return facets.length;
 }
 
-function apply() {
+function apply({ deferUrl = false, syncUrl = true } = {}) {
   const topics = topicInputs().filter((checkbox) => checkbox.checked);
   const filters = {
     q: q.value,
@@ -178,8 +230,8 @@ function apply() {
     type: typeFilter.value,
     tags: topics.map((input) => input.value),
   };
+  renderedFilters = filters;
   const query = filterQuery(filters);
-  const search = filterQuery(filters, location.search);
   const queryText = filters.q.trim();
   const candidates = cards.filter(({ data }) => matchesFacets(data, { ...filters, type: "" }));
   const ranked = rank(queryText, candidates);
@@ -200,14 +252,6 @@ function apply() {
   for (const { element } of results) {
     if (element === next) next = next.nextElementSibling;
     else register.insertBefore(element, next);
-  }
-
-  const anchor = document.getElementById(location.hash.slice(1));
-  const hash = anchor?.parentElement === register && anchor.hidden
-    ? "#catalogue-results-title"
-    : location.hash;
-  if (search !== location.search || hash !== location.hash) {
-    history.replaceState(history.state, "", location.pathname + search + hash);
   }
 
   for (const button of typeChoices) {
@@ -241,31 +285,26 @@ function apply() {
         : "Try fewer filters or show all projects."
       : defaultEmptyHelp;
   }
+  if (syncUrl) updateUrl(filters, deferUrl);
 }
 
 function resetFacets() {
-  const searchText = q.value;
-  form.reset();
-  typeFilter.value = "";
-  dept.value = "";
-  for (const input of topicInputs()) input.checked = false;
-  for (const item of unlisted.splice(0)) item.remove();
-  deptLabel.hidden = deptIsOptional;
-  topicsField.hidden = topicsAreOptional;
-  trigger.hidden = deptLabel.hidden && topicsField.hidden;
-  q.value = searchText;
+  topicSearch.value = "";
+  restoreFilters({ q: q.value, type: "", dept: "", tags: [] });
   filterTopics();
   apply();
 }
 
 searchForm.addEventListener("submit", (event) => {
   event.preventDefault();
+  apply();
   if (q.value.trim()) firstResult?.focus();
 });
 q.addEventListener("input", (event) => {
-  if (!event.isComposing) apply();
+  if (!event.isComposing) apply({ deferUrl: true });
 });
-q.addEventListener("compositionend", apply);
+q.addEventListener("compositionend", () => apply({ deferUrl: true }));
+q.addEventListener("change", () => apply());
 q.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && q.value && !event.isComposing) {
     event.preventDefault();
@@ -305,6 +344,7 @@ resetCatalogue.addEventListener("click", () => {
   resultsHeading.focus();
 });
 
+restoreFilters(readFilters(location.search));
 apply();
 searchForm.hidden = false;
 form.hidden = false;
@@ -312,20 +352,18 @@ updateFacetPager();
 // Font metrics can change which chips fit after the initial layout.
 document.fonts.ready.then(updateFacetPager);
 
-if (location.hash.startsWith("#project-")) {
-  const returned = document.getElementById(location.hash.slice(1));
-  if (!returned || returned.parentElement === register) {
-    const link = returned?.hidden ? null : returned?.querySelector("[data-catalogue-link]");
-    const destination = link ?? resultsHeading;
-    // The browser handles the fragment after load. Do not interrupt a visitor who already moved focus.
-    const focusReturned = () =>
-      requestAnimationFrame(() => {
-        if (document.activeElement === document.body || document.activeElement === returned)
-          destination.focus();
-      });
-    if (document.readyState === "complete") focusReturned();
-    else addEventListener("load", focusReturned, { once: true });
-  }
+if (initialReturn) {
+  const { item } = initialReturn;
+  const link = item?.hidden ? null : item?.querySelector("[data-catalogue-link]");
+  const destination = link ?? resultsHeading;
+  // The browser handles the fragment after load. Do not interrupt a visitor who already moved focus.
+  const focusReturned = () =>
+    requestAnimationFrame(() => {
+      if (document.activeElement === document.body || document.activeElement === item)
+        destination.focus();
+    });
+  if (document.readyState === "complete") focusReturned();
+  else addEventListener("load", focusReturned, { once: true });
 }
 
 const inline = document.getElementById("filter-inline");
@@ -339,17 +377,15 @@ const topicSelectionNote = document.getElementById("topic-selection-note");
 const topicEmpty = document.getElementById("topic-empty");
 const topicSearchStatus = document.getElementById("topic-search-status");
 
-const topicBreaks = /[\s–-]+/g;
-
 function filterTopics() {
-  const words = topicSearch.value.toLowerCase().trim().split(topicBreaks).filter(Boolean);
+  const words = searchWords(topicSearch.value).split(" ").filter(Boolean);
   let matched = 0;
   let retained = 0;
   for (const input of topicInputs()) {
     const option = input.labels[0];
-    const label = labelFor(input).toLowerCase();
-    const searchable = `${label} ${input.value}`;
-    const compact = label.replaceAll(topicBreaks, "");
+    const label = searchWords(labelFor(input));
+    const searchable = `${label} ${searchWords(input.value)}`;
+    const compact = label.replaceAll(" ", "");
     const matches = words.every((word) => searchable.includes(word) || compact.includes(word));
     const hadFocus = document.activeElement === input;
     option.toggleAttribute("data-topic-match", matches);
@@ -425,4 +461,17 @@ topicSearch.addEventListener("keydown", (event) => {
     event.preventDefault();
     topicList.querySelector("label[data-topic-match] input")?.focus();
   }
+});
+
+function filtersKey(filters) {
+  return filterQuery({ ...filters, tags: [...new Set(filters.tags)].sort() });
+}
+
+addEventListener("popstate", () => {
+  clearTimeout(pendingUrlUpdate);
+  const filters = readFilters(location.search);
+  if (filtersKey(filters) === filtersKey(renderedFilters)) return;
+  restoreFilters(filters);
+  filterTopics();
+  apply({ syncUrl: false });
 });
