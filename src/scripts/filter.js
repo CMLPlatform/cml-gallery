@@ -565,11 +565,21 @@ function filtersKey(filters) {
   return filterQuery({ ...filters, tags: [...new Set(filters.tags)].sort() });
 }
 
+let traversalFocus;
+document.getElementById("projects").addEventListener("focusout", (event) => {
+  // A fragment traversal can blur the old control before popstate runs.
+  if (!event.relatedTarget && filtersKey(readFilters(location.search)) !== filtersKey(renderedFilters)) {
+    traversalFocus = { element: event.target, url: location.href };
+  }
+});
+
 addEventListener("popstate", () => {
   clearTimeout(pendingUrlUpdate);
+  const blurred = traversalFocus?.url === location.href ? traversalFocus.element : undefined;
+  traversalFocus = undefined;
   const filters = readFilters(location.search);
   if (filtersKey(filters) === filtersKey(renderedFilters)) return;
-  const focused = document.activeElement;
+  const focused = document.activeElement === document.body && blurred ? blurred : document.activeElement;
   const chipIndex = [...activeFacets.children].indexOf(focused);
   const focusedResult = focused?.closest("[data-search-record]");
   restoreFilters(filters);
@@ -584,6 +594,8 @@ addEventListener("popstate", () => {
     focusNextFacet(0);
   } else if (focused?.closest("#results-share, #empty") && focused.closest("[hidden]")) {
     resultsHeading.focus();
+  } else if (focused === blurred && focused.isConnected && !focused.closest("[hidden]")) {
+    focused.focus();
   }
 
   if (chipIndex < 0 || focused.isConnected) return;
