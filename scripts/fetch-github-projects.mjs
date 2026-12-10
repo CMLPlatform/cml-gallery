@@ -15,8 +15,8 @@
  * written.
  *
  * A repo is skipped when an existing entry already links to it
- * (`links.repo`), when a file of the same name exists (files are NEVER
- * overwritten), or when it is listed in `scripts/ingest-skip.txt`.
+ * (`links.repo`) or carries the same DOI, when a file of the same name
+ * exists, or when it is listed in `scripts/ingest-skip.txt`.
  *
  *   node scripts/fetch-github-projects.mjs            # write new drafts
  *   node scripts/fetch-github-projects.mjs --dry-run  # show what it would write
@@ -25,11 +25,12 @@
  */
 
 import { existsSync } from 'node:fs';
-import { writeFile, mkdir, readdir, readFile } from 'node:fs/promises';
+import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import { entrySchema, SUMMARY_MAX } from '../src/lib/entry.ts';
+import { existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
 
 const ORG = 'CMLPlatform';
 const TOPIC = 'cml-showcase';
@@ -81,19 +82,6 @@ export function readmeExcerpt(md) {
     para.push(line);
   }
   return truncate(para.join(' ').replace(/\s+/g, ' '), EXCERPT_MAX);
-}
-
-/** Compare repo URLs loosely: case, trailing slash and `.git` don't matter. */
-export function normRepoUrl(url) {
-  return String(url).trim().toLowerCase().replace(/\.git$/, '').replace(/\/+$/, '');
-}
-
-/** The `links.repo` URL in an entry file's frontmatter, if any. */
-export function repoLinkOf(fileText) {
-  const front = /^---\r?\n([\s\S]*?)\r?\n---/.exec(fileText)?.[1] ?? '';
-  // shortcut: a line regex, not a YAML parser; enough for the flat `links:` block entries use.
-  const m = /^\s+repo:\s*["']?([^"'\s#]+)/m.exec(front);
-  return m ? normRepoUrl(m[1]) : null;
 }
 
 /** Repo full names (owner/name) in the skip list: one per line, `#` comments. */
@@ -155,7 +143,7 @@ export function parseCodemeta(text) {
 /** Serialise a value as a YAML scalar/array (double-quoted strings are safe). */
 export function yamlValue(v) {
   if (Array.isArray(v)) {
-    if (!v.length) return '[]';
+    if (!v.length) return ' []';
     return '\n' + v.map((x) => `  - ${JSON.stringify(String(x))}`).join('\n');
   }
   if (typeof v === 'boolean') return String(v);
@@ -203,7 +191,7 @@ export function toEntryFile(repo, excerpt, meta) {
     `type: ${yamlValue(fields.type)}`,
     `tags:${yamlValue(fields.tags)}`,
     ...['license', 'doi'].filter((k) => fields[k]).map((k) => `${k}: ${yamlValue(fields[k])}`),
-    'links:',
+    Object.keys(fields.links).length ? 'links:' : 'links: {}',
     ...Object.entries(fields.links).map(([k, v]) => `  ${k}: ${yamlValue(v)}`),
     'draft: true',
     '---',
@@ -260,18 +248,6 @@ async function citationMeta(fullName, repoFile) {
   return codemeta !== null ? parseCodemeta(codemeta) : {};
 }
 
-/** Repo URLs that existing entries (published, draft or template) already link to. */
-async function linkedRepos(outDir) {
-  // Recursive, like the content glob: an entry may live in its own folder (my-project/index.md).
-  const files = await readdir(outDir, { recursive: true }).catch(() => []);
-  const urls = new Set();
-  for (const f of files.filter((f) => /\.mdx?$/.test(f))) {
-    const url = repoLinkOf(await readFile(join(outDir, f), 'utf8'));
-    if (url) urls.add(url);
-  }
-  return urls;
-}
-
 export async function main({
   outDir = OUT_DIR,
   skipFile = SKIP_FILE,
@@ -283,31 +259,40 @@ export async function main({
 } = {}) {
   const repos = await fetchRepos();
   log(`Found ${repos.length} repo(s) tagged "${TOPIC}" in ${ORG}.`);
-  const linked = await linkedRepos(outDir);
-  const skipList = parseSkipList(await readFile(skipFile, 'utf8').catch(() => ''));
+  const { dois, repositories } = await existingIdentities(outDir);
+  const skipList = parseSkipList(await readOptionalFile(skipFile));
+  const planned = new Set();
 
   let written = 0, skipped = 0;
   for (const repo of repos) {
-    const file = join(outDir, `${slugify(repo.name)}.md`);
+    const slug = slugify(repo.name);
+    const file = join(outDir, `${slug}.md`);
+    const repository = normalizeRepoUrl(repo.html_url);
     const reason = skipList.has(repo.full_name.toLowerCase())
       ? 'listed in ingest-skip.txt'
-      : linked.has(normRepoUrl(repo.html_url))
+      : repositories.has(repository)
         ? 'an entry already links to it'
-        : existsSync(file) || existsSync(`${file}x`)
-          ? 'a file of that name exists, not overwritten'
-          : null;
+        : !slug
+          ? 'repository name has no usable filename'
+          : planned.has(file) || existsSync(file) || existsSync(`${file}x`)
+            ? 'a file of that name already exists or is planned'
+            : null;
     if (reason) {
       log(`  skip  ${repo.name} (${reason})`);
       skipped++;
       continue;
     }
+    const meta = await citationMeta(repo.full_name, repoFile);
+    const doi = normalizeDoi(meta.doi);
+    if (dois.has(doi)) {
+      log(`  skip  ${repo.name} (an entry already has this DOI)`);
+      skipped++;
+      continue;
+    }
+    const excerpt = readmeExcerpt(await readme(repo.full_name));
     let contents;
     try {
-      contents = toEntryFile(
-        repo,
-        readmeExcerpt(await readme(repo.full_name)),
-        await citationMeta(repo.full_name, repoFile),
-      );
+      contents = toEntryFile(repo, excerpt, meta);
     } catch (err) {
       if (!err?.issues) throw err; // only a schema failure is this repo's problem
       // One repo with odd metadata must not cost the PR for the others.
@@ -319,9 +304,12 @@ export async function main({
       log(`\n─── would write ${file} ───\n${contents}`);
     } else {
       await mkdir(outDir, { recursive: true });
-      await writeFile(file, contents);
+      await writeFile(file, contents, { flag: 'wx' });
       log(`  draft ${repo.name} → ${file}`);
     }
+    planned.add(file);
+    if (repository) repositories.add(repository);
+    if (doi) dois.add(doi);
     written++;
   }
   log(`\n${dryRun ? '[dry-run] ' : ''}${written} draft(s) ${dryRun ? 'to write' : 'written'}, ${skipped} skipped.`);

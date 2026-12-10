@@ -3,6 +3,7 @@ import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promis
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { parse as parseYaml } from 'yaml';
 import { entrySchema } from '../src/lib/entry.ts';
 import {
   absentOn404,
@@ -12,12 +13,12 @@ import {
   parseCodemeta,
   parseSkipList,
   readmeExcerpt,
-  repoLinkOf,
   slugify,
   toEntryFields,
   toEntryFile,
   truncate,
 } from './fetch-github-projects.mjs';
+import { entryIdentity } from './ingest-entries.mjs';
 
 const repo = (over = {}) => ({
   name: 'R9lab',
@@ -42,10 +43,10 @@ test('pure helpers', () => {
   );
   assert.deepEqual(parseSkipList('# c\nCMLPlatform/Old  # gone\n\n'), new Set(['cmlplatform/old']));
   assert.equal(
-    repoLinkOf('---\nname: x\nlinks:\n  repo: "https://github.com/CMLPlatform/r9lab/"\n---\n'),
+    entryIdentity('---\nname: x\nlinks:\n  repo: "https://github.com/CMLPlatform/r9lab/"\n---\n').repo,
     'https://github.com/cmlplatform/r9lab',
   );
-  assert.equal(repoLinkOf('---\nname: x\n---\n'), null);
+  assert.equal(entryIdentity('---\nname: x\n---\n').repo, null);
 });
 
 test('the excerpt skips linked badges, tilde fences and plain link lines', () => {
@@ -73,7 +74,7 @@ test('badge matching stays fast on crafted lines', () => {
 
 test('a repo link is found in a file with Windows line endings', () => {
   assert.equal(
-    repoLinkOf('---\r\nname: x\r\nlinks:\r\n  repo: https://github.com/CMLPlatform/r9lab\r\n---\r\n'),
+    entryIdentity('---\r\nname: x\r\nlinks:\r\n  repo: https://github.com/CMLPlatform/r9lab\r\n---\r\n').repo,
     'https://github.com/cmlplatform/r9lab',
   );
 });
@@ -83,6 +84,20 @@ test('a draft is flagged, strips the marker topic and passes the schema', () => 
   assert.match(file, /^draft: true$/m);
   assert.match(file, /"fair"/);
   assert.doesNotMatch(file, /cml-showcase/);
+});
+
+test('emitted drafts round-trip through YAML and entry validation', () => {
+  for (const [topics, html_url, tags, links] of [
+    [['cml-showcase'], 'https://github.com/example/tool', [], { repo: 'https://github.com/example/tool' }],
+    [['cml-showcase', 'open-data'], undefined, ['open-data'], {}],
+    [[], undefined, [], {}],
+  ]) {
+    const file = toEntryFile(named('tool', { topics, html_url }), 'Example body');
+    const front = entrySchema.parse(parseYaml(file.split('\n---\n')[0].slice(4)));
+    assert.deepEqual(front.tags, tags);
+    assert.deepEqual(front.links, links);
+    assert.equal(front.draft, true);
+  }
 });
 
 test('a homepage without a scheme is dropped, not written as an invalid URL', () => {
@@ -291,6 +306,56 @@ test('main fails when a citation file cannot be fetched', async () => {
       /GitHub 403/,
     );
     assert.deepEqual(await readdir(dir), []);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('main reserves exact repository, DOI and filename identities in preview and write modes', async () => {
+  for (const dryRun of [true, false]) {
+    const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+    try {
+      await writeFile(join(dir, 'listed.mdx'), '---\n{ doi: 10.5281/ZENODO.7, links: { repo: "https://github.com/CMLPlatform/old.git/" } }\n---\n');
+      const logs = [];
+      const result = await main({
+        outDir: dir,
+        skipFile: join(dir, 'none.txt'),
+        dryRun,
+        fetchRepos: async () => [
+          named('old'),
+          named('listed-doi'),
+          named('first'),
+          named('different-url', { html_url: 'https://github.com/CMLPlatform/first.git/' }),
+          named('repeated-doi'),
+          named('same_path'),
+          named('same-path'),
+        ],
+        readme: async () => '',
+        repoFile: async (name, path) => path === 'CITATION.cff'
+          ? new Map([
+            ['CMLPlatform/listed-doi', 'doi: 10.5281/zenodo.7'],
+            ['CMLPlatform/first', 'doi: 10.5281/ZENODO.8'],
+            ['CMLPlatform/repeated-doi', 'doi: 10.5281/zenodo.8'],
+          ]).get(name) ?? null
+          : null,
+        log: (line) => logs.push(line),
+      });
+      assert.deepEqual(result, { written: 2, skipped: 5 });
+      assert.ok(logs.some((line) => /skip  old.*already links/.test(line)));
+      assert.ok(logs.some((line) => /skip  repeated-doi.*already has this DOI/.test(line)));
+      assert.deepEqual((await readdir(dir)).sort(), dryRun ? ['listed.mdx'] : ['first.md', 'listed.mdx', 'same-path.md']);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  }
+});
+
+test('main propagates a filesystem failure reading the skip list', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+  try {
+    await assert.rejects(main({ outDir: dir, skipFile: dir, fetchRepos: async () => [], log: () => {} }), {
+      code: 'EISDIR',
+    });
   } finally {
     await rm(dir, { recursive: true });
   }

@@ -3,8 +3,10 @@ import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { parse as parseYaml } from 'yaml';
 import { entrySchema } from '../src/lib/entry.ts';
-import { abstractText, doiOf, main, toEntryFields, toEntryFile } from './fetch-openalex-records.mjs';
+import { abstractText, main, toEntryFields, toEntryFile } from './fetch-openalex-records.mjs';
+import { entryIdentity } from './ingest-entries.mjs';
 
 const work = (over = {}) => ({
   id: 'https://openalex.org/W1',
@@ -19,8 +21,8 @@ const work = (over = {}) => ({
 test('helpers', () => {
   assert.equal(abstractText({ world: [1], hello: [0] }), 'hello world');
   assert.equal(abstractText(null), '');
-  assert.equal(doiOf('---\nname: x\ndoi: "10.5281/Zenodo.7"\n---\n'), '10.5281/zenodo.7');
-  assert.equal(doiOf('---\nname: x\n---\n'), null);
+  assert.equal(entryIdentity('---\nname: x\ndoi: "10.5281/Zenodo.7"\n---\n').doi, '10.5281/zenodo.7');
+  assert.equal(entryIdentity('---\nname: x\n---\n').doi, null);
 });
 
 test('a record becomes a schema-valid draft with a bare DOI and its type', () => {
@@ -51,6 +53,121 @@ test('main drafts each new record once and skips known, declined and repeated on
     assert.deepEqual(result, { written: 1, skipped: 3 });
     assert.deepEqual((await readdir(dir)).sort(), ['global-stocks-of-reclaimable-copper.md', 'listed.md', 'skip.txt']);
     assert.match(await readFile(join(dir, 'global-stocks-of-reclaimable-copper.md'), 'utf8'), /doi: "10.5281\/zenodo.1"/);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('main isolates malformed OpenAlex rows and writes a valid neighbor', async () => {
+  const invalid = [
+    { doi: 'not a DOI' },
+    { authorships: 'not a list' },
+    { abstract_inverted_index: { Copper: null } },
+  ];
+  for (const patch of invalid) {
+    const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+    try {
+      const logs = [];
+      const result = await main({
+        outDir: dir,
+        skipFile: join(dir, 'none.txt'),
+        works: async () => [
+          work({ title: 'Malformed', doi: '10.5281/zenodo.6', ...patch }),
+          work({ authorships: null }),
+        ],
+        log: (line) => logs.push(line),
+      });
+      assert.deepEqual(result, { written: 1, skipped: 1 });
+      assert.ok(logs.some((line) => /skip/.test(line)));
+      const file = await readFile(join(dir, 'global-stocks-of-reclaimable-copper.md'), 'utf8');
+      const front = entrySchema.parse(parseYaml(file.split('\n---\n')[0].slice(4)));
+      assert.equal(front.doi, '10.5281/zenodo.1');
+      assert.deepEqual(front.authors, ['TODO: add author(s)']);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  }
+});
+
+test('main reserves DOI and filename identities in preview and write modes', async () => {
+  for (const dryRun of [true, false]) {
+    const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+    try {
+      await writeFile(join(dir, 'listed.mdx'), '---\n{ doi: "10.5281/ZENODO.9" }\n---\n');
+      const logs = [];
+      const result = await main({
+        outDir: dir,
+        skipFile: join(dir, 'none.txt'),
+        dryRun,
+        works: async () => [
+          work({ title: 'Already listed', doi: 'https://doi.org/10.5281/zenodo.9' }),
+          work(),
+          work({ title: 'Repeated DOI', doi: '10.5281/zenodo.1' }),
+          work({ title: '再生銅', doi: '10.5281/zenodo.4' }),
+          work({ title: 'Path Collision', doi: '10.5281/zenodo.5' }),
+          work({ title: 'Path-Collision', doi: '10.5281/zenodo.6' }),
+        ],
+        log: (line) => logs.push(line),
+      });
+      assert.deepEqual(result, { written: 3, skipped: 3 });
+      assert.ok(logs.some((line) => /10\.5281\/zenodo\.1 \(an entry already has this DOI\)/.test(line)));
+      if (dryRun) assert.equal(logs.filter((line) => /would write.*openalex-[a-f0-9]{16}\.md/.test(line)).length, 1);
+      const files = (await readdir(dir)).sort();
+      assert.deepEqual(files, dryRun
+        ? ['listed.mdx']
+        : ['global-stocks-of-reclaimable-copper.md', 'listed.mdx', files.find((file) => /^openalex-[a-f0-9]{16}\.md$/.test(file)), 'path-collision.md']);
+    } finally {
+      await rm(dir, { recursive: true });
+    }
+  }
+});
+
+test('OpenAlex rows with malformed scalar fields do not hide a matching valid title', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    const result = await main({
+      outDir: dir,
+      skipFile: join(dir, 'none.txt'),
+      works: async () => [
+        work({ title: { toString: null }, doi: '10.5281/zenodo.4' }),
+        work({ abstract_inverted_index: { Copper: null } }),
+        work(),
+      ],
+      log: () => {},
+    });
+    assert.deepEqual(result, { written: 1, skipped: 2 });
+    assert.deepEqual(await readdir(dir), ['global-stocks-of-reclaimable-copper.md']);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('Unicode-only titles keep a stable filename across versions and runs', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    const options = { outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} };
+    const title = '再生銅';
+    const first = work({ title, doi: '10.5281/zenodo.4' });
+    const nextVersion = work({ title, doi: '10.5281/zenodo.8' });
+    assert.deepEqual(await main({ ...options, works: async () => [first, nextVersion] }), { written: 1, skipped: 1 });
+    assert.deepEqual(await main({ ...options, works: async () => [nextVersion] }), { written: 0, skipped: 1 });
+    const files = await readdir(dir);
+    assert.equal(files.length, 1);
+    assert.match(files[0], /^openalex-[a-f0-9]{16}\.md$/);
+    const file = await readFile(join(dir, files[0]), 'utf8');
+    assert.equal(entrySchema.parse(parseYaml(file.split('\n---\n')[0].slice(4))).name, title);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('main propagates provider and filesystem failures instead of treating them as bad rows', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    await assert.rejects(main({ outDir: dir, works: async () => { throw new Error('provider unavailable'); } }), /provider unavailable/);
+    await assert.rejects(main({ outDir: dir, skipFile: dir, works: async () => [], log: () => {} }), {
+      code: 'EISDIR',
+    });
   } finally {
     await rm(dir, { recursive: true });
   }
