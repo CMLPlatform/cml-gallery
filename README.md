@@ -143,9 +143,12 @@ draft's `authors` and `doi`.
 Leiden University authors give "Institute of Environmental Sciences" as their
 affiliation, and writes one draft per record with its title, authors, DOI and
 description. A record whose authors give only "Leiden University" is missed.
-Zenodo gives each version its own DOI, so only the first record with a given
-title is drafted. The summary starts as a `TODO`, because a record title rarely
-says what the project is.
+The importer checks newer records first. Zenodo gives each version its own
+DOI, so the first valid draft for a title takes that filename. The summary
+starts as a `TODO`, because a record title rarely says what the project is.
+The OpenAlex importer uses basic pagination without an API key. If the result set exceeds
+10,000 records, or a page is missing, the importer stops rather than using
+a partial list.
 
 Safeguards:
 

@@ -18,7 +18,7 @@ import {
   toEntryFile,
   truncate,
 } from './fetch-github-projects.mjs';
-import { entryIdentity } from './ingest-entries.mjs';
+import { entryIdentity, existingIdentities } from './ingest-entries.mjs';
 
 const repo = (over = {}) => ({
   name: 'R9lab',
@@ -37,6 +37,8 @@ test('pure helpers', () => {
   assert.equal(slugify('--R9lab--'), 'r9lab');
   assert.equal(truncate('hello world', 5), 'hell…');
   assert.equal(truncate('hi', 5), 'hi');
+  assert.equal(truncate('abc😀xy', 5), 'abc…');
+  assert.equal(truncate('ab😀xyz', 5), 'ab😀…');
   assert.equal(
     readmeExcerpt('# Title\n\n![badge](x.png)\n\n```\ncode\n```\n\nReal text here.\n\nSecond para.'),
     'Real text here.',
@@ -184,6 +186,14 @@ test('citation files give authors and the top-level DOI', () => {
     doi: '10.5281/zenodo.1234567',
   });
   assert.deepEqual(parseCitationCff('authors: ['), { authors: [] });
+  assert.deepEqual(parseCitationCff(`
+doi: { toString: null }
+authors:
+  - given-names: { toString: null }
+    family-names: Example
+  - name: { toString: null }
+  - name: Example Research Group
+`), { authors: ['Example', 'Example Research Group'], doi: undefined });
   assert.deepEqual(parseCodemeta(CODEMETA), {
     authors: ['Ann Bee', 'CML Leiden'],
     doi: '10.5281/zenodo.7654321',
@@ -224,7 +234,7 @@ test("CodeMeta ignores malformed authors and contribution roles without losing p
   });
 });
 
-for (const broken of ["null", '{"author":[null]}']) {
+for (const broken of ["null", '{"author":[null]}', '{"identifier":{"value":{"toString":null}}}']) {
   test(`main imports the next repository after malformed CodeMeta ${broken}`, async () => {
     const dir = await mkdtemp(join(tmpdir(), "ingest-"));
     try {
@@ -358,5 +368,73 @@ test('main propagates a filesystem failure reading the skip list', async () => {
     });
   } finally {
     await rm(dir, { recursive: true });
+  }
+});
+
+test('main skips malformed GitHub rows without hiding a valid neighbor', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+  try {
+    assert.deepEqual(await main({
+      outDir: dir,
+      skipFile: join(dir, 'none.txt'),
+      fetchRepos: async () => [
+        null,
+        repo({ name: {} }),
+        repo({ full_name: null }),
+        repo({ topics: {} }),
+        repo({ description: { toString: null } }),
+        repo({ homepage: { toString: null } }),
+        repo(),
+      ],
+      readme: async () => '',
+      repoFile: async () => null,
+      log: () => {},
+    }), { written: 1, skipped: 6 });
+    assert.deepEqual(await readdir(dir), ['r9lab.md']);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('a citation DOI in the skip list also suppresses its GitHub repository', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+  try {
+    const skipFile = join(dir, 'skip.txt');
+    await writeFile(skipFile, '10.5281/ZENODO.42 # declined\n');
+    assert.deepEqual(await main({
+      outDir: dir,
+      skipFile,
+      fetchRepos: async () => [repo()],
+      repoFile: async () => 'doi: https://doi.org/10.5281/zenodo.42',
+      readme: async () => assert.fail('Declined repositories do not need a README'),
+      log: () => {},
+    }), { written: 0, skipped: 1 });
+    assert.deepEqual(await readdir(dir), ['skip.txt']);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('nested entries are scanned, including under directories ending in .md', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+  try {
+    const nested = join(dir, 'archive.md');
+    await mkdir(nested);
+    await writeFile(join(nested, 'index.mdx'), '---\ndoi: 10.5281/zenodo.42\n---\n');
+    const { dois } = await existingIdentities(dir);
+    assert.deepEqual(dois, new Set(['10.5281/zenodo.42']));
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('GitHub rejects malformed and incomplete repository search responses', async (t) => {
+  for (const [body, message] of [
+    [{ total_count: 1 }, /invalid repository search response/],
+    [{ incomplete_results: true, items: [] }, /repository search returned incomplete results/],
+  ]) {
+    t.mock.method(globalThis, 'fetch', async () => Response.json(body));
+    await assert.rejects(main({ log: () => {} }), message);
+    t.mock.restoreAll();
   }
 });

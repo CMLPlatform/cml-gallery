@@ -28,6 +28,8 @@ const OUT_DIR = join(HERE, '..', 'src', 'content', 'projects');
 const SKIP_FILE = join(HERE, 'ingest-skip.txt');
 const LEIDEN = 'I121797337'; // OpenAlex has no separate institution for CML
 const BODY_MAX = 600;
+const PAGE_SIZE = 100;
+const RESULT_LIMIT = 10_000;
 // shortcut: a raw-affiliation text match, so a record whose authors give only "Leiden University" is missed.
 const FILTER = [
   `institutions.id:${LEIDEN}`,
@@ -102,13 +104,28 @@ export function toEntryFile(work) {
 
 async function fetchWorks() {
   const works = [];
-  for (let cursor = '*'; cursor; ) {
-    const url = `https://api.openalex.org/works?filter=${encodeURIComponent(FILTER)}&per-page=100&cursor=${cursor}`;
+  // A cursor requires an API key after page one. Basic paging is enough for this filter.
+  const url = new URL('https://api.openalex.org/works');
+  url.search = new URLSearchParams({ filter: FILTER, per_page: PAGE_SIZE, sort: 'publication_date:desc' });
+  let count;
+  for (let page = 1; count === undefined || works.length < count; page++) {
+    url.searchParams.set('page', page);
     const res = await fetch(url, { headers: { 'User-Agent': 'cml-gallery-ingest (https://github.com/CMLPlatform/cml-gallery)' } });
-    if (!res.ok) throw new Error(`OpenAlex ${res.status}: ${await res.text()}`);
-    const page = await res.json();
-    works.push(...page.results);
-    cursor = page.results.length ? page.meta.next_cursor : null;
+    if (!res.ok) throw new Error(`OpenAlex ${res.status} on page ${page}: ${await res.text()}`);
+    const body = await res.json();
+    const pageCount = body?.meta?.count;
+    if (!Array.isArray(body?.results) || !Number.isSafeInteger(pageCount) || pageCount < 0) {
+      throw new Error(`OpenAlex returned an invalid response on page ${page}`);
+    }
+    if (pageCount > RESULT_LIMIT) {
+      throw new Error(`OpenAlex returned ${pageCount} results, above the ${RESULT_LIMIT}-result limit for basic paging`);
+    }
+    count ??= pageCount;
+    if (count !== pageCount) throw new Error(`OpenAlex result count changed on page ${page}. Run the importer again.`);
+    if (body.results.length !== Math.min(PAGE_SIZE, count - works.length)) {
+      throw new Error(`OpenAlex returned incomplete results on page ${page}`);
+    }
+    works.push(...body.results);
   }
   return works;
 }
@@ -125,14 +142,14 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
   let written = 0, skipped = 0;
   for (const work of found) {
     const doi = normalizeDoi(work.doi);
-    const title = typeof work.title === 'string' ? work.title.trim() : '';
+    const title = typeof work.title === 'string' ? work.title.trim().normalize('NFC') : '';
     if (!doi || !title) {
       log('  skip  record without a valid DOI or title');
       skipped++;
       continue;
     }
     // Zenodo versions have different DOIs. Keep the fallback path tied to the title.
-    const slug = slugify(title) || `openalex-${createHash('sha256').update(title.normalize('NFC').toLowerCase()).digest('hex').slice(0, 16)}`;
+    const slug = slugify(title) || `openalex-${createHash('sha256').update(title.toLowerCase()).digest('hex').slice(0, 16)}`;
     const file = join(outDir, `${slug}.md`);
     const reason = skipList.has(doi)
       ? 'listed in ingest-skip.txt'

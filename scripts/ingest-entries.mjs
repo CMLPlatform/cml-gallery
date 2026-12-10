@@ -33,11 +33,12 @@ export function readOptionalFile(path) {
 /** Identities already claimed by published, draft or template entries. */
 export async function existingIdentities(outDir) {
   // Entries can live in subdirectories, just like the content glob.
-  const files = await whenMissing(readdir(outDir, { recursive: true }), []);
+  const files = await whenMissing(readdir(outDir, { recursive: true, withFileTypes: true }), []);
   const dois = new Set();
   const repositories = new Set();
-  for (const file of files.filter((name) => /\.mdx?$/.test(name))) {
-    const { doi, repo } = entryIdentity(await readFile(join(outDir, file), 'utf8'));
+  for (const file of files) {
+    if (!file.isFile() || !/\.mdx?$/.test(file.name)) continue;
+    const { doi, repo } = entryIdentity(await readFile(join(file.parentPath, file.name), 'utf8'));
     if (doi) dois.add(doi);
     if (repo) repositories.add(repo);
   }

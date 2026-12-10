@@ -146,9 +146,9 @@ test('Unicode-only titles keep a stable filename across versions and runs', asyn
   const dir = await mkdtemp(join(tmpdir(), 'oa-'));
   try {
     const options = { outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} };
-    const title = '再生銅';
+    const title = 'é再生銅';
     const first = work({ title, doi: '10.5281/zenodo.4' });
-    const nextVersion = work({ title, doi: '10.5281/zenodo.8' });
+    const nextVersion = work({ title: title.normalize('NFD'), doi: '10.5281/zenodo.8' });
     assert.deepEqual(await main({ ...options, works: async () => [first, nextVersion] }), { written: 1, skipped: 1 });
     assert.deepEqual(await main({ ...options, works: async () => [nextVersion] }), { written: 0, skipped: 1 });
     const files = await readdir(dir);
@@ -168,6 +168,63 @@ test('main propagates provider and filesystem failures instead of treating them 
     await assert.rejects(main({ outDir: dir, skipFile: dir, works: async () => [], log: () => {} }), {
       code: 'EISDIR',
     });
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('a truncated abstract retains valid Unicode after writing', () => {
+  const abstract = 'a'.repeat(598) + '😀x';
+  const draft = toEntryFile(work({ abstract_inverted_index: { [abstract]: [0] } }));
+  assert.ok(draft.isWellFormed());
+  assert.equal(draft.split('\n---\n')[1].trim(), 'a'.repeat(598) + '…');
+});
+
+test('OpenAlex retrieves all pages without an API key', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    const pages = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+      const params = new URL(url).searchParams;
+      assert.equal(params.has('cursor'), false);
+      assert.equal(params.has('api_key'), false);
+      assert.equal(new Headers(options.headers).has('Authorization'), false);
+      assert.equal(params.get('per_page'), '100');
+      const page = params.get('page');
+      pages.push(page);
+      assert.ok(pages.length <= 2);
+      const results = page === '1' ? Array.from({ length: 100 }, () => work())
+        : [work({ title: 'On the second page', doi: '10.5281/zenodo.2' })];
+      return Response.json({ meta: { count: 101 }, results });
+    });
+    const result = await main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} });
+    assert.deepEqual(pages, ['1', '2']);
+    assert.deepEqual(result, { written: 2, skipped: 99 });
+    assert.ok((await readdir(dir)).includes('on-the-second-page.md'));
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('OpenAlex reports invalid, incomplete and oversized responses without writing drafts', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    const options = { outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} };
+    for (const [first, second, message] of [
+      [{ meta: { count: 1 }, results: null }, null, /invalid response on page 1/],
+      [{ meta: { count: 101 }, results: [work()] }, null, /incomplete results on page 1/],
+      [{ meta: { count: 10001 }, results: [] }, null, /10000-result limit/],
+      [{ meta: { count: 101 }, results: Array.from({ length: 100 }, () => work()) },
+        Response.json({ meta: { count: 102 }, results: [work(), work()] }), /result count changed on page 2/],
+      [{ meta: { count: 101 }, results: Array.from({ length: 100 }, () => work()) },
+        new Response('provider unavailable', { status: 502 }), /OpenAlex 502 on page 2/],
+    ]) {
+      let calls = 0;
+      t.mock.method(globalThis, 'fetch', async () => ++calls === 1 ? Response.json(first) : second);
+      await assert.rejects(main(options), message);
+      assert.deepEqual(await readdir(dir), []);
+      t.mock.restoreAll();
+    }
   } finally {
     await rm(dir, { recursive: true });
   }

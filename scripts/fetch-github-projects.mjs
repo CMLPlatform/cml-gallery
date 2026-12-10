@@ -28,6 +28,7 @@ import { existsSync } from 'node:fs';
 import { writeFile, mkdir } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, join } from 'node:path';
+import { z } from 'astro/zod';
 import { parse as parseYaml } from 'yaml';
 import { entrySchema, SUMMARY_MAX } from '../src/lib/entry.ts';
 import { existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
@@ -38,6 +39,16 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', 'src', 'content', 'projects');
 const SKIP_FILE = join(HERE, 'ingest-skip.txt');
 const EXCERPT_MAX = 600;
+
+const repoMetadata = z.object({
+  name: z.string().min(1),
+  full_name: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._-]+$/i),
+  description: z.string().nullish(),
+  topics: z.array(z.string()).nullish(),
+  html_url: z.string().nullish(),
+  homepage: z.string().nullish(),
+  license: z.object({ spdx_id: z.string().nullish() }).nullish(),
+});
 
 // ── pure helpers ────────────────────────────────────────────────────────────
 
@@ -51,7 +62,7 @@ export function slugify(name) {
 
 export function truncate(text, max) {
   const t = String(text).trim();
-  return t.length <= max ? t : t.slice(0, max - 1).trimEnd() + '…';
+  return t.length <= max ? t : t.slice(0, max - 1).replace(/[\uD800-\uDBFF]$/, '').trimEnd() + '…';
 }
 
 // An image or link with an inline `(url)` or a reference `[label]` target, optionally wrapped in a link.
@@ -96,7 +107,7 @@ export function parseSkipList(text) {
 
 /** The bare DOI (`10.…/…`) in a string such as `https://doi.org/10.5281/zenodo.1`, if any. */
 export function bareDoi(text) {
-  return /\b(10\.\d{4,9}\/[^\s"'<>]+)/.exec(String(text ?? ''))?.[1];
+  return typeof text === 'string' ? /\b(10\.\d{4,9}\/[^\s"'<>]+)/.exec(text)?.[1] : undefined;
 }
 
 /** Authors and DOI from a CITATION.cff: `authors:` names and the top-level `doi:`. */
@@ -110,8 +121,9 @@ export function parseCitationCff(text) {
   const authors = [cff?.authors ?? []]
     .flat()
     .map((p) =>
-      p?.name ??
-      [p?.['given-names'], p?.['name-particle'], p?.['family-names'], p?.['name-suffix']].filter(Boolean).join(' '),
+      typeof p?.name === 'string' && p.name.trim() ? p.name
+        : [p?.['given-names'], p?.['name-particle'], p?.['family-names'], p?.['name-suffix']]
+          .filter((name) => typeof name === 'string' && name.trim()).join(' '),
     )
     .filter(Boolean);
   return { authors, doi: bareDoi(cff?.doi) };
@@ -229,7 +241,9 @@ export async function absentOn404(promise) {
 const github = {
   async fetchRepos() {
     const search = await gh(`/search/repositories?q=org:${ORG}+topic:${TOPIC}&per_page=100`);
-    return search.items || [];
+    if (search?.incomplete_results === true) throw new Error('GitHub repository search returned incomplete results');
+    if (!Array.isArray(search?.items)) throw new Error('GitHub returned an invalid repository search response');
+    return search.items;
   },
   async readme(fullName) {
     return (await absentOn404(gh(`/repos/${fullName}/readme`, 'application/vnd.github.raw+json'))) ?? '';
@@ -264,7 +278,14 @@ export async function main({
   const planned = new Set();
 
   let written = 0, skipped = 0;
-  for (const repo of repos) {
+  for (const input of repos) {
+    const parsed = repoMetadata.safeParse(input);
+    if (!parsed.success) {
+      log('  skip  repository with invalid metadata');
+      skipped++;
+      continue;
+    }
+    const repo = parsed.data;
     const slug = slugify(repo.name);
     const file = join(outDir, `${slug}.md`);
     const repository = normalizeRepoUrl(repo.html_url);
@@ -284,8 +305,9 @@ export async function main({
     }
     const meta = await citationMeta(repo.full_name, repoFile);
     const doi = normalizeDoi(meta.doi);
-    if (dois.has(doi)) {
-      log(`  skip  ${repo.name} (an entry already has this DOI)`);
+    if (skipList.has(doi) || dois.has(doi)) {
+      const reason = skipList.has(doi) ? 'DOI listed in ingest-skip.txt' : 'an entry already has this DOI';
+      log(`  skip  ${repo.name} (${reason})`);
       skipped++;
       continue;
     }
