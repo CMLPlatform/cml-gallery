@@ -4,6 +4,8 @@ export interface SearchRecord {
   searchDetails?: string;
   doi?: string;
   citationDoi?: string;
+  paperUrl?: string;
+  repositoryUrl?: string;
   searchAliases?: readonly string[];
 }
 
@@ -17,6 +19,8 @@ const stop = new Set(
 const doiPrefix = /^doi:\s*/i;
 const doiResolver = /^https?:\/\/(?:dx\.)?doi\.org\//i;
 const bareDoi = /^10\.\d{4,9}\/\S+$/;
+const githubLink = /^https?:\/\/github\.com(?=[/?#]|$)/i;
+const githubRepository = /^https?:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/?(?:[?#].*)?$/i;
 
 function doiKey(text: string): string | undefined {
   let key = text.replace(doiPrefix, "");
@@ -28,6 +32,10 @@ function doiKey(text: string): string | undefined {
     }
   }
   return bareDoi.test(key) ? key.toLowerCase() : undefined;
+}
+
+function repositoryKey(url: string | undefined): string | undefined {
+  return url?.match(githubRepository)?.[1]?.toLowerCase();
 }
 
 function fold(text: string): string {
@@ -91,6 +99,8 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
         {
           phrase,
           compactName: name.replaceAll(" ", ""),
+          paperDoi: record.paperUrl ? doiKey(record.paperUrl) : undefined,
+          repository: repositoryKey(record.repositoryUrl),
           aliases,
           counts,
           detailsOnly,
@@ -105,10 +115,23 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
     const text = query.trim();
     if (!text) return [...candidates];
     const doi = doiKey(text);
-    if (doi)
-      return candidates.filter(
-        (record) => record.doi?.toLowerCase() === doi || record.citationDoi?.toLowerCase() === doi,
-      );
+    if (doi) {
+      const projects: T[] = [];
+      const papers: T[] = [];
+      for (const record of candidates) {
+        if (record.doi?.toLowerCase() === doi || record.citationDoi?.toLowerCase() === doi) {
+          projects.push(record);
+        } else if (index.get(record)?.paperDoi === doi) {
+          papers.push(record);
+        }
+      }
+      return [...projects, ...papers];
+    }
+    // GitHub file, issue and organization links are not catalogue identifiers.
+    if (githubLink.test(text)) {
+      const key = repositoryKey(text);
+      return key ? candidates.filter((record) => index.get(record)?.repository === key) : [];
+    }
     const title = searchWords(text);
     if (!title) return [];
     const phrase = topicWords(text);

@@ -94,8 +94,9 @@ The renderer checks the centred square crop and wide-frame text insets.
 
 - **Astro static site**, typed content collections, no client framework.
   The catalogue opens with grouped search and filters above the project list.
-  Search and native filters work on that list in the browser. Queries and
-  filters can be shared as a URL. Without JavaScript, the full
+  Search by name, topic, DOI or listed GitHub repository URL. Use Worked
+  examples to find project records that show the research in practice.
+  Copy a results link to share your search and filters. Without JavaScript, the full
   list, project records and citation downloads remain available.
   Each record separates its main destination from its example, citations
   and resources. Copy a readable citation as plain text or download its CSL JSON.

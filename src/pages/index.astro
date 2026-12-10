@@ -2,7 +2,7 @@
 import FilterBar from "../components/FilterBar.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import Base from "../layouts/Base.astro";
-import { projectKindLabels } from "../lib/project-presentation.ts";
+import { projectEvidence, projectKindLabels } from "../lib/project-presentation.ts";
 import { publishedProjects } from "../lib/projects.ts";
 import "../styles/catalogue.css";
 
@@ -14,6 +14,7 @@ const types = Object.entries(projectKindLabels)
     count: projects.filter(({ data }) => data.type === value).length,
   }))
   .filter(({ count }) => count > 0);
+const hasExamples = projects.some(({ id }) => Boolean(projectEvidence(id)?.summaryLink));
 const departments = [...new Set(projects.map(({ data }) => data.department))].sort();
 const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
 const industrialEcology = projects.filter(({ data }) => data.department === 'Industrial Ecology').length;
@@ -36,7 +37,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
         catalogueControls.dataset.loading = "";
         const saved = new URLSearchParams(location.search);
         const secondaryFacets = saved.get("dept") || saved.get("tags")?.split(",").some(Boolean);
-        if (secondaryFacets || saved.get("type")) catalogueControls.dataset.savedFacets = "";
+        if (secondaryFacets || saved.get("type") || saved.get("examples") === "1") catalogueControls.dataset.savedFacets = "";
         if (secondaryFacets) catalogueControls.dataset.savedSecondary = "";
         // Release the reserved space if the filter script fails to load.
         addEventListener("load", () => delete catalogueControls.dataset.loading, { once: true });
@@ -62,6 +63,11 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
             </svg>
             More filters <span class="filter-count" id="filter-count" aria-hidden="true" hidden></span>
           </button>
+          {hasExamples && (
+            <button type="button" class="catalogue-quick-filter" id="worked-examples" aria-pressed="false">
+              Worked examples
+            </button>
+          )}
           <span class="sr-only" id="filter-count-detail"></span>
         </div>
       </form>
@@ -71,7 +77,14 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
     <section class="catalogue-results" aria-labelledby="catalogue-results-title">
       <header class="catalogue-results-head">
         <h2 id="catalogue-results-title" tabindex="-1">Project catalogue</h2>
-        <p class="result-line" role="status" id="result-line">{catalogueCount}</p>
+        <div class="catalogue-result-tools">
+          <p class="result-line" role="status" id="result-line">{catalogueCount}</p>
+          <div id="results-share">
+            <button type="button" id="copy-results" hidden>Copy results link</button>
+            <span role="status" id="copy-results-status"></span>
+            <a id="open-results-link" hidden>Open the shareable view</a>
+          </div>
+        </div>
       </header>
       <p class="catalogue-fallback">Search and filters are unavailable. Showing all listed projects.</p>
       <ul class="register" id="project-register" role="list">

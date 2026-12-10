@@ -10,7 +10,7 @@ interface SearchableProject {
   authors: readonly string[];
   tags: readonly string[];
   type: ProjectType;
-  links: { repo?: string };
+  links: { repo?: string; paper?: string };
   doi?: string;
   searchAliases?: readonly string[];
 }
@@ -31,6 +31,8 @@ export function projectSearchRecord(id: string, project: SearchableProject): Sea
     ].filter(Boolean).join(' '),
     searchAliases,
     doi,
+    paperUrl: project.links.paper,
+    repositoryUrl: project.links.repo,
     citationDoi: typeof citedDoi === 'string' && citedDoi !== doi ? citedDoi : undefined,
   };
 }

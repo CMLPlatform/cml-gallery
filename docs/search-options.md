@@ -147,6 +147,11 @@ describes. The catalogue now also recognises the exact release DOIs shown in cit
 while preserving the project concept DOIs. All 90 queries pass as a regression
 check, including four release DOI lookups.
 
+The catalogue also recognises DOI links listed under `links.paper` and exact
+GitHub URLs listed under `links.repo`. The paper search does not change which
+DOI appears in a project's citation. The regression set now includes 95 queries,
+with positive and negative identifier cases.
+
 ## Run the comparison
 
 The evaluator uses the same search document as the rendered catalogue. The

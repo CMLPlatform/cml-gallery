@@ -4,6 +4,13 @@
     ["activity browser", ["activity-browser"]],
     ["data fields for digital product passports", ["data-model-for-digital-product-passports"]]
   ],
+  "listed identifiers": [
+    ["10.1111/jiec.13046", ["ramascene"]],
+    ["https://doi.org/10.1016/j.simpa.2019.100012", ["activity-browser"]],
+    ["https://github.com/CMLPlatform/r9lab", ["r9lab"]],
+    ["https://github.com/CMLPlatform/r9lab/tree/main", []],
+    ["https://github.com/CMLPlatform/unlisted-repository", []]
+  ],
   "browse terms": [
     ["materials", ["r9lab"]],
     ["laptop", ["r9lab"]],

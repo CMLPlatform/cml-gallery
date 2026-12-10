@@ -1,5 +1,6 @@
 import { filterQuery, matchesFacets, readFilters } from "../lib/filter.ts";
 import { createSearch, searchWords } from "../lib/search.ts";
+import { shareResults } from "./share-results.js";
 
 const searchForm = document.getElementById("catalogue-search");
 const filterControls = document.getElementById("project-filters");
@@ -7,6 +8,7 @@ const q = searchForm.elements.namedItem("q");
 const dept = filterControls.querySelector("select[name=dept]");
 const typeChoices = [...filterControls.querySelectorAll("[data-type-choice]")];
 const trigger = document.getElementById("filter-trigger");
+const examplesToggle = document.getElementById("worked-examples");
 const activeFacets = document.getElementById("active-facets");
 const activeActions = activeFacets.parentElement;
 const pageFacets = document.getElementById("page-active-facets");
@@ -75,11 +77,17 @@ const cards = [...register.children].map((element) => {
     element,
     link: links[0].link,
     links,
-    data: { department, type, tags: tags.split("|").filter(Boolean) },
+    data: {
+      department,
+      type,
+      tags: tags.split("|").filter(Boolean),
+      hasExample: Boolean(element.querySelector("[data-catalogue-example]")),
+    },
   };
 });
 
 const rank = createSearch(cards);
+const updateResultsShare = shareResults();
 const unlistedTopics = new Map();
 let unlistedDepartment;
 const topicInputs = () => [...topicList.querySelectorAll("input")];
@@ -96,6 +104,7 @@ const typeLabels = new Map(
   ]),
 );
 let selectedType;
+let examplesOnly;
 let firstResult;
 let emptyRecovery;
 let activeKey;
@@ -128,26 +137,32 @@ function updateUrl(filters, defer) {
   else write();
 }
 
-function restoreFilters(filters) {
-  q.value = filters.q;
-  selectedType = filters.type;
-  if (unlistedDepartment && unlistedDepartment.value !== filters.dept) {
+function syncFacetOptions(department, tags) {
+  if (unlistedDepartment && unlistedDepartment.value !== department) {
     unlistedDepartment.remove();
     unlistedDepartment = undefined;
   }
-  if (filters.dept && ![...dept.options].some(({ value }) => value === filters.dept)) {
-    unlistedDepartment = new Option(`${filters.dept} (no projects)`, filters.dept);
-    dept.add(unlistedDepartment);
-  }
-  dept.value = filters.dept;
-  deptLabel.hidden = deptIsOptional && !filters.dept;
-
-  const tags = new Set(filters.tags);
   for (const [value, label] of unlistedTopics) {
     if (tags.has(value)) continue;
     label.remove();
     unlistedTopics.delete(value);
   }
+  deptLabel.hidden = deptIsOptional && !department;
+  topicsField.hidden = topicsAreOptional && tags.size === 0;
+  trigger.hidden = deptLabel.hidden && topicsField.hidden;
+}
+
+function restoreFilters(filters) {
+  q.value = filters.q;
+  selectedType = filters.type;
+  examplesOnly = filters.examples;
+  const tags = new Set(filters.tags);
+  syncFacetOptions(filters.dept, tags);
+  if (filters.dept && ![...dept.options].some(({ value }) => value === filters.dept)) {
+    unlistedDepartment = new Option(`${filters.dept} (no projects)`, filters.dept);
+    dept.add(unlistedDepartment);
+  }
+  dept.value = filters.dept;
   const inputs = new Map(topicInputs().map((input) => [input.value, input]));
   for (const input of inputs.values()) input.checked = tags.has(input.value);
   for (const value of tags) {
@@ -164,8 +179,22 @@ function restoreFilters(filters) {
     unlistedTopics.set(value, label);
     topicList.append(label);
   }
-  topicsField.hidden = topicsAreOptional && tags.size === 0;
-  trigger.hidden = deptLabel.hidden && topicsField.hidden;
+}
+
+function restorePanelFocus(focused) {
+  if (panel.hidden) return;
+  if (trigger.hidden) closePanel(resultsHeading);
+  else if (focused?.name === "tags" && (!focused.isConnected || focused.closest("label")?.hidden)) {
+    (topicsField.hidden ? panelTitle : topicSearch).focus();
+  } else if (focused === dept && deptLabel.hidden) panelTitle.focus();
+}
+
+function syncEditedFacetOptions() {
+  const focused = document.activeElement;
+  const tags = new Set(topicInputs().filter((input) => input.checked).map((input) => input.value));
+  syncFacetOptions(dept.value, tags);
+  filterTopics();
+  restorePanelFocus(focused);
 }
 
 function updateActiveFacets(topics) {
@@ -189,6 +218,7 @@ function updateActiveFacets(topics) {
           },
         ]
       : []),
+    ...(examplesOnly ? [{ input: examplesToggle, kind: "filter", label: "Worked examples" }] : []),
     ...topics.map((input) => ({
       input,
       kind: "topic",
@@ -205,7 +235,7 @@ function updateActiveFacets(topics) {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "active-filter";
-        button.toggleAttribute("data-unlisted", unlisted);
+        button.toggleAttribute("data-unlisted", Boolean(unlisted));
         const chipLabel = unlisted ? `Unlisted: ${label}` : label;
         button.setAttribute("aria-label", `Remove ${kind}: ${chipLabel}`);
         button.title = `Remove ${kind}: ${chipLabel}`;
@@ -213,15 +243,17 @@ function updateActiveFacets(topics) {
         text.textContent = chipLabel;
         button.append(text);
         button.addEventListener("click", () => {
-          if (!input) selectedType = "";
+          if (kind === "filter") examplesOnly = false;
+          else if (!input) selectedType = "";
           else if (input === dept) dept.value = "";
-          else {
-            input.checked = false;
-            filterTopics();
-          }
+          else input.checked = false;
+          if (input && kind !== "filter") syncEditedFacetOptions();
           apply();
           const next = activeFacets.children[Math.min(index, activeFacets.children.length - 1)];
-          (next ?? (trigger.hidden ? resultsHeading : trigger)).focus();
+          const fallback = kind === "filter" && examplesToggle
+            ? examplesToggle
+            : trigger.hidden ? resultsHeading : trigger;
+          (next ?? fallback).focus();
         });
         return button;
       }),
@@ -244,6 +276,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
     dept: dept.value,
     type: selectedType,
     tags: topics.map((input) => input.value),
+    examples: examplesOnly,
   };
   renderedFilters = filters;
   const query = filterQuery(filters);
@@ -254,6 +287,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
   const visible = new Set(results);
   firstResult = results[0]?.link;
   const visibleCount = results.length;
+  updateResultsShare?.(query, visibleCount);
 
   for (const card of cards) {
     card.element.hidden = !visible.has(card);
@@ -280,6 +314,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
     }
   }
 
+  examplesToggle?.setAttribute("aria-pressed", String(examplesOnly));
   updateActiveFacets(topics);
   clearSearch.hidden = !q.value;
   const message = !query
@@ -294,7 +329,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
     : "Back to catalogue";
   empty.hidden = visibleCount !== 0 || !query;
   if (!empty.hidden) {
-    const hasFacets = Boolean(filters.type || filters.dept || filters.tags.length);
+    const hasFacets = Boolean(filters.type || filters.dept || filters.tags.length || filters.examples);
     const matchesWithoutFacets = hasFacets && queryText && rank(queryText, cards).length > 0;
     const matchesWithoutSearch =
       queryText && candidates.some(({ data }) => !filters.type || data.type === filters.type);
@@ -316,7 +351,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
 
 function resetFacets() {
   topicSearch.value = "";
-  restoreFilters({ q: q.value, type: "", dept: "", tags: [] });
+  restoreFilters({ q: q.value, type: "", dept: "", tags: [], examples: false });
   filterTopics();
   apply();
 }
@@ -345,14 +380,18 @@ clearSearch.addEventListener("click", () => {
 
 filterControls.addEventListener("change", (event) => {
   if (event.target === dept || event.target.name === "tags") {
+    syncEditedFacetOptions();
     apply();
-    if (event.target.name === "tags") filterTopics();
   }
 });
 filterControls.addEventListener("click", (event) => {
   const button = event.target.closest("[data-type-choice]");
   if (!button) return;
   selectedType = button.dataset.typeChoice;
+  apply();
+});
+examplesToggle?.addEventListener("click", () => {
+  examplesOnly = !examplesOnly;
   apply();
 });
 clearFilters.addEventListener("click", () => {
@@ -450,32 +489,38 @@ function closePanel(focus) {
   focus?.focus();
 }
 
-function openPanel() {
+function syncFilterTrigger() {
   const modal = mobile.matches && typeof dialog.showModal === "function";
+  trigger.setAttribute("aria-controls", modal ? dialog.id : panel.id);
+  if (modal) trigger.setAttribute("aria-haspopup", "dialog");
+  else trigger.removeAttribute("aria-haspopup");
+  return modal;
+}
+
+function openPanel(focus = panelTitle) {
+  const modal = syncFilterTrigger();
+  if (!modal && dialog.open) dialog.close();
   filterPanelCount.setAttribute("aria-live", modal ? "polite" : "off");
-  (modal ? dialog : inline).append(panel);
+  const container = modal ? dialog : inline;
+  if (panel.parentElement !== container) container.append(panel);
   panel.hidden = false;
   trigger.setAttribute("aria-expanded", "true");
-  if (modal) dialog.showModal();
-  panelTitle.focus();
+  if (modal && !dialog.open) dialog.showModal();
+  focus.focus();
+  if (document.activeElement !== focus) panelTitle.focus();
 }
 
 trigger.addEventListener("click", () => {
   if (panel.hidden) openPanel();
   else closePanel(trigger);
 });
-function syncFilterTrigger() {
-  if (mobile.matches && typeof dialog.showModal === "function") {
-    trigger.setAttribute("aria-haspopup", "dialog");
-  } else {
-    trigger.removeAttribute("aria-haspopup");
-  }
-}
-
 syncFilterTrigger();
 mobile.addEventListener("change", () => {
-  syncFilterTrigger();
-  if (!panel.hidden) closePanel(trigger);
+  if (panel.hidden) syncFilterTrigger();
+  else {
+    const focused = document.activeElement;
+    openPanel(panel.contains(focused) ? focused : panelTitle);
+  }
 });
 dialog.addEventListener("cancel", (event) => {
   event.preventDefault();
@@ -515,7 +560,9 @@ addEventListener("popstate", () => {
   clearTimeout(pendingUrlUpdate);
   const filters = readFilters(location.search);
   if (filtersKey(filters) === filtersKey(renderedFilters)) return;
+  const focused = document.activeElement;
   restoreFilters(filters);
   filterTopics();
+  restorePanelFocus(focused);
   apply({ syncUrl: false });
 });

@@ -32,7 +32,7 @@ const projectHref = href(`projects/${id}/?from=${id}`);
       </a>
     </h3>
     <p class="project-summary">{data.summary}</p>
-    {evidence?.summaryLink && <a class="record-evidence" data-catalogue-link href={`${projectHref}#${evidence.anchor}`}>{evidence.summaryLink}</a>}
+    {evidence?.summaryLink && <a class="record-evidence" data-catalogue-link data-catalogue-example href={`${projectHref}#${evidence.anchor}`}>{evidence.summaryLink}</a>}
   </div>
   <div class="project-aside">
     <p class="project-kind">{projectKind(data)}</p>

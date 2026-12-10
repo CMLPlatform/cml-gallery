@@ -217,7 +217,9 @@ share art when it shows the project more clearly.
 ### Index controls
 
 Start with More filters closed, including on shared URLs. Expose project
-types directly and keep the Department and Topics controls in More filters.
+types and the Worked examples filter directly. Keep the Department and Topics
+controls in More filters. Worked examples narrows the register to records with
+an example link, without rearranging the page.
 Topic search matches the displayed labels and their URL terms and can be
 cleared without closing More filters. Keep selected
 topics visible during search, using native checks, ruled rows and a tinted
@@ -227,7 +229,10 @@ More filters on every screen. The phone dialog also has its own Clear
 filters action. Escape closes More filters and restores focus.
 
 Keep the unfiltered catalogue browsable without JavaScript. Rank exact
-DOIs and project names first and keep visual and keyboard order the same.
+project and release DOIs first. Also recognise listed paper DOIs and GitHub
+repository links. Keep visual and keyboard order the same. A filtered view
+with matches offers Copy results link. Include search and filter parameters,
+leaving out tracking parameters and the previous record jump.
 Clear search and Clear filters are separate. Back to results restores the
 query, filters and originating record even after a related-project link.
 An empty result offers Show all projects. Offer to clear only the search

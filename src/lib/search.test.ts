@@ -104,6 +104,45 @@ it("resolves a known DOI without ranking description matches or bypassing facets
   assert.deepEqual(rank("10.9999/missing"), []);
 });
 
+it("finds linked paper DOIs after project or release DOIs and within the facet candidates", () => {
+  const paperUrl = "https://doi.org/10.9999/study" + "?ref=example";
+  const method = { ...base, paperUrl };
+  const duplicate = { ...water, paperUrl };
+  const cited = { ...explorer, citationDoi: "10.9999/study", paperUrl };
+  const publishers = { ...soil, paperUrl: "https://example.org/article/10.9999/study" };
+  const rank = createSearch([method, duplicate, cited, publishers]);
+  for (const query of ["10.9999/STUDY", "DOI: 10.9999/study", "https://doi.org/10.9999%2Fstudy"]) {
+    assert.deepEqual(rank(query), [cited, method, duplicate], query);
+    assert.deepEqual(rank(query, [publishers, duplicate]), [duplicate], query);
+    assert.deepEqual(rank(query, [publishers]), [], query);
+  }
+  assert.deepEqual(rank("10.9999/unknown"), []);
+});
+
+it("finds only exact GitHub repository URLs and does not widen the candidate set", () => {
+  const project = {
+    ...base,
+    search: "ra ma scene release notes",
+    repositoryUrl: "https://github.com/example-team/rama-scene",
+  };
+  const rank = createSearch([explorer, project]);
+  for (const query of [
+    "https://github.com/example-team/rama-scene",
+    "  HTTPS://GITHUB.COM/Example-Team/RaMa-Scene/?tab=readme#top  ",
+    "http://github.com/example-team/rama-scene/",
+  ]) {
+    assert.deepEqual(rank(query), [project], query);
+    assert.deepEqual(rank(query, [explorer]), [], query);
+  }
+  for (const query of [
+    "https://github.com/example-team/rama-scene/issues",
+    "https://github.com/example-team/rama-scene/tree/main#release-notes",
+    "https://github.com/another-team/rama-scene",
+  ]) {
+    assert.deepEqual(rank(query), [], query);
+  }
+});
+
 it("uses explicit aliases only for the whole query and still prefers an exact title", () => {
   const hub = {
     name: "AI4IE Resource Hub",

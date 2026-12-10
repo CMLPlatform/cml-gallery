@@ -34,3 +34,16 @@ it('the search document includes reviewed evidence and the release DOI for this 
   assert.notEqual(record.citationDoi, doi);
   assert.equal(projectSearchRecord('r9lab', { ...listing, doi: '10.9999/different' }).citationDoi, undefined);
 });
+
+it('the search document passes through listed paper and repository identifiers', () => {
+  const record = projectSearchRecord('example', {
+    ...listing,
+    links: {
+      paper: 'https://doi.org/10.9999/paper',
+      repo: 'https://github.com/example-team/trade-explorer',
+    },
+  });
+  const rank = createSearch([record]);
+  assert.deepEqual(rank('10.9999/paper'), [record]);
+  assert.deepEqual(rank('https://github.com/example-team/trade-explorer'), [record]);
+});

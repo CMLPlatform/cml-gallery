@@ -6,8 +6,9 @@ const card = {
   department: 'Industrial Ecology',
   type: 'software',
   tags: ['open-data', 'circular-economy'],
+  hasExample: true,
 };
-const none: Filters = { q: '', dept: '', type: '', tags: [] };
+const none: Filters = { q: '', dept: '', type: '', tags: [], examples: false };
 
 it('matchesFacets applies every set filter, and any one tag', () => {
   assert.ok(matchesFacets(card, none));
@@ -16,13 +17,16 @@ it('matchesFacets applies every set filter, and any one tag', () => {
   assert.equal(matchesFacets(card, { ...none, type: 'data' }), false);
   assert.ok(matchesFacets(card, { ...none, tags: ['biodiversity', 'open-data'] }));
   assert.equal(matchesFacets(card, { ...none, tags: ['biodiversity'] }), false);
+  assert.ok(matchesFacets(card, { ...none, examples: true }));
+  assert.equal(matchesFacets({ ...card, hasExample: false }, { ...none, examples: true }), false);
+  assert.equal(matchesFacets(card, { ...none, type: 'data', examples: true }), false);
 });
 
 it('filters round-trip through the query string', () => {
-  const filters = { q: 'flow', dept: 'Industrial Ecology', type: 'data', tags: ['a', 'open-data'] };
+  const filters = { q: 'flow', dept: 'Industrial Ecology', type: 'data', tags: ['a', 'open-data'], examples: true };
   const query = filterQuery(filters);
   // biome-ignore lint/security/noSecrets: a query string, not a secret
-  assert.equal(query, '?q=flow&dept=Industrial+Ecology&type=data&tags=a,open-data');
+  assert.equal(query, '?q=flow&dept=Industrial+Ecology&type=data&tags=a,open-data&examples=1');
   assert.deepEqual(readFilters(query), filters);
   assert.equal(filterQuery(none), '');
   assert.deepEqual(readFilters(''), none);
@@ -32,8 +36,13 @@ it('filters round-trip through the query string', () => {
 
 it('filterQuery keeps parameters that are not filters', () => {
   // biome-ignore lint/security/noSecrets: a query string, not a secret
-  const keep = '?utm_source=x&type=model&tags=a';
+  const keep = '?utm_source=x&type=model&tags=a&examples=1';
   // biome-ignore lint/security/noSecrets: a query string, not a secret
   const want = '?utm_source=x&type=data';
-  assert.equal(filterQuery({ q: '', dept: '', type: 'data', tags: [] }, keep), want);
+  assert.equal(filterQuery({ ...none, type: 'data' }, keep), want);
+});
+
+it('only the canonical worked examples parameter activates the facet', () => {
+  assert.equal(readFilters('?examples=1').examples, true);
+  for (const invalid of ['', '0', 'true', 'yes']) assert.equal(readFilters(`?examples=${invalid}`).examples, false);
 });
