@@ -39,7 +39,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: node scripts/fetch-openalex-records.mjs
-      # A PR opened with GITHUB_TOKEN triggers no CI, so check the drafts here.
+      # Check the drafts before opening a PR. Its CI requires maintainer approval.
       - run: pnpm run check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -70,6 +70,9 @@ jobs:
           body: |
             Auto-generated **draft** entries from repositories tagged `cml-showcase`
             and from CML datasets and software on Zenodo (via OpenAlex).
+
+            In the merge box, select **Approve workflows to run** and wait for
+            the required CI `check`. This starts CI without approving listings.
 
             Each needs review before it goes live: set `department`, check `authors`
             and `type`, write the summary, then remove `draft: true`. To discard one for

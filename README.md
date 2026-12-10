@@ -166,10 +166,10 @@ Safeguards:
 [`.github/workflows/ingest.yml`](.github/workflows/ingest.yml) runs this weekly
 (and on demand), runs `astro check` on the drafts, and opens a pull request
 with any new ones, so review happens through the same PR flow as everything
-else. That PR is opened with the workflow's own token, so CI does not run on it
-by itself. `main` requires the CI `check` to pass, so close and reopen the PR
-(or push a commit to its branch) to start CI before merging. Delete that
-workflow for hand-curation only.
+else. On an automated PR, a maintainer with write access selects **Approve
+workflows to run** in the merge box, then waits for the required CI `check`
+to pass. Starting CI does not approve any entry for publication. For
+hand-curation only, remove the ingest workflow.
 
 ## Context
 
