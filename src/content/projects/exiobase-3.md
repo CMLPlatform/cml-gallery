@@ -5,7 +5,8 @@ authors:
   - EXIOBASE consortium
 department: "Industrial Ecology"
 type: "data"
-tags: []
+tags:
+  - exiobase
 doi: "10.5281/zenodo.3583070"
 links:
   docs: https://www.xio-sa.com/exiobase

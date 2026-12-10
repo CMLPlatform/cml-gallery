@@ -17,6 +17,10 @@ const reuseNote = projectReuseNote(projectId);
 const citationDoi = typeof citation?.DOI === 'string' ? citation.DOI : doi;
 const doiUrl = citationDoi ? `https://doi.org/${citationDoi}` : undefined;
 const repository = typeof citation?.URL === 'string' && citation.URL.startsWith('https://github.com/') ? citation.URL : undefined;
+const zenodoDatasetRecord = dataset && reference && doi?.startsWith('10.5281/zenodo.')
+  && citationDoi?.startsWith('10.5281/zenodo.') && citationDoi !== doi
+  ? `https://doi.org/${doi}`
+  : undefined;
 ---
 
 <section class="record-citation" id="project-citation" aria-labelledby="citation-heading">
@@ -34,7 +38,10 @@ const repository = typeof citation?.URL === 'string' && citation.URL.startsWith(
   )}
   {reuseNote && <p class="reuse-note">{reuseNote}</p>}
   {dataset && doiUrl && (
-    <p class="reuse-note">{reference ? 'Check the release’s reuse terms.' : 'Check the dataset record for release-specific reuse terms.'}</p>
+    <p class="reuse-note">
+      {zenodoDatasetRecord && <>The <a href={zenodoDatasetRecord}>dataset record</a> lists all versions. This citation identifies the release shown above.{' '}</>}
+      {reference ? 'Check the release’s reuse terms.' : 'Check the dataset record for release-specific reuse terms.'}
+    </p>
   )}
   {citation && (
     <div class="citation-actions">

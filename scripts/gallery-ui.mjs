@@ -95,6 +95,25 @@ test('the Gallery mark and tab icon share the same local asset without JavaScrip
   assert.equal(new URL(page.url()).pathname, root.pathname);
 });
 
+test('a short phone shows the first catalogue title at default text size', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 568 } });
+  await openIndex(page);
+  const title = await projectLink(page, first).boundingBox();
+  assert.ok(title && title.y >= 0 && title.y + title.height <= 568,
+    'The first project title must fit without scrolling past the discovery controls');
+});
+
+test('the Gallery record links to the contribution guide from its article', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await page.goto(new URL('projects/cml-gallery/', root).href);
+  const main = page.getByRole('main');
+  const inline = main.getByRole('link', { name: 'contribution guide on GitHub', exact: true });
+  const guide = page.getByRole('contentinfo').getByRole('link', { name: 'Read the contribution guide on GitHub', exact: true });
+  assert.equal(await inline.count(), 1);
+  assert.equal(await inline.getAttribute('href'), await guide.getAttribute('href'));
+  assert.equal(await main.locator('.primary-action').count(), 1);
+});
+
 test('phone use keeps standalone controls large and separated', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 680 } });
   await openIndex(page);
@@ -212,6 +231,15 @@ test('copy results link shares the current filters without unrelated URL details
   assert.equal(await recipient.locator('#project-register li:not([hidden])').count(), 1);
 });
 
+test('Dataset and EXIOBASE find the dataset itself without changing its proposal status', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?type=data&tags=exiobase');
+  const results = page.locator('#project-register li:not([hidden])');
+  assert.equal(await results.count(), 1);
+  assert.ok(await results.getByRole('link', { name: 'EXIOBASE 3', exact: true }).isVisible());
+  assert.ok(await results.getByText('Gallery listing under review', { exact: true }).isVisible());
+});
+
 test('the register can find projects by listed paper DOI and repository URL', async (t) => {
   const page = await openPage(t);
   await openIndex(page);
@@ -296,6 +324,133 @@ test('same-document Back and Forward restore catalogue state from the URL', asyn
   await page.waitForURL((url) => url.searchParams.get('q') === 'r9cam' && url.hash === '#main');
   await page.waitForFunction(() => document.querySelector('#q').value === 'r9cam', null, { timeout: 1500 });
   assert.equal(await page.locator('#project-register > li:not([hidden]) h3').textContent(), 'r9cam');
+});
+
+test('same-document history keeps focus on a surviving filter chip', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?tags=circular-economy');
+  const topic = page.getByRole('button', { name: 'Remove topic: circular economy', exact: true });
+  const examples = page.getByRole('button', { name: 'Worked examples', exact: true });
+
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+  await page.waitForURL((url) => url.hash === '#main');
+  await examples.press('Space');
+  await page.waitForURL((url) => url.searchParams.has('examples'));
+
+  await topic.focus();
+  await page.goBack();
+  await page.waitForURL((url) => !url.searchParams.has('examples') && !url.hash);
+  assert.ok(await topic.evaluate((chip) => document.activeElement === chip));
+
+  await page.goForward();
+  await page.waitForURL((url) => url.searchParams.has('examples') && url.hash === '#main');
+  assert.ok(await topic.evaluate((chip) => document.activeElement === chip));
+
+  await page.getByRole('button', { name: 'Remove filter: Worked examples', exact: true }).focus();
+  await page.goBack();
+  assert.ok(await topic.evaluate((chip) => document.activeElement === chip), 'Focus moves to the remaining chip');
+
+  await search(page).focus();
+  await page.goForward();
+  assert.ok(await search(page).evaluate((input) => document.activeElement === input), 'Focus outside the chip list is left alone');
+});
+
+test('same-document Back focuses the invoking filter when the last chip disappears', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  const examples = page.getByRole('button', { name: 'Worked examples', exact: true });
+  const chip = page.getByRole('button', { name: 'Remove filter: Worked examples', exact: true });
+
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+  await page.waitForURL((url) => url.hash === '#main');
+  await examples.press('Space');
+  await chip.focus();
+  await page.goBack();
+  await chip.waitFor({ state: 'detached' });
+  assert.ok(await examples.evaluate((button) => document.activeElement === button));
+});
+
+test('same-document history keeps focus in the catalogue when results move or disappear', async (t) => {
+  const page = await openPage(t);
+  const skip = page.getByRole('link', { name: 'Skip to content' });
+  const result = page.getByRole('link', { name: 'r9cam', exact: true });
+  const heading = page.locator('#catalogue-results-title');
+
+  await openIndex(page, '?q=r9cam');
+  await skip.press('Enter');
+  await page.waitForURL((url) => url.hash === '#main');
+  await search(page).fill('');
+  await page.waitForURL((url) => !url.searchParams.has('q'));
+  await result.focus();
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector('#q').value === 'r9cam');
+  assert.ok(await result.evaluate((link) => document.activeElement === link), 'Keep focus on the reordered result');
+
+  await openIndex(page, '?q=steel');
+  await skip.press('Enter');
+  await page.waitForURL((url) => url.hash === '#main');
+  await search(page).fill('r9cam');
+  await search(page).press('Enter');
+  assert.ok(await result.evaluate((link) => document.activeElement === link));
+  await page.goBack();
+  await page.waitForFunction(() => document.querySelector('#q').value === 'steel');
+  assert.ok(await heading.evaluate((element) => document.activeElement === element), 'Focus results when the focused row is hidden');
+});
+
+test('same-document history returns focus to filters when the pager disappears', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page);
+  const trigger = page.getByRole('button', { name: 'More filters', exact: true });
+  const pager = page.locator('#page-active-facets');
+
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+  await page.waitForURL((url) => url.hash === '#main');
+  await trigger.press('Enter');
+  for (const value of ['circular-economy', 'input-output-analysis', 'life-cycle-assessment']) {
+    await page.locator(`input[name="tags"][value="${value}"]`).press('Space');
+  }
+  await page.keyboard.press('Escape');
+  await pager.waitFor();
+  await pager.focus();
+  await page.goBack();
+  await pager.waitFor({ state: 'hidden' });
+  assert.ok(await trigger.evaluate((button) => document.activeElement === button));
+});
+
+test('same-document history keeps focus local when catalogue actions disappear', async (t) => {
+  const page = await openPage(t);
+  const input = search(page);
+  for (const [initial, updated, action, destination] of [
+    ['', 'steel', '#clear-search', '#q'],
+    ['', 'steel', '#copy-results', '#catalogue-results-title'],
+    ['steel', 'zzzz unmatched project', '#reset-catalogue', '#catalogue-results-title'],
+  ]) {
+    await openIndex(page, initial && `?q=${initial}`);
+    await page.getByRole('link', { name: 'Skip to content' }).press('Enter');
+    await page.waitForURL((url) => url.hash === '#main');
+    await input.fill(updated);
+    await page.waitForURL((url) => url.searchParams.get('q') === updated);
+    await page.locator(action).waitFor();
+    await page.locator(action).focus();
+    await page.goBack();
+    await page.waitForFunction((term) => document.querySelector('#q').value === term, initial);
+    assert.ok(await page.locator(destination).evaluate((element) => document.activeElement === element), action);
+  }
+});
+
+test('same-label history entries still remove the current topic value', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?tags=old-topic');
+  const chip = page.getByRole('button', { name: 'Remove topic: Unlisted: old topic (no projects)', exact: true });
+
+  await page.evaluate(() => history.pushState(null, '', '?tags=old%20topic'));
+  await page.goBack();
+  await page.waitForURL((url) => url.searchParams.get('tags') === 'old-topic');
+  await chip.focus();
+  await page.goForward();
+  await page.waitForURL((url) => url.searchParams.get('tags') === 'old topic');
+  await chip.press('Enter');
+  assert.equal(new URL(page.url()).searchParams.has('tags'), false);
 });
 
 test('blocked URL updates do not leave the visible catalogue state stale', async (t) => {
@@ -1165,6 +1320,20 @@ test('the built missing-page screen keeps a static path back to the catalogue', 
   assert.ok(await page.getByRole('heading', { name: 'Page not found', exact: true }).isVisible());
   await page.getByRole('link', { name: 'Browse the project catalogue', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, root.pathname);
+});
+
+test('EXIOBASE distinguishes the dataset record from the cited release', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  const dataset = projects.find(({ id }) => id === 'exiobase-3');
+  const release = citations[dataset.id].citation.DOI;
+  await page.goto(new URL(projectPath(dataset), root).href);
+  const primary = page.getByRole('link', { name: 'View dataset record', exact: true });
+  assert.equal(await primary.getAttribute('href'), `https://doi.org/${dataset.doi}`);
+  const reference = page.locator('#project-citation');
+  const explanation = reference.getByText(/lists all versions/i);
+  assert.ok(await explanation.isVisible());
+  assert.equal(await explanation.getByRole('link', { name: 'dataset record' }).getAttribute('href'), `https://doi.org/${dataset.doi}`);
+  assert.equal(await reference.locator('.citation-line').getByRole('link', { name: release, exact: true }).getAttribute('href'), `https://doi.org/${release}`);
 });
 
 test('records give datasets an appropriate destination and explain R9lab reuse beside the citation', async (t) => {

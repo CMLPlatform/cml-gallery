@@ -197,12 +197,21 @@ function syncEditedFacetOptions() {
   restorePanelFocus(focused);
 }
 
+function focusNextFacet(index, kind) {
+  const next = activeFacets.children[Math.min(index, activeFacets.children.length - 1)];
+  const fallback = kind === "filter" && examplesToggle
+    ? examplesToggle
+    : trigger.hidden ? resultsHeading : trigger;
+  (next ?? fallback).focus();
+}
+
 function updateActiveFacets(topics) {
   const facets = [
     ...(selectedType
       ? [
           {
             kind: "project type",
+            value: selectedType,
             label: typeLabels.get(selectedType) ?? `${selectedType} (no projects)`,
             unlisted: !typeLabels.has(selectedType),
           },
@@ -213,28 +222,32 @@ function updateActiveFacets(topics) {
           {
             input: dept,
             kind: "department",
+            value: dept.value,
             label: dept.selectedOptions[0].text,
             unlisted: dept.value === unlistedDepartment?.value,
           },
         ]
       : []),
-    ...(examplesOnly ? [{ input: examplesToggle, kind: "filter", label: "Worked examples" }] : []),
+    ...(examplesOnly ? [{ input: examplesToggle, kind: "filter", value: "examples", label: "Worked examples" }] : []),
     ...topics.map((input) => ({
       input,
       kind: "topic",
+      value: input.value,
       label: labelFor(input),
       unlisted: unlistedTopics.has(input.value),
     })),
   ];
-  const key = JSON.stringify(facets.map(({ kind, label, unlisted }) => [kind, label, unlisted]));
+  const key = JSON.stringify(facets.map(({ kind, value, label, unlisted }) => [kind, value, label, unlisted]));
   const changed = activeKey !== key;
   if (changed) {
     activeKey = key;
     activeFacets.replaceChildren(
-      ...facets.map(({ input, kind, label, unlisted }, index) => {
+      ...facets.map(({ input, kind, value, label, unlisted }, index) => {
         const button = document.createElement("button");
         button.type = "button";
         button.className = "active-filter";
+        button.dataset.facetKind = kind;
+        button.dataset.facetValue = value;
         button.toggleAttribute("data-unlisted", Boolean(unlisted));
         const chipLabel = unlisted ? `Unlisted: ${label}` : label;
         button.setAttribute("aria-label", `Remove ${kind}: ${chipLabel}`);
@@ -249,11 +262,7 @@ function updateActiveFacets(topics) {
           else input.checked = false;
           if (input && kind !== "filter") syncEditedFacetOptions();
           apply();
-          const next = activeFacets.children[Math.min(index, activeFacets.children.length - 1)];
-          const fallback = kind === "filter" && examplesToggle
-            ? examplesToggle
-            : trigger.hidden ? resultsHeading : trigger;
-          (next ?? fallback).focus();
+          focusNextFacet(index, kind);
         });
         return button;
       }),
@@ -561,8 +570,27 @@ addEventListener("popstate", () => {
   const filters = readFilters(location.search);
   if (filtersKey(filters) === filtersKey(renderedFilters)) return;
   const focused = document.activeElement;
+  const chipIndex = [...activeFacets.children].indexOf(focused);
+  const focusedResult = focused?.closest("[data-search-record]");
   restoreFilters(filters);
   filterTopics();
   restorePanelFocus(focused);
   apply({ syncUrl: false });
+
+  if (focusedResult?.hidden) resultsHeading.focus();
+  else if (focusedResult && focused !== document.activeElement) focused.focus();
+  else if (focused === clearSearch && clearSearch.hidden) q.focus();
+  else if (focused === pageFacets && pageFacets.hidden || focused === clearFilters && activeActions.hidden) {
+    focusNextFacet(0);
+  } else if (focused?.closest("#results-share, #empty") && focused.closest("[hidden]")) {
+    resultsHeading.focus();
+  }
+
+  if (chipIndex < 0 || focused.isConnected) return;
+  const { facetKind, facetValue } = focused.dataset;
+  const surviving = [...activeFacets.children].find(
+    (chip) => chip.dataset.facetKind === facetKind && chip.dataset.facetValue === facetValue,
+  );
+  if (surviving) surviving.focus();
+  else focusNextFacet(chipIndex, facetKind);
 });

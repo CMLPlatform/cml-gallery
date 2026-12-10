@@ -5,11 +5,11 @@ import { collectCitations } from './project-citations.mjs';
 
 const software = { id: 'tool', type: 'software', doi: '10.1234/Tool', links: {} };
 const data = { id: 'data', type: 'data', doi: '10.1234/data', links: {} };
-const lookup = (source, type = 'software') => ({
+const lookup = (source, type = 'software', url) => ({
   schema_version: 1,
   citation: { format: 'csl-json', text: JSON.stringify([{
     id: 'cite-key', type, title: 'Reviewed title', author: [{ literal: 'Example team' }],
-    DOI: source, abstract: 'Not for redistribution',
+    DOI: source, URL: url, abstract: 'Not for redistribution',
   }]) },
 });
 
@@ -31,6 +31,53 @@ test('keeps only matching prior snapshots when a source fails or returns the wro
   assert.equal(failed, 2);
   assert.equal(projectCitation(next, software.id, software), undefined);
   assert.deepEqual(projectCitation(next, data.id, data), prior.data.citation);
+});
+
+test('does not replace a reviewed repository citation with a different repository root', async () => {
+  const repo = { id: 'tool', type: 'software', links: { repo: 'https://github.com/example/tool/' } };
+  const existing = { tool: { source: 'https://github.com/example/tool', citation: { title: 'Reviewed tool' } } };
+  const messages = [];
+  const { next, failed } = await collectCitations(
+    [repo], existing,
+    async () => lookup(undefined, 'software', 'https://github.com/example/different-tool'),
+    (message) => messages.push(message),
+  );
+  assert.equal(failed, 1);
+  assert.deepEqual(next.tool, existing.tool);
+  assert.match(messages[0], /citation repository URL differs/);
+});
+
+test('accepts repository citations with matching, absent or inconclusive URL evidence', async (t) => {
+  const repo = { id: 'tool', type: 'software', links: { repo: 'https://github.com/example/tool/' } };
+  for (const [label, url] of [
+    ['exact root', 'https://github.com/example/tool'],
+    ['root with different case and trailing slash', 'https://GitHub.com/Example/Tool/'],
+    ['root with interface parameters', 'https://github.com/example/tool?tab=readme#intro'],
+    ['HTTPS clone URL with trailing slash', 'https://github.com/Example/Tool.git/'],
+    ['no URL', undefined],
+    ['non-GitHub URL', 'https://example.org/citation'],
+    ['non-root GitHub URL', 'https://github.com/example/other/releases/tag/v1'],
+    ['GitHub topic URL', 'https://github.com/topics/input-output'],
+    ['GitHub organization URL', 'https://github.com/orgs/example'],
+  ]) {
+    await t.test(label, async () => {
+      const { next, failed } = await collectCitations(
+        [repo], {}, async () => lookup(undefined, 'software', url), () => {},
+      );
+      assert.equal(failed, 0);
+      assert.equal(next.tool.source, 'https://github.com/example/tool');
+      assert.equal(next.tool.citation.URL, url);
+    });
+  }
+});
+
+test('checks the DOI rather than the repository URL when the project has both', async () => {
+  const project = { ...software, links: { repo: 'https://github.com/example/tool' } };
+  const { next, failed } = await collectCitations(
+    [project], {}, async (source) => lookup(source, 'software', 'https://github.com/example/archive'), () => {},
+  );
+  assert.equal(failed, 0);
+  assert.equal(next.tool.citation.DOI, '10.1234/tool');
 });
 
 test('uses the exact Zenodo release DOI for a concept or a pinned project DOI', async () => {

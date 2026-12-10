@@ -16,4 +16,4 @@ links:
 
 The gallery gives colleagues at the Institute of Environmental Sciences (CML) one place to share their research tools, datasets and models. Each project page explains what the work does and links to the resources its authors have shared.
 
-To add a project, fill in one Markdown file and open a pull request. This is a proposal-stage prototype, not an official CML site.
+To add a project, follow the [contribution guide on GitHub](https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md) to fill in one Markdown file and open a pull request. This is a proposal-stage prototype, not an official CML site.

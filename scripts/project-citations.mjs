@@ -8,8 +8,19 @@ const run = promisify(execFile);
 const catalogue = new URL('../dist/projects.json', import.meta.url);
 const output = new URL('../src/data/project-citations.json', import.meta.url);
 const zenodoDoi = /^10\.5281\/zenodo\.(\d+)$/;
+const githubRepository = /^https?:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/?(?:[?#].*)?$/i;
 // Keep bibliography fields only. Provider abstracts and internal lookup details do not belong in downloads.
 const fields = ['id', 'type', 'title', 'author', 'issued', 'version', 'publisher', 'container-title', 'volume', 'issue', 'page', 'DOI', 'URL'];
+
+// GitHub also serves topics, organization pages and other non-repository routes with two segments.
+const githubSiteRoutes = new Set(['collections', 'marketplace', 'orgs', 'sponsors', 'topics', 'users']);
+
+function repositoryIdentity(url) {
+  const identity = typeof url === 'string'
+    ? githubRepository.exec(url.trim())?.[1].toLowerCase().replace(/\.git$/, '')
+    : undefined;
+  return identity && !githubSiteRoutes.has(identity.split('/')[0]) ? identity : undefined;
+}
 
 async function lookup(source) {
   const args = ['cite', '--format', 'csl-json', '--json', source];
@@ -56,6 +67,13 @@ export async function collectCitations(projects, previous, cite = lookup, report
         throw new Error('citation lacks an ID, title, type or author');
       }
       if (project.doi && item.DOI?.toLowerCase() !== citeDoi) throw new Error('citation DOI differs from the identified artifact');
+      if (!project.doi) {
+        const expected = repositoryIdentity(source);
+        const repository = repositoryIdentity(item.URL);
+        if (expected && repository && repository !== expected) {
+          throw new Error('citation repository URL differs from the identified artifact');
+        }
+      }
       if (project.type === 'data' && item.type !== 'dataset') throw new Error('source is not a dataset');
       if (project.type === 'software' && item.type !== 'software') throw new Error('source is not software');
       next[project.id] = { source, citation: Object.fromEntries(fields.filter((key) => Object.hasOwn(item, key)).map((key) => [key, item[key]])) };
