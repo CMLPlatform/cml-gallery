@@ -518,7 +518,7 @@ test('open topic search keeps its query and focus while changing presentation', 
   const initialControl = await trigger.getAttribute('aria-controls');
 
   await page.setViewportSize({ width: 720, height: 570 });
-  const inline = page.getByRole('region', { name: 'More filters' });
+  const inline = page.locator('#filter-inline').getByRole('region', { name: 'More filters' });
   await inline.waitFor({ timeout: 1500 });
   assert.equal(await trigger.getAttribute('aria-controls'), 'filter-options');
   assert.equal(await topicSearch.inputValue(), 'water');
