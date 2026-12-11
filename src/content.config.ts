@@ -1,5 +1,6 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
+import { z } from 'astro/zod';
 import { entrySchema } from './lib/entry.ts';
 
 /**
@@ -17,4 +18,23 @@ const projects = defineCollection({
   schema: entrySchema,
 });
 
-export const collections = { projects };
+const trails = defineCollection({
+  loader: glob({ pattern: '*.mdx', base: './src/content/trails' }),
+  schema: z.strictObject({
+    title: z.string().trim().min(1),
+    question: z.string().trim().min(1),
+    thread: z.enum(['steel-wire']).optional(),
+    sources: z
+      .record(
+        z.string(),
+        z.object({
+          label: z.string().trim().min(1),
+          name: z.string().trim().min(1),
+          url: z.url({ protocol: /^https?$/ }),
+        }),
+      )
+      .default({}),
+  }),
+});
+
+export const collections = { projects, trails };

@@ -1,0 +1,170 @@
+---
+interface Props {
+  title: string;
+  source?: { label: string; name: string; url: string };
+}
+
+const { title, source } = Astro.props;
+if (typeof title !== 'string' || !title.trim()) {
+  throw new Error('Each TrailStop needs a title.');
+}
+if (Object.hasOwn(Astro.props, 'source') && (!source?.url || !source.name || !source.label)) {
+  throw new Error(`TrailStop "${title}" has a missing source. Check the key in the trail's sources.`);
+}
+---
+
+<li class="trail-stop">
+  <svg class="lead" width="60" height="32" viewBox="0 0 60 32" fill="none" aria-hidden="true">
+    <path class="lead-straight" d="M12 0v32" />
+    <path class="lead-out" d="M12 0v5q0 5 5 7l30 8q5 2 5 7v5" />
+    <path class="lead-in" d="M52 0v5q0 5-5 7l-30 8q-5 2-5 7v5" />
+  </svg>
+  <div class="stop-paper">
+    <h2>{title.trim()}</h2>
+    <div class="stop-body"><slot /></div>
+    {source && (
+      <p class="stop-source">
+        <span>{source.label}</span>{' '}<a href={source.url}>{source.name}</a>
+      </p>
+    )}
+  </div>
+</li>
+
+<style>
+  .trail-stop {
+    --wire-x: 12px;
+    --eyelet-inset: 10px;
+    position: relative;
+    min-width: 0;
+    padding: 1.75rem 0 0 calc(var(--wire-x) - var(--eyelet-inset));
+  }
+
+  .trail-stop::before {
+    position: absolute;
+    inset-block: 31px 0;
+    inset-inline-start: var(--wire-x);
+    width: var(--thread-width);
+    transform: translateX(-50%);
+    background: var(--thread);
+    content: '';
+  }
+
+  .trail-stop:last-child::before {
+    content: none;
+  }
+
+  .lead {
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    stroke: var(--thread);
+    stroke-width: var(--thread-width);
+  }
+
+  .lead-out,
+  .lead-in {
+    display: none;
+  }
+
+  .stop-paper {
+    position: relative;
+    width: fit-content;
+    min-width: min(100%, 24rem);
+    max-width: 100%;
+    padding: clamp(0.9rem, 3vw, 1.5rem);
+    padding-inline-start: calc(clamp(0.9rem, 3vw, 1.5rem) + 0.4rem);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    background: var(--field);
+    overflow-wrap: anywhere;
+  }
+
+  .stop-paper::before,
+  .trail-stop:not(:last-child) .stop-paper::after {
+    position: absolute;
+    inset-inline-start: calc(var(--eyelet-inset) - 1px);
+    width: 10px;
+    height: 10px;
+    transform: translateX(-50%);
+    border: 2px solid var(--thread);
+    border-radius: 50%;
+    background: var(--paper);
+    content: '';
+  }
+
+  .stop-paper::before {
+    inset-block-start: -1px;
+  }
+
+  .stop-paper::after {
+    inset-block-end: -1px;
+  }
+
+  h2 {
+    margin: 0 0 0.6rem;
+    font-size: clamp(1.45rem, 2.4vw, 2.15rem);
+    text-wrap: pretty;
+  }
+
+  .stop-body {
+    max-width: var(--measure);
+  }
+
+  .stop-body :global(> :first-child),
+  .stop-body :global(> :last-child) {
+    margin-block: 0;
+  }
+
+  .stop-body :global(> :first-child:not(:last-child)) {
+    margin-block-end: 0.75rem;
+  }
+
+  .stop-body :global(figure) {
+    margin-inline: 0;
+  }
+
+  .stop-body :global(img),
+  .stop-body :global(svg) {
+    max-width: 100%;
+    height: auto;
+  }
+
+  .stop-body :global(pre) {
+    white-space: pre-wrap;
+  }
+
+  .stop-body :global(summary) {
+    min-height: 2.75rem;
+    padding-block: 0.55rem;
+    color: var(--accent);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .stop-body :global(summary:hover) {
+    text-decoration: underline;
+  }
+
+  .stop-source {
+    margin: 1rem 0 0;
+    padding-block-start: 0.65rem;
+    border-block-start: 1px solid var(--rule);
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
+
+  @media (min-width: 46rem) {
+    :global([data-thread='steel-wire']) .trail-stop:nth-child(even) {
+      --wire-x: 52px;
+    }
+
+    :global([data-thread='steel-wire']) .trail-stop:not(:first-child) .lead-straight {
+      display: none;
+    }
+
+    :global([data-thread='steel-wire']) .trail-stop:nth-child(even) .lead-out,
+    :global([data-thread='steel-wire']) .trail-stop:nth-child(odd):not(:first-child) .lead-in {
+      display: block;
+    }
+  }
+</style>

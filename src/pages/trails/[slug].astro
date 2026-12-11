@@ -1,0 +1,88 @@
+---
+import { getCollection, render } from 'astro:content';
+import TrailStop from '../../components/TrailStop.astro';
+import Base from '../../layouts/Base.astro';
+
+export async function getStaticPaths() {
+  const trails = await getCollection('trails');
+  return trails.map((entry) => {
+    if (!entry.body?.trim()) {
+      throw new Error(`Add at least one TrailStop to "${entry.id}".`);
+    }
+    return { params: { slug: entry.id }, props: { trail: entry } };
+  });
+}
+
+const { trail } = Astro.props;
+const { title, question, sources, thread } = trail.data;
+const { Content } = await render(trail);
+---
+
+<Base title={`${title} · Research Trail · CML Project Gallery`} description={question}>
+  <article class="detail wrap trail" data-thread={thread}>
+    <header class="trail-intro">
+      <h1>{title}</h1>
+      <p class="detail-summary">{question}</p>
+    </header>
+
+    <ol class="trail-stops" role="list">
+      <Content components={{ TrailStop }} sources={sources} />
+    </ol>
+  </article>
+</Base>
+
+<style>
+  .trail {
+    --thread: var(--accent);
+    --thread-width: 2px;
+    max-width: 54rem;
+  }
+
+  .trail[data-thread='steel-wire'] {
+    --thread: var(--control);
+    --thread-width: 3px;
+  }
+
+  .trail-intro {
+    padding-inline-start: clamp(1.35rem, 3vw, 2rem);
+    overflow-wrap: anywhere;
+  }
+
+  .trail-intro h1 {
+    max-width: 20ch;
+    font-size: clamp(2.2rem, 5vw, 4.65rem);
+    text-wrap: balance;
+  }
+
+  .trail-stops {
+    margin: 0.85rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .trail :global(table) {
+    border-collapse: collapse;
+    width: 100%;
+    margin-block: 1rem;
+  }
+
+  .trail :global(caption) {
+    text-align: start;
+    font-weight: 700;
+    padding-block-end: 0.35rem;
+  }
+
+  .trail :global(th),
+  .trail :global(td) {
+    border-block-end: 1px solid var(--rule);
+    padding-block: 0.45rem;
+    text-align: start;
+  }
+
+  .trail :global(th:last-child),
+  .trail :global(td:last-child) {
+    padding-inline-start: 0.65rem;
+    text-align: end;
+    font-variant-numeric: tabular-nums;
+  }
+</style>
