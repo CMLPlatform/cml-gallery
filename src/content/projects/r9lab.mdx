@@ -1,0 +1,39 @@
+---
+name: R9lab
+summary: Record what products are made of and how they come apart, for research into repair, reuse and recycling.
+searchAliases:
+  - product repair
+  - product teardown
+  - product disassembly
+  - what goes into a laptop
+authors:
+  - Simon van Lierde
+department: Industrial Ecology
+type: software
+tags:
+  - circular-economy
+  - industrial-ecology
+  - open-data
+  - research-data
+  - citizen-science
+license: AGPL-3.0-or-later
+doi: 10.5281/zenodo.16637742
+links:
+  repo: https://github.com/CMLPlatform/r9lab
+  demo: https://r9lab.io
+  docs: https://docs.r9lab.io
+related:
+  - r9cam
+resources:
+  - label: R9lab vocabulary
+    url: https://github.com/simonvanlierde/r9lab-vocabulary
+featured: true
+---
+
+Take a product apart and record its components in R9lab. In the collection app you can log materials, weight, dimensions and photos. You can also note how the product comes apart and whether its parts can be recycled or remanufactured.
+
+<RelatedProject slug="r9cam" relatedIds={props.relatedIds} fallback="r9cam captures teardown photos">See how r9cam captures teardown photos</RelatedProject>. A Raspberry Pi can photograph components at the workbench and send those images to R9lab. The public R9lab vocabulary defines product types, components and materials.
+
+The project aims to turn the work repairers, refurbishers and recyclers already do into data for industrial ecology and circular economy research. That includes life cycle assessment and using computer vision to analyse images.
+
+R9lab is open source. It uses FastAPI for the backend and Expo and React Native for the collection app. An Astro site explains the project and dataset, and a separate documentation site covers how to use it.

@@ -1,0 +1,99 @@
+---
+import { teardownParts } from '../lib/project-presentation';
+
+interface Props {
+  sourceUrl: string;
+  sourceLabel: string;
+}
+const { sourceUrl, sourceLabel } = Astro.props;
+const scale = 30;
+---
+
+<figure class="teardown">
+  <figcaption class="teardown-title">Two parts from an HP ProBook 430&nbsp;G2</figcaption>
+  <ul class="part-masses" role="list">
+    {teardownParts.map(({ label, grams }) => (
+      <li>
+        <span>{label}</span>
+        <strong>{grams} g</strong>
+        <span class="mass-track" style={`--span: ${(grams / scale) * 100}%`} aria-hidden="true"></span>
+      </li>
+    ))}
+  </ul>
+  <p class="teardown-source">
+    <a href={sourceUrl}>{sourceLabel}</a>
+  </p>
+</figure>
+
+<style>
+  .teardown {
+    margin: 1.15rem 0;
+    padding: 1rem 1.15rem;
+    color: var(--ink);
+    background: var(--research-paper);
+    border-block: 1px solid var(--rule);
+    scroll-margin-top: 1rem;
+  }
+
+  .teardown-title {
+    font-family: var(--display);
+    font-size: 1.4rem;
+    line-height: 1.05;
+  }
+
+  .part-masses {
+    list-style: none;
+    margin: 0.65rem 0 0;
+    padding: 0;
+    display: grid;
+    gap: 0.65rem;
+  }
+
+  .part-masses li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0.2rem 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mass-track {
+    grid-column: 1 / -1;
+    display: block;
+    height: 0.34rem;
+    background: var(--rule);
+  }
+
+  .mass-track::before {
+    content: '';
+    display: block;
+    width: var(--span);
+    height: 100%;
+    background: var(--accent);
+  }
+
+  .teardown-source {
+    margin: 0.7rem 0 0;
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
+
+  :global(.record-evidence) .teardown {
+    margin-block: 0.9rem 0;
+    padding: 0.65rem 0 0;
+    border-block-end: 0;
+    background: transparent;
+  }
+
+  @media (forced-colors: active) {
+    .mass-track {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+
+    .mass-track::before {
+      background: Highlight;
+    }
+  }
+
+</style>

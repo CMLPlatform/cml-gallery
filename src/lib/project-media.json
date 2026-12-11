@@ -1,0 +1,59 @@
+{
+  "r9lab": {
+    "site": "https://r9lab.io/",
+    "icon": {
+      "path": "project-media/r9lab/icon.svg",
+      "width": 240,
+      "height": 256
+    },
+    "preview": {
+      "path": "project-media/r9lab/preview.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "R9lab. Open product data for the circular economy.",
+      "source": "https://r9lab.io/images/og.png"
+    }
+  },
+  "ramascene-explorer": {
+    "site": "https://simonvanlierde.com/ramascene-explorer/",
+    "icon": {
+      "path": "project-media/ramascene-explorer/icon.svg",
+      "width": 32,
+      "height": 32
+    },
+    "preview": {
+      "path": "project-media/ramascene-explorer/preview.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "On a globe, bands connect Germany to the regions where its consumption caused emissions. In 2011, 49% of Germany's footprint was released abroad.",
+      "source": "https://simonvanlierde.com/ramascene-explorer/og.png",
+      "showOnPage": true
+    }
+  },
+  "ai4ie-resource-hub": {
+    "site": "https://ai4ie.org/",
+    "icon": {
+      "path": "project-media/ai4ie-resource-hub/icon.svg",
+      "width": 32,
+      "height": 32
+    },
+    "preview": {
+      "path": "project-media/ai4ie-resource-hub/preview.png",
+      "width": 1200,
+      "height": 630,
+      "alt": "Awesome AI for Industrial Ecology. A flow diagram links five industrial ecology fields to the AI techniques used in published papers.",
+      "source": "https://ai4ie.org/og.png",
+      "showOnPage": true,
+      "caption": "The diagram links fields such as life cycle assessment and industrial symbiosis to AI methods used in the hub’s reading list."
+    }
+  },
+  "activity-browser": {
+    "site": "https://lca-activitybrowser.github.io/activity-browser/",
+    "repo": "https://github.com/LCA-ActivityBrowser/activity-browser",
+    "icon": {
+      "path": "project-media/activity-browser/icon.png",
+      "width": 64,
+      "height": 64
+    }
+  }
+}

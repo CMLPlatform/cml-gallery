@@ -1,0 +1,75 @@
+---
+const initialLabel = "Theme: System. Switch to Light.";
+---
+
+<button type="button" class="theme-control" id="site-theme" data-preference="system" aria-label={initialLabel} title={initialLabel} hidden>
+  <svg class="theme-icon" data-icon="system" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="3" y="4.5" width="18" height="12" rx="2" /><path d="M12 16.5v3m-4 0h8" />
+  </svg>
+  <svg class="theme-icon" data-icon="light" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="4" /><path d="M12 2.5v2m0 15v2m9.5-9.5h-2m-15 0h-2m16.2-6.7-1.4 1.4M6.7 17.3l-1.4 1.4m13.4 0-1.4-1.4M6.7 6.7 5.3 5.3" />
+  </svg>
+  <svg class="theme-icon" data-icon="dark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M20.8 15.1A9 9 0 0 1 8.9 3.2a9 9 0 1 0 11.9 11.9Z" />
+  </svg>
+</button>
+<span class="sr-only" aria-live="polite" aria-atomic="true" data-theme-announcement></span>
+
+<style>
+  .theme-control {
+    display: grid;
+    flex: none;
+    width: 2.75rem;
+    height: 2.75rem;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--rule);
+    border-radius: var(--control-radius);
+    background-color: var(--field);
+    color: var(--ink);
+    cursor: pointer;
+  }
+
+  .theme-control[hidden] {
+    display: none;
+  }
+
+  :global(html[data-theme-script]) .theme-control[hidden] {
+    display: grid;
+    visibility: hidden;
+  }
+
+  .theme-control:hover {
+    border-color: var(--accent);
+    background-color: var(--selection);
+    color: var(--accent);
+  }
+
+  .theme-icon {
+    display: none;
+    width: 1.15rem;
+    height: 1.15rem;
+  }
+
+  [data-preference="system"] [data-icon="system"],
+  [data-preference="light"] [data-icon="light"],
+  [data-preference="dark"] [data-icon="dark"] {
+    display: block;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .theme-icon {
+      transition: transform 110ms ease-out;
+    }
+
+    .theme-control:active .theme-icon {
+      transform: scale(0.9);
+    }
+  }
+
+  @media (forced-colors: active) {
+    .theme-control:focus-visible {
+      outline-color: Highlight;
+    }
+  }
+</style>

@@ -1,0 +1,32 @@
+---
+import Base from '../layouts/Base.astro';
+import { href } from '../lib/format';
+---
+
+<Base title="Page not found · CML Project Gallery">
+  <section class="missing-page wrap" aria-labelledby="missing-page-title">
+    <h1 id="missing-page-title">Page not found</h1>
+    <p>The link may be out of date. You can find current listings in the project catalogue.</p>
+    <div class="project-actions">
+      <a class="primary-action" href={href('/')}>Browse the project catalogue</a>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .missing-page {
+    padding-block: clamp(2.5rem, 8vw, 7rem);
+  }
+
+  h1 {
+    font-size: clamp(2.2rem, 5vw, 4.65rem);
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  p {
+    margin: 0.55rem 0 0;
+    max-inline-size: 45ch;
+    text-wrap: pretty;
+  }
+</style>

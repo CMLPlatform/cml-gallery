@@ -1,62 +1,90 @@
 ---
+import { topicLabel } from '../lib/project-presentation';
+
 interface Props {
   departments: readonly string[];
-  types: readonly string[];
-  tags: string[];
-  contribute?: string;
+  types: { value: string; label: string; count: number }[];
+  tags: readonly string[];
 }
-const { departments, types, tags, contribute } = Astro.props;
+
+const { departments, types, tags } = Astro.props;
 ---
 
-<!-- The controls need filter.js; without JavaScript the full list shows and they would do nothing. -->
-<noscript><style>.console { display: none; }</style></noscript>
-<section class="console" aria-label="Filter the gallery">
-  <div class="wrap">
-    <div class="console-grid">
-      <div class="field search">
-        <label for="q">Find</label>
-        <input
-          type="search"
-          id="q"
-          name="q"
-          placeholder="name, author, keyword…"
-          autocomplete="off"
-        />
-      </div>
-      <div class="field">
-        <label for="dept">Dept</label>
-        <select id="dept" name="dept">
-          <option value="">all</option>
-          {departments.map((d) => <option value={d}>{d}</option>)}
-        </select>
-      </div>
-      <div class="field">
-        <label for="type">Type</label>
-        <select id="type" name="type">
-          <option value="">all</option>
-          {types.map((t) => <option value={t}>{t}</option>)}
-        </select>
-      </div>
-      {
-        contribute && (
-          <a class="add" href={contribute}>
-            + add via pull request
-          </a>
-        )
-      }
-    </div>
+<section class="catalogue-filters" id="project-filters" aria-label="Project filters" hidden>
+  <div id="project-types" role="group" aria-label="Project type" hidden={types.length < 2}>
+    <button type="button" data-type-choice="" aria-pressed="true">All types</button>
+    {types.map(({ value, label, count }) => (
+      <button type="button" data-type-choice={value} aria-pressed="false">
+        <span class="type-label">{label}</span> <span class="type-total" aria-hidden="true">{count}</span>
+      </button>
+    ))}
+  </div>
 
-    {
-      tags.length > 0 && (
-        <div class="tagfilter" role="group" aria-label="Filter by tag">
-          <span class="eyebrow">Tags</span>
-          {tags.map((t) => (
-            <button type="button" class="tag-toggle" data-tag={t} aria-pressed="false">
-              {t}
-            </button>
-          ))}
+  <div id="filter-inline">
+    <section id="filter-options" class="catalogue-filter-options" aria-labelledby="filter-title" hidden>
+      <div class="catalogue-filter-content">
+        <header class="catalogue-filter-head">
+          <h2 id="filter-title" tabindex="-1">More filters</h2>
+          <button type="button" id="close-filter-dialog" aria-label="Close filters">
+            <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+              <path d="m4 4 8 8m0-8-8 8" />
+            </svg>
+          </button>
+        </header>
+        <div class="catalogue-filter-body">
+          <label id="department-filter" hidden={departments.length < 2}>
+            <span>Department</span>
+            <select name="dept">
+              <option value="">Any</option>
+              {departments.map((dept) => <option value={dept}>{dept}</option>)}
+            </select>
+          </label>
+          <fieldset id="project-topics" hidden={tags.length === 0}>
+            <legend>Topics</legend>
+            <p>Projects can match any selected topic. Counts ignore selected topics.</p>
+            <label for="topic-search" class="sr-only">Find a topic</label>
+            <div class="catalogue-input">
+              <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
+              <button id="clear-topic-search" type="button" aria-label="Clear topic search" title="Clear topic search" hidden>
+                <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                  <path d="m4 4 8 8m0-8-8 8" />
+                </svg>
+              </button>
+            </div>
+            <div class="topic-options">
+              {tags.map((tag) => (
+                <label>
+                  <input type="checkbox" name="tags" value={tag} />
+                  <span class="topic-name">{topicLabel(tag)}</span>
+                  <span class="topic-total" aria-hidden="true"></span>
+                </label>
+              ))}
+            </div>
+            <p id="topic-empty" hidden>No topics match. Try another word.</p>
+            <p id="topic-selection-note" hidden>Selected topics stay visible while you search.</p>
+            <span class="sr-only" id="topic-search-status" role="status"></span>
+          </fieldset>
         </div>
-      )
-    }
+      </div>
+      <footer class="catalogue-filter-footer">
+        <p id="filter-result-count" role="status" aria-live="off"></p>
+        <div>
+          <button type="button" id="clear-sheet-filters">Clear filters</button>
+          <button type="button" id="view-filter-results">Back to catalogue</button>
+        </div>
+      </footer>
+    </section>
+  </div>
+
+  <dialog id="filter-dialog" aria-labelledby="filter-title"></dialog>
+
+  <div class="catalogue-active-filters" hidden>
+    <div id="active-facets" role="group" aria-label="Active filters"></div>
+    <button type="button" id="page-active-facets" aria-controls="active-facets" hidden>
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="m6 3.5 4.5 4.5L6 12.5" />
+      </svg>
+    </button>
+    <button type="button" id="clear-filters">Clear filters</button>
   </div>
 </section>

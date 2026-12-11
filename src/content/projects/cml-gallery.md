@@ -1,6 +1,6 @@
 ---
 name: CML Project Gallery
-summary: Prototype public gallery for the software, data and models built at CML.
+summary: Find work from CML that you can use in your own research and see how to share a project with colleagues.
 authors:
   - Simon van Lierde
 department: Industrial Ecology
@@ -14,6 +14,6 @@ links:
   demo: https://cmlplatform.github.io/cml-gallery/
 ---
 
-A prototype public gallery for the software, data and models built at the Institute of Environmental Sciences (CML), Leiden University, so colleagues can showcase their work in one place. Adding a project is one templated Markdown file and a pull request.
+The gallery gives colleagues at the Institute of Environmental Sciences (CML) one place to share their research tools, datasets and models. Each project page explains what the work does and links to the resources its authors have shared.
 
-Proposal-stage prototype: not an official CML site.
+To add a project, follow the [contribution guide on GitHub](https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md) to fill in one Markdown file and open a pull request. This is a proposal-stage prototype, not an official CML site.

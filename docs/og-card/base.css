@@ -1,130 +1,94 @@
-/* Tokens copied from cml-gallery src/styles/global.css (light theme). */
 @font-face {
-  font-family: "Newsreader";
-  src: url(fonts/newsreader-latin-opsz-normal.woff2);
+  font-family: "Newsreader Variable";
+  src: url(../../node_modules/@fontsource-variable/newsreader/files/newsreader-latin-opsz-normal.woff2) format('woff2');
   font-weight: 200 800;
 }
+
 @font-face {
-  font-family: "Atkinson";
-  src: url(fonts/atkinson-hyperlegible-next-latin-400-normal.woff2);
+  font-family: "Atkinson Hyperlegible Next";
+  src: url(../../node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-400-normal.woff2) format('woff2');
   font-weight: 400;
 }
+
 @font-face {
-  font-family: "Atkinson";
-  src: url(fonts/atkinson-hyperlegible-next-latin-700-normal.woff2);
+  font-family: "Atkinson Hyperlegible Next";
+  src: url(../../node_modules/@fontsource/atkinson-hyperlegible-next/files/atkinson-hyperlegible-next-latin-700-normal.woff2) format('woff2');
   font-weight: 700;
 }
-@font-face {
-  font-family: "DM Mono";
-  src: url(fonts/dm-mono-latin-400-normal.woff2);
-  font-weight: 400;
-}
-@font-face {
-  font-family: "DM Mono";
-  src: url(fonts/dm-mono-latin-500-normal.woff2);
-  font-weight: 500;
-}
-:root {
-  --paper: #eceee7;
-  --surface: #fff;
-  --ink: #1c211d;
-  --ink-soft: #4f5a53;
-  --line: #c9cec6;
-  --rule: #d7dbd3;
-  --field-edge: #858e87;
-  --green: #0a6b46;
-  --ok-orange: #8a5700;
-  --ok-sky: #1b6895;
-  --ok-green: #006f54;
-  --ok-vermillion: #ae3d0d;
-  --ok-purple: #964776;
-  --font-display: "Newsreader", Georgia, serif;
-  --font-body: "Atkinson", system-ui, sans-serif;
-  --font-mono: "DM Mono", monospace;
-}
+
 * {
   box-sizing: border-box;
+}
+
+body {
   margin: 0;
+  color-scheme: light;
+  background: oklch(98.3% 0.008 243);
+  color: oklch(24% 0.045 251);
+  font: 36px/1.26 "Atkinson Hyperlegible Next", sans-serif;
 }
-html,
-body {
-  width: 1200px;
+
+main {
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  justify-items: center;
   height: 630px;
-  overflow: hidden;
+  padding: 59px 60px 60px;
+  border-top: 9px solid oklch(47% 0.151 249);
+  text-align: center;
 }
-body {
-  background: var(--paper);
-  color: var(--ink);
-  font-family: var(--font-body);
-  position: relative;
-}
-.name {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-variation-settings: "opsz" 72;
-  letter-spacing: -0.02em;
-  line-height: 1;
-}
-.line {
-  font-size: 36px;
-  line-height: 1.2;
-}
-@supports (text-wrap: balance) {
-  .name, .line {
-    text-wrap: balance;
-  }
-}
-.addr {
-  font-size: 31px;
-  font-weight: 700;
-  color: var(--green);
-}
-.t-software {
-  --c: var(--ok-sky);
-}
-.t-data {
-  --c: var(--ok-green);
-}
-.t-model {
-  --c: var(--ok-vermillion);
-}
-.t-other {
-  --c: var(--ok-purple);
-}
-.chip {
-  font-family: var(--font-mono);
-  color: var(--c);
-  border: 1.5px solid var(--c);
-  background: color-mix(in srgb, var(--c) 8%, transparent);
-  border-radius: 4px;
-}
-/* centre panel: the middle 630px, where square thumbnails still identify the gallery */
-.panel {
-  position: absolute;
-  left: 285px;
-  top: 0;
-  width: 630px;
-  height: 630px;
+
+.wordmark {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 22px;
-  padding: 0 48px;
-  background: var(--surface);
-  border-left: 1.5px solid var(--line);
-  border-right: 1.5px solid var(--line);
+  align-items: center;
+  gap: 16px;
+  line-height: 1;
+  white-space: nowrap;
 }
-.panel .name {
-  font-size: 84px;
+
+.wordmark img {
+  flex: none;
 }
-/* small on purpose: for the large preview only; under 36px it drops out of thumbnails */
-.stamp {
-  position: absolute;
-  left: 48px;
-  bottom: 44px;
+
+.wordmark strong {
+  font-size: 80px;
+  letter-spacing: -0.035em;
+}
+
+.wordmark span {
+  font-size: 40px;
+}
+
+.cover {
+  align-self: center;
+}
+
+h1 {
   margin: 0;
-  font-family: var(--font-mono);
-  font-size: 20px;
-  letter-spacing: 0.04em;
-  color: var(--muted, #5b6360);
+  font: 570 80px/0.94 "Newsreader Variable", Georgia, serif;
+  font-variation-settings: 'opsz' 68;
+  letter-spacing: -0.035em;
+}
+
+.summary {
+  margin: 12px 0 0;
+}
+
+footer {
+  width: 100%;
+  padding-top: 13px;
+  border-top: 2px solid oklch(85% 0.025 240);
+}
+
+.address,
+.prototype {
+  margin: 0;
+}
+
+.address {
+  color: oklch(47% 0.151 249);
+}
+
+.prototype {
+  color: oklch(42% 0.045 248);
 }

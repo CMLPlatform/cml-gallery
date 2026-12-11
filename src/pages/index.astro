@@ -1,89 +1,107 @@
 ---
-import Base from "../layouts/Base.astro";
 import FilterBar from "../components/FilterBar.astro";
 import ProjectCard from "../components/ProjectCard.astro";
-import { DEPARTMENTS, PROJECT_TYPES } from "../lib/entry.ts";
+import Base from "../layouts/Base.astro";
+import { projectEvidence, projectKindLabels } from "../lib/project-presentation.ts";
 import { publishedProjects } from "../lib/projects.ts";
+import "../styles/catalogue.css";
 
 const projects = await publishedProjects();
-
-const allTags = [...new Set(projects.flatMap((p) => p.data.tags))].sort();
-const deptCount = new Set(projects.map((p) => p.data.department)).size;
-const CONTRIBUTE =
-  "https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md";
+const types = Object.entries(projectKindLabels)
+  .map(([value, label]) => ({
+    value,
+    label,
+    count: projects.filter(({ data }) => data.type === value).length,
+  }))
+  .filter(({ count }) => count > 0);
+const hasExamples = projects.some(({ id }) => Boolean(projectEvidence(id)?.summaryLink));
+const departments = [...new Set(projects.map(({ data }) => data.department))].sort();
+const tags = [...new Set(projects.flatMap(({ data }) => data.tags))].sort();
+const industrialEcology = projects.filter(({ data }) => data.department === 'Industrial Ecology').length;
+const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' : 'projects'}`;
 ---
 
 <Base title="CML Project Gallery">
-  <section class="hero">
-    <div class="wrap">
-      <div class="hero-head">
-        <div class="hero-lead">
-          <p class="eyebrow">Institute of Environmental Sciences</p>
-          <h1>Software, data &amp; models from CML Leiden.</h1>
+  <section class="index wrap" id="projects" aria-labelledby="project-index-title">
+    <header class="intro">
+      <h1 id="project-index-title" tabindex="-1">Research tools and data</h1>
+      <p class="intro-description">
+        Explore work from Leiden University’s{' '}<a href="https://www.universiteitleiden.nl/en/science/environmental-sciences">Institute of Environmental Sciences (CML)</a>.
+      </p>
+      <p class="catalogue-scope">A CML pilot{industrialEcology > projects.length / 2 ? ', mainly in Industrial Ecology' : ''}.</p>
+    </header>
+
+    <div class="catalogue-controls">
+      <script is:inline>
+        const catalogueControls = document.currentScript.parentElement;
+        catalogueControls.dataset.loading = "";
+        const saved = new URLSearchParams(location.search);
+        const secondaryFacets = saved.get("dept") || saved.get("tags")?.split(",").some(Boolean);
+        if (secondaryFacets || saved.get("type") || saved.get("examples") === "1") catalogueControls.dataset.savedFacets = "";
+        if (secondaryFacets) catalogueControls.dataset.savedSecondary = "";
+        // Release the reserved space if the filter script fails to load.
+        addEventListener("load", () => delete catalogueControls.dataset.loading, { once: true });
+      </script>
+      <form class="catalogue-search" id="catalogue-search" role="search" aria-label="Projects" hidden>
+        <label for="q">Search projects</label>
+        <div class="catalogue-search-row">
+          <div class="catalogue-input">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true">
+              <circle cx="10.8" cy="10.8" r="6.1" />
+              <path d="m15.2 15.2 4.1 4.1" />
+            </svg>
+            <input type="search" id="q" name="q" placeholder="Name, topic, DOI" autocomplete="off" />
+            <button id="clear-search" type="button" aria-label="Clear search" title="Clear search" hidden>
+              <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+                <path d="m4 4 8 8m0-8-8 8" />
+              </svg>
+            </button>
+          </div>
+          <button type="button" class="catalogue-filters-trigger" id="filter-trigger" aria-expanded="false" aria-controls="filter-options" aria-describedby="filter-count-detail">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">
+              <path d="M4 7h3m4 0h9M4 12h10m4 0h2M4 17h5m4 0h7M7 5v4m7 1v4m-5 1v4" />
+            </svg>
+            More filters <span class="filter-count" id="filter-count" aria-hidden="true" hidden></span>
+          </button>
+          {hasExamples && (
+            <button type="button" class="catalogue-quick-filter" id="worked-examples" aria-pressed="false">
+              Worked examples
+            </button>
+          )}
+          <span class="sr-only" id="filter-count-detail"></span>
         </div>
-        <dl class="tally" aria-label="Gallery totals">
-          <div>
-            <dt>{projects.length === 1 ? "Entry" : "Entries"}</dt>
-            <dd>{String(projects.length).padStart(2, "0")}</dd>
+      </form>
+      <FilterBar {departments} {types} {tags} />
+    </div>
+
+    <section class="catalogue-results" aria-labelledby="catalogue-results-title">
+      <header class="catalogue-results-head">
+        <h2 id="catalogue-results-title" tabindex="-1">Project catalogue</h2>
+        <div class="catalogue-result-tools">
+          <p class="result-line" role="status" id="result-line">{catalogueCount}</p>
+          <div id="results-share">
+            <button type="button" id="copy-results" hidden>Copy results link</button>
+            <span role="status" id="copy-results-status"></span>
+            <a id="open-results-link" hidden>Open the shareable view</a>
           </div>
-          <div>
-            <dt>{deptCount === 1 ? "Dept" : "Depts"}</dt>
-            <dd>{String(deptCount).padStart(2, "0")}</dd>
-          </div>
-        </dl>
+        </div>
+      </header>
+      <p class="catalogue-fallback">Search and filters are unavailable. Showing all listed projects.</p>
+      <ul class="register" id="project-register" role="list">
+        {projects.map((project) => <ProjectCard project={project} />)}
+      </ul>
+
+      <div class="empty" id="empty" hidden>
+        <p>Try a shorter topic, such as recycling, or search for a project by name.</p>
+        <div class="empty-actions">
+          <button id="recover-empty" type="button" hidden></button>
+          <button id="reset-catalogue" type="button">Show all projects</button>
+        </div>
       </div>
-      <p class="notice">
-        A prototype for discussion with the institute, not an official CML
-        site. Proposed listings are candidates for the official gallery.
-      </p>
-    </div>
+    </section>
   </section>
-
-  <FilterBar
-    departments={DEPARTMENTS}
-    types={PROJECT_TYPES}
-    tags={allTags}
-    contribute={CONTRIBUTE}
-  />
-
-  <div class="wrap">
-    <div class="register-head" aria-hidden="true">
-      <span class="col-no">No.</span>
-      <span class="col-name">
-        Project: <span class="result-line" id="result-line"
-          >{projects.length} shown</span
-        >
-      </span>
-      <span class="col-type">Type</span>
-    </div>
-
-    <p class="sr-only" role="status" id="sr-status"></p>
-
-    <ul class="register">
-      {
-        projects.map((project, i) => (
-          <ProjectCard project={project} n={i + 1} />
-        ))
-      }
-    </ul>
-
-    <p class="empty" id="empty" hidden>
-      No entries match those filters.
-      <button type="button" id="clear-filters">Clear filters</button>
-    </p>
-
-    <div class="register-tail">
-      <div class="row-blank" aria-hidden="true"></div>
-      <div class="row-blank" aria-hidden="true"></div>
-      <div class="row-blank" aria-hidden="true"></div>
-      <p class="register-note">
-        The gallery grows one entry at a time: each is a single Markdown file
-        and a <a href={CONTRIBUTE}>pull request</a>.
-      </p>
-    </div>
-  </div>
 </Base>
 
 <script>
-  import "../scripts/filter.js";
+  import '../scripts/filter.js';
 </script>

@@ -1,0 +1,224 @@
+---
+import { scenarioRegions as regions, signedChange } from '../lib/project-presentation';
+
+interface Props {
+  sourceUrl: string;
+  sourceLabel: string;
+}
+const { sourceUrl, sourceLabel } = Astro.props;
+const limit = 0.04;
+const comparisonGuide = 'Negative values mean lower emissions.';
+const reading = ({ place, change }: { place: string; change: number }) =>
+  `In ${place}, modelled emissions were ${Math.abs(change).toFixed(2)}% ${change < 0 ? 'lower' : 'higher'} than the baseline.`;
+---
+
+<figure class="scenario" aria-labelledby="steel-scenario-caption" data-steel-scenario>
+  <figcaption id="steel-scenario-caption">
+    <strong>Modelled change from baseline</strong>
+    <span>Total production greenhouse gas emissions by region</span>
+  </figcaption>
+  <div class="scenario-explorer" hidden>
+    <label for="steel-region">Explore a region</label>
+    <select id="steel-region">
+      <option value="">All regions shown</option>
+      {regions.map(({ name }) => <option value={name}>{name}</option>)}
+    </select>
+    <div class="scenario-reading">
+      <p role="status">{comparisonGuide}</p>
+      {regions.map((region) => <span aria-hidden="true">{reading(region)}</span>)}
+    </div>
+  </div>
+  <ul class="comparison" role="list">
+    {regions.map((region) => {
+      const { name, change } = region;
+      return (
+        <li data-region={name} data-reading={reading(region)}>
+          <span>{name}</span>
+          <strong>{signedChange(change)}</strong>
+          <span
+            class:list={['comparison-track', { decrease: change < 0 }]}
+            style={`--span: ${(Math.abs(change) / limit) * 50}%`}
+            aria-hidden="true"
+          ></span>
+        </li>
+      );
+    })}
+  </ul>
+  <p class="scenario-source">
+    Three regions from a published RaMa-Scene scenario, not a forecast.{' '}
+    <a href={sourceUrl}>{sourceLabel}</a>.
+  </p>
+</figure>
+
+<script>
+  const figure = document.querySelector<HTMLElement>('[data-steel-scenario]');
+  const explorer = figure?.querySelector<HTMLDivElement>('.scenario-explorer');
+  const picker = explorer?.querySelector('select');
+  const status = explorer?.querySelector<HTMLElement>('[role="status"]');
+
+  if (figure && explorer && picker && status) {
+    const rows = [...figure.querySelectorAll<HTMLLIElement>('[data-region]')];
+    const comparisonGuide = status.textContent;
+    const showSelection = () => {
+      for (const row of rows) row.toggleAttribute('data-selected', row.dataset.region === picker.value);
+      const selected = rows.find((row) => row.hasAttribute('data-selected'));
+      status.textContent = selected?.dataset.reading ?? comparisonGuide;
+    };
+
+    picker.addEventListener('change', showSelection);
+    showSelection();
+    explorer.hidden = false;
+  }
+</script>
+
+<style>
+  .scenario {
+    container: scenario / inline-size;
+    margin: 1.2rem 0;
+    padding: 1rem 1.15rem;
+    background: var(--field);
+    border-block: 1px solid var(--rule);
+  }
+
+  :global(.record-evidence) .scenario {
+    margin-block: 0.9rem 0;
+    padding: 0.65rem 0 0;
+    border-block-end: 0;
+    background: transparent;
+  }
+
+  .scenario figcaption strong {
+    display: block;
+    font-family: var(--display);
+    font-size: 1.4rem;
+    font-weight: 570;
+    line-height: 1.1;
+  }
+
+  .scenario figcaption span,
+  .scenario-source {
+    color: var(--secondary);
+    font-size: 0.9rem;
+  }
+
+  .comparison {
+    list-style: none;
+    padding: 0;
+    margin: 0.8rem 0;
+    display: grid;
+    gap: 0.58rem;
+  }
+
+  .comparison li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) max-content;
+    gap: 0.23rem 0.5rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .comparison li {
+      transition: background-color 140ms ease-out;
+    }
+  }
+
+  .comparison li[data-selected] {
+    outline: 1px solid var(--accent);
+    outline-offset: 0.25rem;
+    background: var(--research-paper);
+  }
+
+  .comparison-track {
+    position: relative;
+    grid-column: 1 / -1;
+    height: 0.42rem;
+    background: var(--rule);
+  }
+
+  .comparison-track::before,
+  .comparison-track::after {
+    position: absolute;
+    content: '';
+    height: 100%;
+  }
+
+  .comparison-track::before {
+    left: 50%;
+    z-index: 1;
+    width: 1px;
+    background: var(--ink);
+  }
+
+  .comparison-track::after {
+    left: 50%;
+    width: var(--span);
+    background: var(--scenario-rise);
+  }
+
+  .comparison-track.decrease::after {
+    left: auto;
+    right: 50%;
+    background: var(--accent);
+  }
+
+  .scenario-explorer:not([hidden]) {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0.4rem 0.7rem;
+    align-items: center;
+    margin-block: 0.75rem 0.25rem;
+  }
+
+  .scenario-explorer select {
+    min-height: 2.75rem;
+    min-width: 0;
+    width: 100%;
+    max-width: 20ch;
+    border: 1px solid var(--control);
+    border-radius: var(--control-radius);
+    background: var(--paper);
+    padding-inline: 0.4rem;
+  }
+
+  .scenario-reading {
+    display: grid;
+    grid-column: 1 / -1;
+  }
+
+  .scenario-reading > * {
+    grid-area: 1 / 1;
+    margin: 0;
+    text-wrap: pretty;
+  }
+
+  .scenario-reading [aria-hidden] {
+    visibility: hidden;
+  }
+
+  .scenario-source {
+    margin: 0;
+  }
+
+  @media (forced-colors: active) {
+    .comparison-track {
+      forced-color-adjust: none;
+      background: Canvas;
+      outline: 1px solid CanvasText;
+    }
+
+    .comparison-track::before {
+      background: CanvasText;
+    }
+
+    .comparison-track::after,
+    .comparison-track.decrease::after {
+      background: Highlight;
+    }
+  }
+
+  @container scenario (max-width: 20em) {
+    .scenario-explorer:not([hidden]) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+</style>

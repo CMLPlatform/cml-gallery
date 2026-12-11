@@ -1,0 +1,53 @@
+{
+  "known": [
+    ["https://doi.org/10.5281/zenodo.16637742", ["r9lab"]],
+    ["activity browser", ["activity-browser"]],
+    ["data fields for digital product passports", ["data-model-for-digital-product-passports"]]
+  ],
+  "listed identifiers": [
+    ["10.1111/jiec.13046", ["ramascene"]],
+    ["https://doi.org/10.1016/j.simpa.2019.100012", ["activity-browser"]],
+    ["https://github.com/CMLPlatform/r9lab", ["r9lab"]],
+    ["https://github.com/CMLPlatform/r9lab/tree/main", []],
+    ["https://github.com/CMLPlatform/unlisted-repository", []]
+  ],
+  "browse terms": [
+    ["materials", ["r9lab"]],
+    ["laptop", ["r9lab"]],
+    ["dataset", ["cml-ia", "data-model-for-digital-product-passports", "exiobase-3"]],
+    ["resource guide", ["ai4ie-resource-hub"]]
+  ],
+  "topic": [
+    ["copper heatsink weight", ["r9lab"]],
+    ["recycled steel in electrical machinery", ["ramascene"]],
+    ["consumption emissions released abroad", ["ramascene-explorer"]],
+    ["map of tabular machine learning methods", ["ai4ie-resource-hub"]],
+    ["emissions driven by imported goods", ["exiobase-3", "ramascene-explorer"]]
+  ],
+  "task phrases": [["find data to trace a supply chain", ["exiobase-3"]]],
+  "follow-up topic": [["emissions from imports", ["exiobase-3", "ramascene-explorer"]]],
+  "follow-up no answer": [["missions", []]],
+  "PR review topics": [
+    ["data on herbicide measurements in canals", ["pesticide-atlas"]],
+    ["capture photos of disassembled parts with raspberry pi", ["r9cam"]],
+    ["database of flows between industries and countries", ["exiobase-3"]],
+    ["what materials are inside a laptop", ["r9lab"]],
+    ["where do the emissions from german consumption come from", ["ramascene-explorer"]],
+    ["model greenhouse gas emissions when electrical machinery uses recycled steel", ["ramascene"]],
+    ["download life cycle impact characterisation factors", ["cml-ia"]],
+    ["GUI for comparing impacts of products with brightway", ["activity-browser"]],
+    ["guidance on tabular machine learning for industrial ecology", ["ai4ie-resource-hub"]]
+  ],
+  "PR review no answer": [
+    ["traffic sensor dataset for cycling routes", []],
+    ["air quality forecast with satellite imagery", []],
+    ["carbon sensor for the raspberry pi", []]
+  ],
+  "no answer": [
+    ["where to buy reclaimed timber in Leiden", []],
+    ["download daily temperature readings for Madrid", []],
+    ["battery health test for electric bikes", []],
+    ["estimate rainfall from webcam photos", []],
+    ["find which farmer sprayed a particular field", []]
+  ]
+}

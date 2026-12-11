@@ -1,86 +1,36 @@
-/* CML Project Gallery: global styles.
-   Direction: "The Register", the gallery is an accession ledger, not a card
-   grid. Ruled, numbered rows; tabular-mono numeric columns; names carry the
-   weight. Honest to what this is: a git-tracked catalogue of typed records.
-
-   Type:  Newsreader (display / project names: a journalistic reading-register
-          serif set at its display optical size, so the masthead reads as a
-          catalogue nameplate and echoes the "Register" thesis) · Atkinson
-          Hyperlegible Next (body: the Braille Institute's low-vision face, its
-          2025 revision with a steadier reading rhythm for long entries) · DM
-          Mono (ledger columns, labels, accession numbers).
-   Colour: warm oat-grey paper with a green-black ink and one botanical-green
-          accent (sampled from CML's logo). Slate + green department coding,
-          Okabe-Ito colourblind-safe tag hues. Light + dark. */
-
-@import '@fontsource-variable/newsreader/opsz.css';
-@import '@fontsource/atkinson-hyperlegible-next/400.css';
-@import '@fontsource/atkinson-hyperlegible-next/700.css';
-@import '@fontsource/dm-mono/400.css';
-@import '@fontsource/dm-mono/500.css';
+@import "@fontsource-variable/newsreader/opsz.css";
+@import "@fontsource/atkinson-hyperlegible-next/400.css";
+@import "@fontsource/atkinson-hyperlegible-next/700.css";
 
 :root {
-  --paper: #eceee7; /* oat-grey with a green bias, a chosen neutral */
-  --surface: #ffffff;
-  --ink: #1c211d; /* green-black */
-  --ink-soft: #616b64;
-  --line: #c9cec6; /* structural rules */
-  --field-edge: #858e87; /* control borders: 3:1 on --surface (WCAG 1.4.11) */
-  --rule: #d7dbd3; /* lighter per-row rule */
+  --paper: light-dark(oklch(98.3% 0.008 243), oklch(19% 0.025 252));
+  --field: light-dark(oklch(100% 0 0), oklch(23% 0.03 251));
+  --ink: light-dark(oklch(24% 0.045 251), oklch(95% 0.012 242));
+  --secondary: light-dark(oklch(42% 0.045 248), oklch(79% 0.034 243));
+  --rule: light-dark(oklch(85% 0.025 240), oklch(36% 0.039 248));
+  --control: light-dark(oklch(57% 0.056 244), oklch(65% 0.058 241));
+  --accent: light-dark(oklch(47% 0.151 249), oklch(80% 0.112 237));
+  --accent-hover: light-dark(oklch(38% 0.131 253), oklch(87% 0.091 231));
+  --on-accent: light-dark(oklch(100% 0 0), oklch(19% 0.025 252));
+  --selection: light-dark(oklch(92% 0.043 167), oklch(31% 0.061 172));
+  --selection-ink: light-dark(oklch(33% 0.075 172), oklch(88% 0.08 166));
+  --selection-edge: light-dark(oklch(52% 0.095 170), oklch(68% 0.111 169));
+  --research-paper: light-dark(oklch(95% 0.023 230), oklch(25% 0.036 231));
+  --scenario-rise: light-dark(oklch(46% 0.143 42), oklch(80% 0.117 50));
+  --control-radius: 0.45rem;
+  --display: "Newsreader Variable", Georgia, serif;
+  --body: "Atkinson Hyperlegible Next", system-ui, sans-serif;
+  --gutter: clamp(1rem, 5vw, 4rem);
+  --measure: 56ch;
+  color-scheme: light dark;
+}
 
-  --green: #0a6b46; /* botanical green, the single accent */
-  --green-bright: #0c855a;
-  --oxide: #a2571f; /* used only for the "featured" mark */
-
-  --dept-ie: #445b6b; /* Industrial Ecology, slate */
-  --dept-eb: #0a6b46; /* Environmental Biology, green */
-
-  /* Okabe-Ito hues, darkened to pass AA (4.5:1) as tag text on their own 8% tint
-     over --paper and --surface. */
-  --ok-orange: #8a5700;
-  --ok-sky: #1b6895;
-  --ok-green: #006f54;
-  --ok-yellow: #785f00;
-  --ok-blue: #0060a0;
-  --ok-vermillion: #ae3d0d;
-  --ok-purple: #964776;
-
-  --font-display: 'Newsreader Variable', Georgia, 'Times New Roman', serif;
-  --font-body: 'Atkinson Hyperlegible Next', system-ui, sans-serif;
-  --font-mono: 'DM Mono', ui-monospace, monospace;
-
-  --measure: 68ch;
-  --radius: 4px;
+:root[data-theme="light"] {
   color-scheme: light;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --paper: #14181a;
-    --surface: #1b2124;
-    --ink: #e7ece8;
-    --ink-soft: #9aa8a2;
-    --line: #2c3538;
-    --field-edge: #6b7872;
-    --rule: #222a2d;
-
-    --green: #3fbf8a;
-    --green-bright: #58d3a0;
-    --oxide: #d38a4a;
-
-    --dept-ie: #7c9cb0;
-    --dept-eb: #3fbf8a;
-
-    /* lighter tag hues so text keeps contrast on dark surfaces */
-    --ok-orange: #f0b64a;
-    --ok-sky: #7cc7f0;
-    --ok-green: #4fd0a6;
-    --ok-yellow: #e0c96a;
-    --ok-blue: #5bb0ea;
-    --ok-vermillion: #ff8a5c;
-    --ok-purple: #e29bc4;
-    color-scheme: dark;
-  }
+:root[data-theme="dark"] {
+  color-scheme: dark;
 }
 
 *,
@@ -89,637 +39,497 @@
   box-sizing: border-box;
 }
 
+:root [hidden] {
+  display: none;
+}
+
 body {
   margin: 0;
   background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-body);
-  font-size: 1rem;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
+  font: 1.0625rem / 1.53 var(--body);
+  caret-color: var(--accent);
+}
+
+/* biome-ignore lint/suspicious/useBaseline: unsupported browsers keep native selection */
+::selection {
+  color: var(--selection-ink);
+  background: var(--selection);
 }
 
 h1,
 h2,
 h3 {
-  font-family: var(--font-display);
-  font-weight: 560;
-  /* display optical size = the high-contrast masthead cut, not the text cut */
-  font-variation-settings: 'opsz' 72;
-  line-height: 1.08;
-  letter-spacing: -0.008em;
-}
-
-@supports (text-wrap: balance) {
-  h1, h2, h3 {
-    text-wrap: balance;
-  }
+  margin: 0;
+  font-family: var(--display);
+  font-weight: 570;
+  font-optical-sizing: auto;
+  line-height: 1.06;
+  overflow-wrap: anywhere;
 }
 
 a {
-  color: var(--green);
-  text-underline-offset: 2px;
+  color: var(--accent);
+  text-underline-offset: 0.19em;
 }
+
 a:hover {
-  color: var(--green-bright);
+  color: var(--accent-hover);
 }
 
 :focus-visible {
-  outline: 2px solid var(--green);
-  outline-offset: 2px;
-  border-radius: 2px;
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+
+button,
+input,
+select {
+  color: inherit;
+  font: inherit;
 }
 
 .wrap {
-  width: min(100% - 2.5rem, 1080px);
+  width: min(100% - var(--gutter) * 2, 70rem);
   margin-inline: auto;
 }
 
-.skip-link {
-  position: absolute;
-  left: -999px;
-  top: 0;
-  background: var(--ink);
-  color: var(--paper);
-  padding: 0.6rem 1rem;
-  z-index: 10;
-}
-.skip-link:focus {
-  left: 0;
-}
-
-/* Off-screen but readable by screen readers (e.g. the live filter status). */
-.sr-only {
+.sr-only,
+.skip-link:not(:focus) {
   position: absolute;
   width: 1px;
   height: 1px;
   padding: 0;
-  margin: -1px;
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-  border: 0;
 }
 
-.eyebrow {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  font-weight: 500;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
-  color: var(--green);
-}
-.eyebrow[data-department] {
-  color: var(--dept, var(--ink-soft));
-}
-/* keep in step with DEPT_COLOR in src/lib/format.ts */
-[data-department='Industrial Ecology'] {
-  --dept: var(--dept-ie);
-}
-[data-department='Environmental Biology'] {
-  --dept: var(--dept-eb);
+.skip-link:focus {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.75rem;
+  z-index: 3;
+  background: var(--field);
+  padding: 0.5rem 1rem;
 }
 
-/* ── header ────────────────────────────────────────────────── */
 .site-header {
-  border-bottom: 1px solid var(--line);
-  padding: 0.9rem 0;
+  border-top: 3px solid var(--accent);
+  border-bottom: 1px solid var(--rule);
 }
+
 .site-header .wrap {
   display: flex;
+  min-height: 3.75rem;
   align-items: center;
   justify-content: space-between;
-  gap: 1rem;
-  flex-wrap: wrap;
+  gap: 0.25rem 0.5rem;
+  padding-block: 0.25rem;
 }
+
+.site-identity {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
-  text-decoration: none;
-  color: var(--ink);
-}
-.brand-mark {
-  display: block;
-  flex: none;
-}
-.brand-word {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 1.32rem;
-  letter-spacing: 0.01em;
-}
-.brand:hover .brand-word {
-  color: var(--green);
-}
-
-/* ── hero: the register masthead ───────────────────────────── */
-.hero {
-  padding: clamp(1.6rem, 3.5vw, 2.6rem) 0 0;
-}
-.hero-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 1rem 2.5rem;
-  flex-wrap: wrap;
-  border-bottom: 2px solid var(--ink);
-  padding-bottom: 1rem;
-}
-.hero-lead {
-  flex: 1 1 30rem;
-}
-.hero h1 {
-  font-size: clamp(1.9rem, 4.4vw, 3rem);
-  max-width: 24ch; /* measured in the display font, keeps it to ~2 lines */
-  margin: 0.5rem 0 0;
-}
-/* register footing: a mono tally, not a hero KPI; small labels, tabular
-   zero-padded counts that read like the total ruled at the foot of a ledger */
-.hero .tally {
-  margin: 0;
-  font-family: var(--font-mono);
-  font-size: 0.68rem;
-  letter-spacing: 0.14em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  display: grid;
-  gap: 0.3rem;
-}
-.hero .tally > div {
-  display: flex;
-  justify-content: flex-end;
-  align-items: baseline;
-  gap: 0.7rem;
-  border-top: 1px solid var(--rule);
-  padding-top: 0.3rem;
-}
-.hero .tally dt {
-  white-space: nowrap;
-}
-.hero .tally dd {
-  margin: 0;
-  min-width: 2.4ch;
-  text-align: right;
-  font-size: 1.05rem;
-  font-weight: 500;
-  letter-spacing: 0.03em;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-}
-.notice {
-  margin: 1rem 0 0;
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  color: var(--ink-soft);
-  border-left: 3px solid var(--green);
-  padding: 0.35rem 0 0.35rem 0.8rem;
-  max-width: 64ch;
-}
-
-/* ── the register toolbar (search + filters) ───────────────── */
-.console {
-  background: color-mix(in srgb, var(--paper) 92%, transparent);
-  border-bottom: 1px solid var(--line);
-  padding: 0.7rem 0;
-  margin-top: 1.4rem;
-}
-@supports (backdrop-filter: blur(8px)) {
-  .console {
-    backdrop-filter: blur(8px);
-  }
-}
-/* Sticky only where the console is one row tall; stacked on small screens it
-   would pin ~40% of the viewport. */
-@media (min-width: 680px) {
-  .console {
-    position: sticky;
-    top: 0;
-    z-index: 5;
-  }
-}
-.console-grid {
-  display: grid;
-  gap: 0.6rem 0.8rem;
-  grid-template-columns: 1fr;
-  align-items: center;
-}
-@media (min-width: 680px) {
-  .console-grid {
-    grid-template-columns: 1fr auto auto auto;
-  }
-}
-.field {
-  display: flex;
-  align-items: center;
   gap: 0.5rem;
-  min-width: 0;
-  font-family: var(--font-mono);
-}
-.field label {
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  white-space: nowrap;
-}
-.field input,
-.field select {
-  font-family: var(--font-mono);
-  font-size: 0.84rem;
+  min-height: 2.75rem;
   color: var(--ink);
-  background: var(--surface);
-  border: 1px solid var(--field-edge);
-  border-radius: var(--radius);
-  padding: 0.44rem 0.6rem;
-  flex: 1;
-  min-width: 0;
-}
-.field.search {
-  flex: 1;
-}
-.field input:hover,
-.field select:hover,
-.field input:focus,
-.field select:focus {
-  border-color: var(--green);
-}
-.console .add {
-  font-family: var(--font-mono);
-  font-size: 0.76rem;
-  white-space: nowrap;
+  font-size: 0.95rem;
+  line-height: 1.15;
   text-decoration: none;
-  color: var(--green);
-  align-self: center;
-}
-.console .add:hover {
-  text-decoration: underline;
+  overflow-wrap: anywhere;
 }
 
-.tagfilter {
-  margin-top: 0.6rem;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-  align-items: center;
-}
-.tagfilter .eyebrow {
-  color: var(--ink-soft);
-  margin-right: 0.2rem;
-}
-.tagfilter button {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-soft);
-  background: transparent;
-  border: 1px solid var(--field-edge);
-  border-radius: 999px;
-  padding: 0.3rem 0.65rem; /* at least 24px tall (WCAG 2.5.8) */
-  cursor: pointer;
-}
-.tagfilter button:hover {
-  border-color: var(--green);
-  color: var(--ink);
-}
-.tagfilter button[aria-pressed='true'] {
-  color: var(--surface);
-  background: var(--green);
-  border-color: var(--green);
+.brand-name strong {
+  margin-inline-end: 0.12em;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: -0.035em;
 }
 
-/* ── the register itself ───────────────────────────────────── */
-.register-head {
-  display: grid;
-  grid-template-columns: 2.8rem 1fr 6.5rem;
-  gap: 1rem 1.2rem;
-  padding: 1rem 0.4rem 0.5rem 0.9rem;
-  border-left: 3px solid transparent; /* aligns columns with the ruled rows */
-  border-bottom: 1px solid var(--line);
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
+.brand-mark {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
 }
-.register-head .col-type {
-  text-align: right;
+
+@media (forced-colors: active) {
+  .brand-mark {
+    display: none;
+  }
+
+  .brand::before {
+    content: "";
+    flex: none;
+    width: 1.5rem;
+    height: 1.5rem;
+    background: CanvasText;
+    mask: url("/favicon.svg") center / contain no-repeat;
+    forced-color-adjust: none;
+  }
 }
+
+.header-context {
+  display: block;
+  color: var(--secondary);
+  font-size: 0.9rem;
+  line-height: 1.2;
+}
+
+@media (min-width: 38rem) {
+  .site-identity {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0 1.25rem;
+  }
+}
+
+.intro {
+  padding-block: clamp(0.75rem, 1.6vw, 1.2rem) 0.75rem;
+}
+
+.intro h1 {
+  font-size: clamp(1.65rem, 3.8vw, 2.45rem);
+  letter-spacing: -0.035em;
+}
+
+.intro-description {
+  margin: 0.3rem 0 0;
+  font-size: clamp(0.9rem, 2.05vw, 1.12rem);
+  line-height: 1.36;
+}
+
+.index {
+  padding-bottom: clamp(2rem, 6vw, 4.75rem);
+  scroll-margin-top: 1rem;
+}
+
 .result-line {
-  color: var(--green);
+  color: var(--secondary);
+  font-size: 0.9rem;
+  margin: 0;
 }
 
 .register {
   list-style: none;
-  margin: 0;
   padding: 0;
-}
-.row {
-  position: relative;
-  display: grid;
-  grid-template-columns: 2.8rem 1fr 6.5rem;
-  gap: 0.3rem 1.2rem;
-  align-items: baseline;
-  padding: 0.95rem 0.4rem 0.95rem 0.9rem;
-  /* department colour as a ledger margin rule; the department name beside it
-     is always spelled out, so colour is never the only signal */
-  border-left: 3px solid var(--dept, transparent);
+  margin: 0;
   border-bottom: 1px solid var(--rule);
 }
-/* Motion is opt-in: only users who haven't asked to reduce it get the fade.
-   Reduced-motion users still get the instant hover state change, just no fade. */
-@media (prefers-reduced-motion: no-preference) {
-  .row {
-    transition: background 0.12s;
-  }
-}
-.row[hidden] {
-  display: none;
-}
-.row:hover {
-  background: color-mix(in srgb, var(--green) 7%, transparent);
-}
-.row-no {
-  grid-row: 1 / span 2;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.95rem;
-  color: var(--ink-soft);
-  padding-top: 0.15rem;
-}
-.row-name {
-  margin: 0;
+
+.project-entry {
+  border-top: 1px solid var(--rule);
+  padding: 0.7rem 0 0.85rem;
+  display: grid;
+  gap: 0.38rem 2rem;
   min-width: 0;
-  font-size: 1.2rem;
-  display: flex;
-  align-items: center;
-  gap: 0.55rem;
 }
-.row-name a {
-  color: var(--ink);
-  text-decoration: none;
-  overflow-wrap: anywhere;
-}
-.row:hover .row-name a {
-  color: var(--green);
-}
-/* stretched link: the whole row is clickable (no other links inside it) */
-.row-name a::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-}
-.dept-name {
-  color: var(--dept, var(--ink-soft));
-}
-.row-star {
-  color: var(--oxide);
-  font-size: 0.8rem;
+
+.project-mark {
+  display: inline-block;
   flex: none;
+  width: 0.72em;
+  height: 0.72em;
+  margin-inline-end: 0.4rem;
+  object-fit: contain;
+  vertical-align: -0.04em;
 }
-.row-type {
-  grid-column: 3;
-  grid-row: 1;
-  text-align: right;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink);
-  padding-top: 0.3rem;
+
+.project-summary {
+  max-width: 63ch;
+  margin: 0.24rem 0 0;
+  line-height: 1.42;
 }
-.row-meta {
-  grid-column: 2;
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-}
-.row-meta .authors {
-  text-transform: none;
-  letter-spacing: 0;
-}
-.row-tags {
-  grid-column: 2;
-  min-width: 0;
-  margin: 0.4rem 0 0;
-  padding: 0;
-  list-style: none;
+
+.project-aside {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem 1.1rem;
-  overflow: hidden;
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  color: var(--ink-soft);
+  gap: 0.15rem 0.8rem;
+  color: var(--secondary);
+  font-size: 0.9rem;
 }
-.row-tags li {
-  min-width: 0;
+
+.project-aside p {
+  margin: 0;
   overflow-wrap: anywhere;
 }
-/* the dot sits in the gap before each tag; the list clips it when a tag starts a line */
-.row-tags li::before {
-  content: '·';
-  display: inline-block;
-  width: 1.1rem;
-  margin-left: -1.1rem;
-  text-align: center;
-  color: var(--green);
-}
 
-@media (max-width: 560px) {
-  .register-head,
-  .row {
-    grid-template-columns: 2.2rem 1fr;
-  }
-  .register-head .col-type {
-    display: none;
-  }
-  .row-type {
-    grid-column: 2;
-    grid-row: auto;
-    text-align: left;
-    padding-top: 0.3rem;
-  }
-}
-
-/* Ruled blank lines: a real register keeps empty lines waiting to be filled.
-   Here they say the thing the whole project is about; the register grows one
-   Markdown file and one pull request at a time. Purely decorative, so they
-   carry no `.row` class and the filter script never counts them. */
-.register-tail {
-  padding-bottom: 2.5rem;
-}
-.row-blank {
-  height: 3.1rem;
-  border-bottom: 1px solid var(--rule);
-}
-.register-note {
-  font-family: var(--font-mono);
-  font-size: 0.74rem;
-  color: var(--ink-soft);
-  padding: 1.1rem 0.4rem 0;
-}
-/* biome-ignore lint/style/noDescendingSpecificity: a different element from .row-name a */
-.register-note a {
-  color: var(--green);
+.project-kind {
+  color: var(--accent);
+  font-weight: 700;
 }
 
 .empty {
-  margin: 0;
-  padding: 1.6rem 0.9rem;
-  color: var(--ink-soft);
-  font-family: var(--font-mono);
-  font-size: 0.9rem;
+  padding: 1.2rem 0;
+  border-top: 1px solid var(--rule);
 }
-.empty button {
-  font: inherit;
-  color: var(--green);
-  background: none;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.25rem 0.7rem;
-  margin-left: 0.4rem;
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.empty-actions button {
+  min-height: 2.75rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--control);
+  border-radius: var(--control-radius);
+  background: var(--field);
+  color: var(--accent);
+  font-weight: 700;
   cursor: pointer;
 }
-.empty button:hover {
-  border-color: var(--green);
+
+#recover-empty {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
 }
 
-/* ── tags (shared: detail page) ────────────────────────────── */
-.tags {
+#recover-empty:hover {
+  background: var(--accent-hover);
+}
+
+#reset-catalogue:hover {
+  background: var(--research-paper);
+}
+
+.empty p {
+  margin: 0 0 0.75rem;
+}
+
+.detail {
+  padding-block: 1.15rem clamp(2.5rem, 7vw, 5.5rem);
+}
+
+.back {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  font-size: 0.96rem;
+}
+
+.detail-summary {
+  max-width: 54ch;
+  margin: 0.4rem 0 0;
+  font-size: clamp(1.12rem, 1.9vw, 1.48rem);
+  line-height: 1.4;
+}
+
+.proposal-note {
+  margin: 0.6rem 0 0;
+  color: var(--secondary);
+  font-size: 0.9rem;
+}
+
+.project-actions {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.tag {
-  font-family: var(--font-mono);
-  font-size: 0.72rem;
-  line-height: 1.4;
-  padding: 0.1rem 0.5rem;
-  border-radius: 3px;
-  border: 1px solid;
-  white-space: nowrap;
+  align-items: center;
+  gap: 0.4rem 1.15rem;
+  margin-top: 1rem;
 }
 
-/* ── detail page ───────────────────────────────────────────── */
-.detail {
-  padding: clamp(2rem, 5vw, 3.5rem) 0 4rem;
+.project-actions :where(a) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  overflow-wrap: anywhere;
 }
-.back {
-  font-family: var(--font-mono);
-  font-size: 0.8rem;
+
+.primary-action {
+  gap: 0.65rem;
+  border-radius: var(--control-radius);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-weight: 700;
+  padding: 0.4rem 0.9rem;
+  text-decoration: none;
 }
-.detail h1 {
-  font-size: clamp(1.9rem, 4.5vw, 2.9rem);
-  margin: 0.6rem 0 0.4rem;
+
+.primary-action:hover {
+  color: var(--on-accent);
+  background: var(--accent-hover);
 }
-.detail .lede {
-  font-size: 1.15rem;
-  color: var(--ink-soft);
-  max-width: var(--measure);
-  margin: 0 0 1.5rem;
-}
-.meta {
+
+.detail-grid {
   display: grid;
-  gap: 0.9rem 2rem;
-  grid-template-columns: repeat(auto-fit, minmax(160px, auto));
-  border-block: 1px solid var(--line);
-  padding: 1.2rem 0;
-  margin-bottom: 1.5rem;
+  gap: 1.4rem 3.5rem;
+  padding-top: clamp(1.25rem, 4vw, 2.65rem);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: .hero .tally dt is a different list */
+
+.prose {
+  min-width: 0;
+  max-width: var(--measure);
+  overflow-wrap: anywhere;
+}
+
+.prose h2 {
+  font-size: 1.8rem;
+}
+
+.prose h3 {
+  font-size: 1.42rem;
+}
+
+.prose > :first-child {
+  margin-top: 0;
+}
+
+.prose > :last-child {
+  margin-bottom: 0;
+}
+
+.prose pre {
+  padding: 0.75rem;
+  overflow: auto;
+  background: var(--field);
+}
+
+.prose table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.prose th,
+.prose td {
+  border-bottom: 1px solid var(--rule);
+  text-align: left;
+  padding: 0.45rem;
+}
+
+.meta {
+  margin: 0.7rem 0 0;
+  overflow-wrap: anywhere;
+}
+
+.meta > div + div {
+  margin-top: 0.65rem;
+}
+
 .meta dt {
-  font-family: var(--font-mono);
-  font-size: 0.7rem;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--ink-soft);
-  margin-bottom: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--secondary);
 }
-/* biome-ignore lint/style/noDescendingSpecificity: .hero .tally dd is a different list */
+
 .meta dd {
   margin: 0;
-  font-size: 0.95rem;
-}
-.detail-media {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  margin-bottom: 1.5rem;
-}
-.linkrow {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.6rem;
-  margin-bottom: 2rem;
-}
-/* biome-ignore lint/style/noDescendingSpecificity: a different element from .row-name a */
-.linkrow a {
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
-  text-decoration: none;
-  color: var(--ink);
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  padding: 0.5rem 0.9rem;
-}
-.linkrow a:hover {
-  border-color: var(--green);
-  color: var(--green);
-}
-.prose {
-  max-width: var(--measure);
-  font-size: 1.02rem;
-}
-.prose blockquote {
-  border-left: 3px solid var(--green);
-  margin-inline: 0;
-  padding-left: 1rem;
-  color: var(--ink-soft);
-  font-size: 0.95rem;
 }
 
-/* embedded media in .mdx entries (<Embed>, <Figure>) */
+.meta ul {
+  margin: 0;
+  padding-left: 1.1em;
+}
+
+.detail-media,
+.embed iframe,
+.figure img {
+  display: block;
+  width: 100%;
+}
+
 .embed,
 .figure {
-  margin: 1.5rem 0;
-}
-.embed iframe {
-  width: 100%;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  display: block;
-}
-.figure img {
-  width: 100%;
-  height: auto;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  display: block;
-}
-.figure figcaption {
-  margin-top: 0.5rem;
-  font-family: var(--font-mono);
-  font-size: 0.78rem;
-  color: var(--ink-soft);
+  margin: 1.4rem 0;
 }
 
-/* ── footer ────────────────────────────────────────────────── */
-.site-footer {
-  border-top: 1px solid var(--line);
-  padding: 2rem 0 3rem;
-  font-size: 0.85rem;
-  color: var(--ink-soft);
+.embed iframe {
+  border: 1px solid var(--rule);
 }
-.site-footer .wrap {
+
+.figure img {
+  height: auto;
+}
+
+.figure figcaption {
+  margin-top: 0.45rem;
+  font-size: 0.9rem;
+  color: var(--secondary);
+}
+
+.site-footer {
+  border-top: 1px solid var(--rule);
+  padding: 1.2rem 0 2rem;
+  color: var(--secondary);
+  font-size: 0.92rem;
+}
+
+.footer-contribute {
+  max-width: 62ch;
+  margin-bottom: 1.4rem;
+}
+
+.footer-contribute h2 {
+  margin-bottom: 0.3rem;
+  font-size: 1.45rem;
+}
+
+.footer-contribute a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+.footer-links {
   display: flex;
-  gap: 1rem;
-  justify-content: space-between;
   flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.45rem 1.25rem;
+}
+
+.site-footer p {
+  margin: 0;
+}
+
+@supports (text-wrap: balance) {
+  .intro h1 {
+    text-wrap: balance;
+  }
+}
+
+@supports (text-wrap: pretty) {
+  .project-summary,
+  .project-credit,
+  .detail-summary {
+    text-wrap: pretty;
+  }
+}
+
+@media (min-width: 48rem) {
+  .project-entry {
+    grid-template-columns: minmax(0, 1fr) clamp(10rem, 24%, 16rem);
+    align-items: baseline;
+  }
+
+  .project-aside {
+    display: block;
+    border-inline-start: 1px solid var(--rule);
+    padding-inline-start: clamp(0.65rem, 1.3vw, 1.1rem);
+  }
+
+  .detail-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(12rem, 0.38fr);
+    align-items: start;
+  }
+
+}
+
+@supports (text-wrap: pretty) {
+  .prose p,
+  .catalogue-scope {
+    text-wrap: pretty;
+  }
+}
+
+@media (forced-colors: active) {
+  .primary-action {
+    border: 1px solid ButtonText;
+  }
 }

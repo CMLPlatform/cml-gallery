@@ -1,50 +1,42 @@
 ---
-import type { CollectionEntry } from 'astro:content';
-import { deptColor, href } from '../lib/format';
+import type { CollectionEntry } from "astro:content";
+import { href } from "../lib/format";
+import { projectMedia } from "../lib/project-media";
+import { projectEvidence, projectKind } from "../lib/project-presentation";
+import { projectSearchRecord } from "../lib/project-search";
 
 interface Props {
-  project: CollectionEntry<'projects'>;
-  n: number;
+  project: CollectionEntry<"projects">;
 }
-const { project, n } = Astro.props;
+
+const { project } = Astro.props;
 const { data, id } = project;
-const search = `${data.name} ${data.summary} ${data.authors.join(' ')} ${data.tags.join(' ')}`.toLowerCase();
-const accession = String(n).padStart(2, '0');
+const { icon } = projectMedia(id) ?? {};
+const evidence = projectEvidence(id);
+const projectHref = href(`projects/${id}/?from=${id}`);
 ---
 
 <li
-  class="row"
-  style={`--dept:${deptColor(data.department)}`}
+  class="project-entry"
+  id={`project-${id}`}
   data-department={data.department}
   data-type={data.type}
   data-tags={data.tags.join('|')}
-  data-search={search}
+  data-search-record={JSON.stringify(projectSearchRecord(id, data))}
 >
-  <span class="row-no" aria-hidden="true">{accession}</span>
-
-  <h2 class="row-name">
-    <a href={href(`projects/${id}/`)}>{data.name}</a>
-    {data.featured && (
-      <>
-        <span class="row-star" title="Featured" aria-hidden="true">★</span>
-        <span class="sr-only">Featured</span>
-      </>
-    )}
-  </h2>
-
-  <span class="row-type">{data.type}</span>
-
-  <p class="row-meta">
-    {/* explicit separator: Astro collapses the whitespace around a bare "·" */}
-    {data.status === 'proposal' && <span>Proposed listing{' · '}</span>}
-    <span class="dept-name">{data.department}</span>{' · '}<span class="authors">{data.authors.join(', ')}</span>
-  </p>
-
-  {
-    data.tags.length > 0 && (
-      <ul class="row-tags" aria-label="Tags">
-        {data.tags.map((t) => <li>{t}</li>)}
-      </ul>
-    )
-  }
+  <div class="project-main">
+    <h3>
+      <a data-catalogue-link href={projectHref}>
+        {icon && <img class="project-mark" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
+        {data.name}
+      </a>
+    </h3>
+    <p class="project-summary">{data.summary}</p>
+    {evidence?.summaryLink && <a class="record-evidence" data-catalogue-link data-catalogue-example href={`${projectHref}#${evidence.anchor}`}>{evidence.summaryLink}</a>}
+  </div>
+  <div class="project-aside">
+    <p class="project-kind">{projectKind(data)}</p>
+    <p class="project-credit">{data.authors.join(', ')}</p>
+    {data.status === 'proposal' && <p>Gallery listing under review</p>}
+  </div>
 </li>

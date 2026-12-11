@@ -32,12 +32,15 @@ jobs:
       # Builds too, so a fault outside the schema (a broken path, say) fails the PR
       # instead of the deploy on main.
       - run: pnpm run build
-      - run: pnpm exec playwright install --with-deps chromium
-      - name: Accessibility (axe, WCAG 2.2 AA, light and dark)
+      - run: node scripts/search-eval.mjs --check
+      - run: pnpm exec playwright install --with-deps chromium firefox
+      - name: Browser behaviour and accessibility
         run: |
           pnpm exec astro preview --port 4321 &
           for _ in $(seq 30); do curl -sf http://localhost:4321/cml-gallery/ >/dev/null && break; sleep 1; done
           pnpm run test:a11y
+          node scripts/gallery-ui.mjs
+          GALLERY_BROWSER=firefox node scripts/gallery-ui.mjs
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         with:
           files: lcov.info

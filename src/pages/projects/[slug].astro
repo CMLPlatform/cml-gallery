@@ -1,107 +1,330 @@
 ---
+import { doiResolverUrl } from '../../lib/doi';
 import { render } from 'astro:content';
-import Base from '../../layouts/Base.astro';
-import Tag from '../../components/Tag.astro';
 import Embed from '../../components/Embed.astro';
 import Figure from '../../components/Figure.astro';
+import ProjectEvidence from '../../components/ProjectEvidence.astro';
+import ProjectReference from '../../components/ProjectReference.astro';
+import RelatedProject from '../../components/RelatedProject.astro';
+import citations from '../../data/project-citations.json' with { type: 'json' };
+import Base from '../../layouts/Base.astro';
 import { asset, href } from '../../lib/format';
+import { projectCitation } from '../../lib/project-citations';
+import { projectMedia } from '../../lib/project-media';
+import { projectDemoLabel, projectDemoUrl, projectEvidence, projectKind, projectRelationship, topicLabel } from '../../lib/project-presentation';
 import { publishedProjects } from '../../lib/projects';
 
 export async function getStaticPaths() {
   const entries = await publishedProjects();
-  return entries.map((entry) => ({ params: { slug: entry.id }, props: { project: entry } }));
+  const bySlug = new Map(entries.map((entry) => [entry.id, entry]));
+  return entries.map((entry) => ({
+    params: { slug: entry.id },
+    props: { project: entry, related: (entry.data.related ?? []).flatMap((slug) => bySlug.get(slug) ?? []) },
+  }));
 }
 
-const { project } = Astro.props;
+const { project, related } = Astro.props;
 const { data } = project;
+const citation = projectCitation(citations, project.id, data);
+const { icon, preview } = projectMedia(project.id) ?? {};
+const evidence = projectEvidence(project.id);
+const evidencePreview = preview?.showOnPage ? preview : undefined;
+const evidenceAnchor = evidence?.anchor ?? (evidencePreview ? 'project-preview' : undefined);
 const { Content } = await render(project);
-
-// Only render the links a project actually has.
-const links = [
-  ['Repository', data.links.repo],
-  ['Live demo', data.links.demo],
-  ['Documentation', data.links.docs],
-  ['Paper', data.links.paper],
-].filter(([, url]) => url) as [string, string][];
+const dataset = data.type === 'data';
+const datasetRecord = dataset && data.doi
+  ? doiResolverUrl(data.doi)
+  : project.id === 'cml-ia' ? data.links.docs : undefined;
+const demoUrl = projectDemoUrl(project.id, data.links.demo);
+const candidates = [
+  ['View dataset record', datasetRecord],
+  [projectDemoLabel(project.id, data.name), demoUrl],
+  ['Read documentation', data.links.docs],
+  ['View source code', data.links.repo],
+  ['Read the paper', data.links.paper],
+  ['Project website', demoUrl !== data.links.demo ? data.links.demo : undefined],
+] as const;
+const trailingSlash = /\/$/;
+const siteBase = new URL(href('/'), Astro.site).href.replace(trailingSlash, '');
+const seen = new Set([siteBase]);
+function keepDestination(url: string) {
+  const normalized = new URL(url).href.replace(trailingSlash, '');
+  if (seen.has(normalized)) return false;
+  seen.add(normalized);
+  return true;
+}
+const destinations = candidates.flatMap(([label, url]) => url && keepDestination(url) ? [{ label, url }] : []);
+const [primary, ...secondary] = destinations;
+const resources = [
+  ...secondary,
+  ...(data.resources ?? []).filter(({ url }) => keepDestination(url)),
+];
+const referenceLabel = citation || data.doi
+  ? 'Citation and reuse'
+  : data.license ? 'Licence' : undefined;
+const jumpLinks = [
+  ...(evidenceAnchor ? [{ label: evidence ? 'Worked example' : 'Project preview', anchor: evidenceAnchor }] : []),
+  ...(referenceLabel ? [{ label: referenceLabel, anchor: 'project-citation' }] : []),
+  ...(resources.length ? [{ label: 'Resources', anchor: 'project-resources' }] : []),
+  ...(related.length ? [{ label: 'Related projects', anchor: 'related-projects' }] : []),
+];
 ---
 
-<Base title={`${data.name} · CML Project Gallery`} description={data.summary}>
-  <article class="detail wrap">
-    <a class="back" href={href('/')}>&larr; All projects</a>
-    <p class="eyebrow" data-department={data.department}>
-      {data.department} · {data.type}
-      {data.status === 'proposal' && <span>{' · '}Proposed listing</span>}
-    </p>
-    <h1>{data.name}</h1>
-    <p class="lede">{data.summary}</p>
-
-    {
-      data.links.image && (
-        <img class="detail-media" src={asset(data.links.image)} alt="" loading="lazy" decoding="async" />
-      )
-    }
-
-    <dl class="meta">
-      <div>
-        <dt>Authors</dt>
-        <dd>{data.authors.join(', ')}</dd>
-      </div>
-      <div>
-        <dt>Department</dt>
-        <dd>{data.department}</dd>
-      </div>
-      <div>
-        <dt>Type</dt>
-        <dd>{data.type}</dd>
-      </div>
-      {
-        data.tags.length > 0 && (
-          <div>
-            <dt>Tags</dt>
-            <dd>
-              <ul class="tags">
-                {data.tags.map((t) => <Tag tag={t} />)}
-              </ul>
-            </dd>
+<Base title={`${data.name} · CML Project Gallery`} description={data.summary} shareImage={preview}>
+  <article class="detail record wrap">
+    <a class="back" id="project-back" data-project-slug={project.id} href={href('/')}>All projects</a>
+    <div class:list={['record-lead', { 'with-evidence': evidenceAnchor }]}>
+      <div class="record-heading">
+        <header>
+          <div class="detail-title">
+            {icon && <img class="project-mark project-mark-large" src={href(icon.path)} width={icon.width} height={icon.height} alt="" decoding="async" />}
+            <h1>{data.name}</h1>
           </div>
-        )
-      }
-      {
-        data.license && (
-          <div>
-            <dt>Licence</dt>
-            <dd>
-              <a href={`https://spdx.org/licenses/${data.license}.html`}>{data.license}</a>
-            </dd>
-          </div>
-        )
-      }
-      {
-        data.doi && (
-          <div>
-            <dt>DOI</dt>
-            <dd>
-              <a href={`https://doi.org/${data.doi}`}>{data.doi}</a>
-            </dd>
-          </div>
-        )
-      }
-    </dl>
+          <p class="detail-summary">{data.summary}</p>
+          <p class="record-meta">{projectKind(data)} <span aria-hidden="true">·</span> {data.department}</p>
+          {data.status === 'proposal' && (
+            <p class="proposal-note">Gallery listing under review</p>
+          )}
+          {primary && (
+            <div class="project-actions">
+              <a class="primary-action" href={primary.url}>{primary.label}</a>
+            </div>
+          )}
+        </header>
 
-    {
-      links.length > 0 && (
-        <div class="linkrow">
-          {links.map(([label, url]) => (
-            <a href={url} rel="noopener noreferrer">
-              {label} &nearr;
-            </a>
-          ))}
-        </div>
-      )
-    }
+        {jumpLinks.length > 0 && (
+          <nav class="record-navigation" aria-label="On this page">
+            <ul role="list">
+              {jumpLinks.map(({ label, anchor }) => <li><a href={`#${anchor}`}>{label}</a></li>)}
+            </ul>
+          </nav>
+        )}
+      </div>
+      {evidenceAnchor && <ProjectEvidence anchor={evidenceAnchor} {evidence} preview={evidencePreview} />}
+    </div>
 
-    <div class="prose">
-      <Content components={{ Embed, Figure }} />
+    {data.links.image && <img class="detail-media" src={asset(data.links.image)} alt="" loading="lazy" decoding="async" />}
+
+    <div class="detail-grid">
+      <section class="prose" aria-labelledby="about-project">
+        <h2 id="about-project">About the project</h2>
+        <Content components={{ Embed, Figure, RelatedProject }} relatedIds={related.map(({ id }) => id)} />
+      </section>
+      <aside class="record-reference" aria-label="Project reference">
+        {referenceLabel && (
+          <ProjectReference projectId={project.id} heading={referenceLabel} {citation} doi={data.doi} licence={data.license} {dataset} />
+        )}
+
+        {resources.length > 0 && (
+          <section aria-labelledby="project-resources">
+            <h2 id="project-resources" tabindex="-1">Resources</h2>
+            <ul class="reference-links" role="list">
+              {resources.map(({ label, url }) => <li><a href={url}>{label}</a></li>)}
+            </ul>
+          </section>
+        )}
+
+        {related.length > 0 && (
+          <section aria-labelledby="related-projects">
+            <h2 id="related-projects" tabindex="-1">Related projects</h2>
+            <ul class="reference-links" role="list">
+              {related.map(({ id, data: relatedData }) => (
+                <li>
+                  <a data-related-project href={href(`projects/${id}/`)}>{relatedData.name}</a>
+                  <p>{projectRelationship(project.id, id) ?? relatedData.summary}</p>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        <section aria-labelledby="project-details">
+          <h2 id="project-details">Project details</h2>
+          <dl class="meta">
+            <div>
+              <dt>{data.authors.length === 1 ? 'Author' : 'Authors'}</dt>
+              <dd>{data.authors.join(', ')}</dd>
+            </div>
+            {data.tags.length > 0 && (
+              <div>
+                <dt>Topics</dt>
+                <dd>
+                  <ul class="record-topics" role="list">
+                    {data.tags.map((tag) => <li><a href={href(`/?tags=${encodeURIComponent(tag)}#catalogue-results-title`)}>{topicLabel(tag)}</a></li>)}
+                  </ul>
+                </dd>
+              </div>
+            )}
+          </dl>
+        </section>
+      </aside>
     </div>
   </article>
 </Base>
+
+<style>
+  .record-lead {
+    display: grid;
+    gap: clamp(1.15rem, 3vw, 2.4rem);
+    padding-block: 0.35rem clamp(1.1rem, 3vw, 2rem);
+    border-block-end: 1px solid var(--rule);
+  }
+
+  .record-heading {
+    min-width: 0;
+  }
+
+  .detail-title {
+    display: flex;
+    align-items: baseline;
+    gap: 0.6rem;
+  }
+
+  .record h1 {
+    min-width: 0;
+    font-size: clamp(2.2rem, 5vw, 4.65rem);
+    letter-spacing: -0.035em;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
+
+  .project-mark-large {
+    flex: none;
+    margin: 0;
+    width: clamp(1.6rem, 3vw, 2.4rem);
+    height: clamp(1.6rem, 3vw, 2.4rem);
+  }
+
+  .record-meta {
+    margin: 0.55rem 0 0;
+    color: var(--secondary);
+    font-size: 0.95rem;
+  }
+
+  .proposal-note {
+    max-inline-size: 52ch;
+    text-wrap: pretty;
+  }
+
+  .record-navigation ul,
+  .reference-links {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  .record-navigation {
+    margin-block-start: 0.75rem;
+  }
+
+  .record-navigation ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1.15rem;
+  }
+
+  .record-navigation a,
+  .reference-links a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2.75rem;
+  }
+
+  .record-navigation a {
+    font-size: 0.92rem;
+  }
+
+  @media (max-width: 40rem) {
+    .record-navigation {
+      container-type: inline-size;
+    }
+
+    @container (max-width: 25em) {
+      .record-navigation ul:has(> li:nth-child(4)) {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .record-navigation a {
+        overflow-wrap: anywhere;
+      }
+    }
+  }
+
+  .record-reference {
+    display: grid;
+    align-content: start;
+    gap: clamp(1rem, 3vw, 1.8rem);
+    min-width: 0;
+  }
+
+  .record-reference > section {
+    border-block-start: 1px solid var(--rule);
+    padding-block-start: 0.7rem;
+  }
+
+  .record-reference h2 {
+    font-size: clamp(1.42rem, 2.3vw, 1.8rem);
+  }
+
+  .reference-links p {
+    color: var(--secondary);
+    font-size: 0.92rem;
+    margin: -0.15rem 0 0.5rem;
+    text-wrap: pretty;
+  }
+
+  .record-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.15rem 0.85rem;
+    padding: 0;
+    list-style: none;
+  }
+
+  .record-topics a {
+    display: inline-flex;
+    align-items: center;
+    min-block-size: 2rem;
+  }
+
+  .record :global(:is(.record-evidence, #project-citation, #related-projects, #project-resources)) {
+    scroll-margin-block-start: 1rem;
+  }
+
+  @media (min-width: 60rem) {
+    .with-evidence {
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+      align-items: start;
+    }
+  }
+</style>
+
+<script>
+  import { filterQuery, readFilters } from '../../lib/filter.ts';
+
+  const query = filterQuery(readFilters(location.search));
+  const back = document.querySelector<HTMLAnchorElement>('#project-back');
+  if (back) {
+    const results = new URL(back.href);
+    const from = new URLSearchParams(location.search).get('from');
+    const originalSlug = from && /^[a-z0-9][a-z0-9-]*$/.test(from) ? from : undefined;
+    const referrer = document.referrer ? new URL(document.referrer) : undefined;
+    const fromCatalogue = referrer?.origin === results.origin && referrer.pathname === results.pathname;
+
+    if (originalSlug || fromCatalogue || query) {
+      const slug = originalSlug ?? back.dataset.projectSlug;
+      results.search = query;
+      results.hash = slug ? `project-${slug}` : 'projects';
+      back.href = results.href;
+      back.textContent = 'Back to results';
+
+      for (const link of document.querySelectorAll<HTMLAnchorElement>('[data-related-project]')) {
+        const destination = new URL(link.href);
+        destination.search = query;
+        if (slug) destination.searchParams.set('from', slug);
+        link.href = destination.href;
+      }
+    }
+  }
+</script>

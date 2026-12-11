@@ -1,0 +1,38 @@
+{
+  "known": [
+    ["r9lab", ["r9lab"]],
+    ["activity browser", ["activity-browser"]],
+    ["RaMa-Scene Explorer", ["ramascene-explorer"]],
+    ["ramascene explorer", ["ramascene-explorer"]],
+    ["exiobase 3", ["exiobase-3"]],
+    ["CML-IA", ["cml-ia"]]
+  ],
+  "topic": [
+    ["where are herbicides detected in Dutch rivers and canals", ["pesticide-atlas"]],
+    ["compare the footprint of different goods without learning to code", ["activity-browser"]],
+    ["turn a list of emitted substances into impact scores", ["cml-ia"]],
+    [
+      "how much pollution is embodied in the things we import",
+      ["exiobase-3", "ramascene-explorer"]
+    ],
+    ["how would using more recycled steel change emissions", ["ramascene"]],
+    ["browse published scenarios without installing code", ["ramascene-explorer"]],
+    ["automate taking teardown pictures at a workbench", ["r9cam"]],
+    ["what materials are inside products and how easy are they to take apart", ["r9lab"]],
+    ["which fields should a DPP include", ["data-model-for-digital-product-passports"]],
+    [
+      "machine learning methods and reading list for environmental footprinting",
+      ["ai4ie-resource-hub"]
+    ],
+    ["track failures and latency across research apps", ["monitoring"]],
+    ["database of environmental flows across global supply chains", ["exiobase-3"]]
+  ],
+  "no answer": [
+    ["predicting flood risk for Dutch rivers", []],
+    ["database of ship routes and cargo timetables", []],
+    ["satellite estimates of crop yield", []],
+    ["create a QR code for a product label", []],
+    ["carbon dioxide sensors I can connect to a Raspberry Pi", []],
+    ["forecast national solar power generation in 2050", []]
+  ]
+}
