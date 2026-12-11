@@ -220,3 +220,10 @@ it("does not count the two words of a hardware name as independent matches", () 
   }
   assert.deepEqual(rank("carbon dioxide sensors I can connect to a Raspberry Pi"), []);
 });
+
+it("recovers from a malformed escape in a pasted DOI resolver link", () => {
+  const record = { name: "Example tool", search: "research software", doi: "10.1234/tool" };
+  const rank = createSearch([record]);
+  assert.deepEqual(rank("https://doi.org/10.1234/%E0%A4%A"), []);
+  assert.deepEqual(rank("https://doi.org/10.1234/%74ool"), [record]);
+});

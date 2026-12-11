@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test as it } from "node:test";
-import { readableCitation } from "./project-reference.ts";
+import { projectReuseNote, readableCitation } from "./project-reference.ts";
 
 it("formats CSL names, year, version, and publisher for the record", () => {
   assert.deepEqual(
@@ -44,4 +44,18 @@ it("does not render a citation without a title", () => {
   for (const snapshot of [undefined, {}, { title: " " }, { title: 42 }]) {
     assert.equal(readableCitation(snapshot), undefined);
   }
+});
+
+it("distinguishes known software and dataset reuse terms", () => {
+  const note = projectReuseNote("r9lab");
+  assert.ok(note?.includes("DOI identifies the AGPL-licensed software"));
+  assert.ok(note?.includes("plans to release the dataset under CC BY 4.0"));
+  assert.equal(projectReuseNote("unreviewed-project"), undefined);
+});
+
+
+it("displays a title when provider author and date fields are missing", () => {
+  const reference = readableCitation({ title: "Water observations" });
+  assert.deepEqual(reference?.people, []);
+  assert.equal(reference?.year, undefined);
 });

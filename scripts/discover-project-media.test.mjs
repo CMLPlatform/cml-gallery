@@ -1,11 +1,15 @@
 import assert from 'node:assert/strict';
+import { execFile } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { promisify } from 'node:util';
 import manifest from '../src/lib/project-media.json' with { type: 'json' };
 import { discover, discoverProject, readHead, stageProjectMedia } from './discover-project-media.mjs';
 
+const run = promisify(execFile);
 const site = 'https://projects.example.net/explorer/';
 
 test('discovers a same-origin SVG and Open Graph card from the document head', () => {
@@ -144,4 +148,126 @@ test('approved previews exist locally, match declared dimensions and fit the med
       assert.ok(file.byteLength < 200 * 1024, `${preview.path} is larger than 200 KiB`);
     }
   }
+});
+
+test('decodes numeric URLs and keeps looking past malformed or missing metadata', () => {
+  const html = `
+    <link rel=icon>
+    <link rel=icon href="https://[bad">
+    <meta property=og:image>
+    <meta property=og:image content="c&#97;rd&#x2e;png?value=&#x110000;">
+  `;
+  assert.deepEqual(discover(html, site), {
+    icon: undefined,
+    preview: new URL('card.png?value=&#x110000;', site).href,
+  });
+});
+
+test('accepts a complete response without a closing head and reports an empty body', async () => {
+  const html = '<link rel=icon href=icon.svg>';
+  const type = { 'content-type': 'text/html; charset=utf-8' };
+  assert.equal(await readHead(site, async () => new Response(html, { headers: type })), html);
+  await assert.rejects(() => readHead(site, async () => new Response(null, { headers: type })), /Empty response/);
+});
+
+test('rejects malformed or absent sources without leaving the request boundary', async () => {
+  await assert.rejects(
+    () => discoverProject({}, () => assert.fail('Made a request')),
+    /Supply an approved site/,
+  );
+  const repo = 'https://github.com/example/tool';
+  const result = await discoverProject({ repo }, async (url) =>
+    url === repo
+      ? new Response('<meta property=og:image content="https://[bad">', { headers: { 'content-type': 'text/html' } })
+      : Response.json({ avatar_url: 'https://avatars.githubusercontent.com:8443/u/123' }));
+  assert.deepEqual(result, { githubPreview: undefined, githubOwnerAvatar: undefined, warnings: [] });
+});
+
+test('stages supported formats and refuses HTTP failures, empty bodies and oversized lengths', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'gallery-media-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  assert.deepEqual(await stageProjectMedia(directory, {}, () => assert.fail('Made a request')), {
+    files: {}, warnings: [],
+  });
+  const fixtures = new Map([
+    ['icon', Buffer.from('00000100', 'hex')],
+    ['preview', Buffer.from('ffd8ff', 'hex')],
+    ['githubPreview', Buffer.from('RIFF0000WEBP')],
+  ]);
+  const candidates = Object.fromEntries([...fixtures.keys()].map((key) => [key, site + key]));
+  const result = await stageProjectMedia(directory, candidates, async (url) =>
+    new Response(fixtures.get(url.slice(site.length))));
+  assert.deepEqual(result.warnings, []);
+  for (const [key, extension] of [['icon', 'ico'], ['preview', 'jpg'], ['githubPreview', 'webp']]) {
+    assert.equal(result.files[key].path, join(directory, `${key}.${extension}`));
+    assert.deepEqual(await readFile(result.files[key].path), fixtures.get(key));
+  }
+  const rejected = await stageProjectMedia(directory, {
+    ...candidates, githubOwnerAvatar: site + 'avatar',
+  }, async (url) => {
+    switch (url.slice(site.length)) {
+      case 'icon': return new Response(null, { status: 404 });
+      case 'preview': return new Response(null);
+      case 'githubPreview': return new Response('declared too large', { headers: { 'content-length': '600001' } });
+      default: return new Response('<svg></svg>');
+    }
+  });
+  assert.deepEqual(Object.keys(rejected.files), ['githubOwnerAvatar']);
+  assert.deepEqual(rejected.warnings, [
+    'icon: HTTP 404', 'preview: Empty response', 'githubPreview: Response exceeds 600000 bytes',
+  ]);
+});
+
+test('the media command stages an explicit project and fails clearly on invalid input', async (t) => {
+  const directory = await mkdtemp(join(tmpdir(), 'gallery-media-cli-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL('./discover-project-media.mjs', import.meta.url));
+  const approvedPages = Object.values(manifest).flatMap(({ site, repo }) => [site, repo].filter(Boolean));
+  const setup = `
+    const approvedPages = ${JSON.stringify(approvedPages)};
+    globalThis.fetch = async (url) => {
+      if (url === ${JSON.stringify(site)}) {
+        return new Response('<link rel=icon href=icon.svg></head>', { headers: { 'content-type': 'text/html' } });
+      }
+      if (url === ${JSON.stringify(site + 'icon.svg')}) return new Response('<svg></svg>');
+      if (approvedPages.includes(url)) {
+        return new Response('<link rel=icon href="/icon.ico"></head>', { headers: { 'content-type': 'text/html' } });
+      }
+      if (url.startsWith('https://api.github.com/users/')) return Response.json({});
+      throw new Error('Unexpected request: ' + url);
+    };
+  `;
+  const args = ['--import', 'data:text/javascript,' + encodeURIComponent(setup), cli];
+  const { stdout } = await run(process.execPath, [...args, 'example', '--site', site, '--stage', directory]);
+  const result = JSON.parse(stdout);
+  assert.equal(result.slug, 'example');
+  assert.equal(result.icon, site + 'icon.svg');
+  assert.deepEqual(result.warnings, []);
+  assert.equal(await readFile(result.files.icon.path, 'utf8'), '<svg></svg>');
+
+  const discovery = await run(process.execPath, args);
+  const projects = discovery.stdout.trim().split('\n').map((line) => JSON.parse(line));
+  assert.deepEqual(projects.map(({ slug }) => slug), Object.keys(manifest));
+  for (const project of projects) {
+    assert.equal(project.site, manifest[project.slug].site);
+    assert.deepEqual(project.warnings, []);
+    assert.equal(project.files, undefined);
+  }
+
+  await assert.rejects(
+    () => run(process.execPath, [...args, '--site', site]),
+    { code: 1, stderr: /Use exactly one project slug/ },
+  );
+  await assert.rejects(
+    () => run(process.execPath, [...args, 'invalid/slug']),
+    { code: 1, stderr: /Invalid project slug/ },
+  );
+  await assert.rejects(
+    () => run(process.execPath, [...args, 'no-such-project']),
+    { code: 1, stderr: /no-such-project: Supply an approved site or a GitHub repository/ },
+  );
+  await assert.rejects(
+    () => run(process.execPath, [...args, 'example', '--site', site, '--stage', directory]),
+    ({ code, stdout }) => code === 1 && /EEXIST/.test(JSON.parse(stdout).warnings[0]),
+  );
 });
