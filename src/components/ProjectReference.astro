@@ -65,15 +65,19 @@ const zenodoDatasetRecord = dataset && reference && doi?.startsWith('10.5281/zen
     const text = citation.textContent?.replace(/\s+/g, " ").trim();
 
     if (text) {
+      let copyRequest = 0;
       button.hidden = false;
       status.removeAttribute("hidden");
       button.addEventListener("click", async () => {
+        const request = ++copyRequest;
         status.textContent = "";
         try {
           await navigator.clipboard.writeText(text);
-          status.textContent = "Citation copied.";
+          if (request === copyRequest) status.textContent = "Citation copied.";
         } catch {
-          status.textContent = "Could not copy the citation. Select the citation text or use the download.";
+          if (request === copyRequest) {
+            status.textContent = "Could not copy the citation. Select the citation text or use the download.";
+          }
         }
       });
     }

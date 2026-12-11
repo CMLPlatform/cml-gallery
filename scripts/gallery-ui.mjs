@@ -39,6 +39,7 @@ function search(page) {
 async function openPage(t, options = {}) {
   const page = await browser.newPage({ viewport, ...options });
   page.setDefaultTimeout(5000);
+  page.setDefaultNavigationTimeout(15000);
   if (options.javaScriptEnabled === false) noScript.add(page);
   t.after(() => page.close());
   return page;
@@ -245,6 +246,50 @@ test('a filtered catalogue has a shareable view without Clipboard API support', 
   assert.equal(new URL(await fallback.getAttribute('href'), root).search, '?q=r9cam');
   await search(page).fill('nosuchprojectzz');
   assert.equal(await fallback.count(), 0);
+});
+
+async function openWithDeferredClipboard(t, path) {
+  const page = await openPage(t);
+  await page.addInitScript(() => {
+    window.testClipboardWrites = [];
+    Object.defineProperty(navigator, 'clipboard', { value: {
+      writeText: () => new Promise((resolve, reject) => {
+        window.testClipboardWrites.push({ resolve, reject });
+      }),
+    } });
+  });
+  await page.goto(new URL(path, root).href);
+  return page;
+}
+
+test('clipboard feedback ignores outdated requests', async (t) => {
+  for (const [label, path, status, message] of [
+    ['Copy results link', '?q=steel', '#copy-results-status', 'Results link copied.'],
+    ['Copy citation', 'projects/r9lab/', '[data-copy-status]', 'Citation copied.'],
+  ]) {
+    await t.test(label, async (t) => {
+      const page = await openWithDeferredClipboard(t, path);
+      const copy = page.getByRole('button', { name: label, exact: true });
+      await copy.press('Enter');
+      await copy.press('Enter');
+      await page.evaluate(() => window.testClipboardWrites[1].resolve());
+      assert.equal(await page.locator(status).textContent(), message);
+      await page.evaluate(() => {
+        window.testClipboardWrites[0].reject(new DOMException('Denied', 'NotAllowedError'));
+      });
+      assert.equal(await page.locator(status).textContent(), message);
+      assert.equal(await page.getByRole('link', { name: 'Open the shareable view' }).count(), 0);
+    });
+  }
+
+  await t.test('results change and then return', async (t) => {
+    const page = await openWithDeferredClipboard(t, '?q=steel');
+    await page.getByRole('button', { name: 'Copy results link', exact: true }).press('Enter');
+    await search(page).fill('r9cam');
+    await search(page).fill('steel');
+    await page.evaluate(() => window.testClipboardWrites[0].resolve());
+    assert.equal(await page.locator('#copy-results-status').textContent(), '');
+  });
 });
 
 test('Dataset and EXIOBASE find the dataset itself without changing its proposal status', async (t) => {
@@ -789,6 +834,21 @@ test('scenario selection explains one region without hiding the comparison', asy
   assert.equal(await fallback.locator('.comparison').getByRole('listitem').count(), 3);
 });
 
+test('native page jumps move keyboard focus to the labelled destination without scripting', async (t) => {
+  const page = await openPage(t, { javaScriptEnabled: false });
+  await page.goto(new URL('projects/r9lab/', root).href);
+  for (const [label, target] of [
+    ['Skip to content', '#main'],
+    ['Worked example', '#teardown'],
+    ['Resources', '#project-resources'],
+    ['Related projects', '#related-projects'],
+  ]) {
+    await page.getByRole('link', { name: label, exact: true }).press('Enter');
+    await page.waitForURL((url) => url.hash === target);
+    await page.locator(`${target}:focus`).waitFor();
+  }
+});
+
 test('worked-example links land on the question and provenance in forced colors', async (t) => {
   const page = await openPage(t, { forcedColors: 'active' });
   await openIndex(page);
@@ -1067,6 +1127,17 @@ test('topic counts reflect the rest of the search without treating topics as exc
   assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
   assert.ok(await unrelated.isEnabled());
   assert.equal(await unrelated.locator('..').locator('.topic-total').textContent(), '0');
+
+  await page.getByRole('button', { name: 'Dataset', exact: true }).click();
+  assert.equal(await scenarios.getAttribute('aria-description'), '0 projects', 'Counts respect project type');
+  await page.getByRole('button', { name: 'All types', exact: true }).click();
+  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+  const department = panel.getByRole('combobox', { name: 'Department' });
+  await department.selectOption('Environmental Biology');
+  assert.equal(await scenarios.getAttribute('aria-description'), '0 projects', 'Counts respect department');
+  await department.selectOption('');
+  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+
   await unrelated.check();
   assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
   await scenarios.check();
@@ -1076,22 +1147,26 @@ test('topic counts reflect the rest of the search without treating topics as exc
 });
 
 test('enlarged mobile topic search is not clipped by the filter sheet', async (t) => {
-  const page = await openPage(t, { viewport: { width: 320, height: 568 } });
-  await openIndex(page, '?q=r9&tags=lifecycle-assessment');
-  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
-  await page.getByRole('button', { name: 'More filters', exact: true }).click();
-  const sheet = page.getByRole('dialog', { name: 'More filters' });
-  const input = sheet.getByRole('searchbox', { name: 'Find a topic' });
-  await input.fill('zzzzz');
-  await input.scrollIntoViewIfNeeded();
-  assert.ok(await input.evaluate((field) => {
-    const rect = field.getBoundingClientRect();
-    const x = rect.x + rect.width * 0.25;
-    return document.elementFromPoint(x, rect.top + 4) === field
-      && document.elementFromPoint(x, rect.bottom - 4) === field;
-  }), 'The entire input must fit in the active scroll area');
-  await sheet.getByText('No topics match. Try another word.').scrollIntoViewIfNeeded();
-  assert.ok(await sheet.getByText('No topics match. Try another word.').isVisible());
+  for (const [width, height] of [[320, 568], [500, 417]]) {
+    await t.test(`${width} × ${height}`, async (t) => {
+      const page = await openPage(t, { viewport: { width, height } });
+      await openIndex(page, '?q=r9&tags=lifecycle-assessment');
+      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      await page.getByRole('button', { name: 'More filters', exact: true }).click();
+      const sheet = page.getByRole('dialog', { name: 'More filters' });
+      const input = sheet.getByRole('searchbox', { name: 'Find a topic' });
+      await input.fill('zzzzz');
+      await input.scrollIntoViewIfNeeded();
+      assert.ok(await input.evaluate((field) => {
+        const rect = field.getBoundingClientRect();
+        const x = rect.x + rect.width * 0.25;
+        return document.elementFromPoint(x, rect.top + 4) === field
+          && document.elementFromPoint(x, rect.bottom - 4) === field;
+      }), 'The entire input must fit in the active scroll area');
+      await sheet.getByText('No topics match. Try another word.').scrollIntoViewIfNeeded();
+      assert.ok(await sheet.getByText('No topics match. Try another word.').isVisible());
+    });
+  }
 });
 
 test('clear filters in the phone sheet is available only when there are facets', async (t) => {

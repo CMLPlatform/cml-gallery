@@ -116,7 +116,7 @@ const jumpLinks = [
 
         {resources.length > 0 && (
           <section aria-labelledby="project-resources">
-            <h2 id="project-resources">Resources</h2>
+            <h2 id="project-resources" tabindex="-1">Resources</h2>
             <ul class="reference-links" role="list">
               {resources.map(({ label, url }) => <li><a href={url}>{label}</a></li>)}
             </ul>
@@ -125,7 +125,7 @@ const jumpLinks = [
 
         {related.length > 0 && (
           <section aria-labelledby="related-projects">
-            <h2 id="related-projects">Related projects</h2>
+            <h2 id="related-projects" tabindex="-1">Related projects</h2>
             <ul class="reference-links" role="list">
               {related.map(({ id, data: relatedData }) => (
                 <li>

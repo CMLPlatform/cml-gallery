@@ -8,17 +8,19 @@ export function shareResults() {
   const base = new URL(location.pathname, location.origin);
   base.hash = "catalogue-results-title";
   let address = "";
+  let copyRequest = 0;
 
   if (canCopy) {
     button.addEventListener("click", async () => {
+      const request = ++copyRequest;
       const current = address;
       status.textContent = "";
       fallback.hidden = true;
       try {
         await navigator.clipboard.writeText(current);
-        if (address === current) status.textContent = "Results link copied.";
+        if (request === copyRequest) status.textContent = "Results link copied.";
       } catch {
-        if (address !== current) return;
+        if (request !== copyRequest) return;
         status.textContent = "Could not copy the results link.";
         fallback.href = current;
         fallback.hidden = false;
@@ -31,6 +33,7 @@ export function shareResults() {
     const next = query && count > 0 ? base.href : "";
     if (next === address) return;
     address = next;
+    copyRequest++;
     button.hidden = !canCopy || !address;
     status.textContent = "";
     fallback.hidden = canCopy || !address;

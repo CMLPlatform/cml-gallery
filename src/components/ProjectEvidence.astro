@@ -18,7 +18,7 @@ const cropStart = evidence?.imageCropStart;
 ---
 
 {(evidence || preview) && (
-  <section class="record-evidence" id={anchor} aria-labelledby="evidence-heading">
+  <section class="record-evidence" id={anchor} aria-labelledby="evidence-heading" tabindex="-1">
     <h2 id="evidence-heading">{evidence?.question ?? 'Project preview'}</h2>
     {evidence && <p class="takeaway">{evidence.takeaway}</p>}
     {WorkedFigure && evidence ? <WorkedFigure sourceUrl={evidence.sourceUrl} sourceLabel={evidence.sourceLabel} /> : preview ? (

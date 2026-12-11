@@ -688,7 +688,7 @@ html:has(#filter-dialog[open]) {
 }
 
 /* At large text sizes, the actions can leave too little room for a nested scroll area. */
-@container catalogue (max-width: 12em) {
+@container catalogue (max-width: 15em) {
   #filter-dialog .catalogue-filter-options:not([hidden]) {
     display: block;
     overflow: auto;
