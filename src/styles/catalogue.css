@@ -173,7 +173,7 @@
   display: none;
 }
 
-#results-share:has(button:not([hidden])) {
+#results-share:has(:is(button, a):not([hidden])) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -384,7 +384,7 @@
 
 .topic-options label {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-columns: auto minmax(0, 1fr) max-content;
   min-height: 2.75rem;
   align-items: center;
   gap: 0.45rem;
@@ -408,10 +408,20 @@
   margin-block-start: 0.5rem;
 }
 
-.topic-options :where(label) > span {
+.topic-name {
   font-weight: 400;
   line-height: 1.2;
   overflow-wrap: anywhere;
+}
+
+.topic-total {
+  color: var(--secondary);
+  font-size: 0.85em;
+  font-variant-numeric: tabular-nums;
+}
+
+.topic-options label:has(input:checked) .topic-total {
+  color: inherit;
 }
 
 .topic-options input {
@@ -474,15 +484,18 @@ html:has(#filter-dialog[open]) {
 
 #filter-inline .catalogue-filter-footer {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
+  justify-content: flex-end;
   margin-block-start: 0.7rem;
 }
 
 #filter-inline .catalogue-filter-footer p {
-  margin: 0;
+  display: none;
+}
+
+#clear-sheet-filters:disabled {
+  color: var(--secondary);
+  cursor: default;
+  opacity: 0.65;
 }
 
 #filter-inline #clear-sheet-filters {
@@ -672,17 +685,22 @@ html:has(#filter-dialog[open]) {
   .catalogue-filter-footer button {
     overflow-wrap: anywhere;
   }
+}
 
-  /* At large text sizes, the actions can be taller than the available space. */
-  @container catalogue (max-width: 12em) {
-    #filter-dialog .catalogue-filter-options:not([hidden]) {
-      display: block;
-      overflow: auto;
-    }
+/* At large text sizes, the actions can leave too little room for a nested scroll area. */
+@container catalogue (max-width: 12em) {
+  #filter-dialog .catalogue-filter-options:not([hidden]) {
+    display: block;
+    overflow: auto;
+  }
 
-    #filter-dialog .catalogue-filter-content {
-      overflow: visible;
-    }
+  #filter-dialog .catalogue-filter-content {
+    display: block;
+    overflow: visible;
+  }
+
+  #filter-dialog .catalogue-filter-body {
+    overflow: visible;
   }
 }
 

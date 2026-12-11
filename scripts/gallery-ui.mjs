@@ -231,6 +231,22 @@ test('copy results link shares the current filters without unrelated URL details
   assert.equal(await recipient.locator('#project-register li:not([hidden])').count(), 1);
 });
 
+test('a filtered catalogue has a shareable view without Clipboard API support', async (t) => {
+  const page = await openPage(t);
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await openIndex(page, '?q=steel&utm_source=discard');
+  const fallback = page.getByRole('link', { name: 'Open the shareable view' });
+  assert.equal(await page.getByRole('button', { name: 'Copy results link' }).count(), 0);
+  assert.ok(await fallback.isVisible(), 'A filtered view must be shareable when copy is unavailable');
+  const url = new URL(await fallback.getAttribute('href'), root);
+  assert.equal(url.search, '?q=steel');
+  assert.equal(url.hash, '#catalogue-results-title');
+  await search(page).fill('r9cam');
+  assert.equal(new URL(await fallback.getAttribute('href'), root).search, '?q=r9cam');
+  await search(page).fill('nosuchprojectzz');
+  assert.equal(await fallback.count(), 0);
+});
+
 test('Dataset and EXIOBASE find the dataset itself without changing its proposal status', async (t) => {
   const page = await openPage(t);
   await openIndex(page, '?type=data&tags=exiobase');
@@ -247,6 +263,7 @@ test('the register can find projects by listed paper DOI and repository URL', as
     ['10.1111/jiec.13046', 'ramascene'],
     ['https://doi.org/10.1016/j.simpa.2019.100012', 'activity-browser'],
     ['https://github.com/CMLPlatform/r9lab', 'r9lab'],
+    ['https://github.com/CMLPlatform/r9lab.git', 'r9lab'],
   ]) {
     await search(page).fill(query);
     const project = projects.find((entry) => entry.id === id);
@@ -1038,6 +1055,61 @@ test('short phone filter dialog keeps fields and actions usable at enlarged text
   }
 });
 
+test('topic counts reflect the rest of the search without treating topics as exclusive', async (t) => {
+  const page = await openPage(t, { viewport: { width: 1280, height: 900 } });
+  await openIndex(page, '?q=steel');
+  const more = page.getByRole('button', { name: 'More filters', exact: true });
+  await more.click();
+  const panel = page.getByRole('region', { name: 'More filters' });
+  const unrelated = panel.getByRole('checkbox', { name: 'water quality', exact: true });
+  const scenarios = panel.getByRole('checkbox', { name: 'scenarios', exact: true });
+  assert.equal(await unrelated.getAttribute('aria-description'), '0 projects');
+  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+  assert.ok(await unrelated.isEnabled());
+  assert.equal(await unrelated.locator('..').locator('.topic-total').textContent(), '0');
+  await unrelated.check();
+  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+  await scenarios.check();
+  assert.match(await page.locator('#result-line').textContent(), /1 of/);
+  await search(page).fill('r9cam');
+  assert.equal(await scenarios.getAttribute('aria-description'), '0 projects');
+});
+
+test('enlarged mobile topic search is not clipped by the filter sheet', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 568 } });
+  await openIndex(page, '?q=r9&tags=lifecycle-assessment');
+  await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
+  const sheet = page.getByRole('dialog', { name: 'More filters' });
+  const input = sheet.getByRole('searchbox', { name: 'Find a topic' });
+  await input.fill('zzzzz');
+  await input.scrollIntoViewIfNeeded();
+  assert.ok(await input.evaluate((field) => {
+    const rect = field.getBoundingClientRect();
+    const x = rect.x + rect.width * 0.25;
+    return document.elementFromPoint(x, rect.top + 4) === field
+      && document.elementFromPoint(x, rect.bottom - 4) === field;
+  }), 'The entire input must fit in the active scroll area');
+  await sheet.getByText('No topics match. Try another word.').scrollIntoViewIfNeeded();
+  assert.ok(await sheet.getByText('No topics match. Try another word.').isVisible());
+});
+
+test('clear filters in the phone sheet is available only when there are facets', async (t) => {
+  const page = await openPage(t);
+  await openIndex(page, '?q=steel');
+  await page.getByRole('button', { name: 'More filters', exact: true }).click();
+  const panel = page.getByRole('dialog', { name: 'More filters' });
+  const clear = panel.getByRole('button', { name: 'Clear filters', exact: true });
+  assert.ok(await clear.isDisabled());
+  await panel.getByRole('checkbox', { name: 'scenarios', exact: true }).check();
+  assert.ok(await clear.isEnabled());
+  await clear.click();
+  assert.ok(await clear.isDisabled());
+  assert.equal(await search(page).inputValue(), 'steel');
+  assert.ok(await panel.getByRole('heading', { name: 'More filters' })
+    .evaluate((heading) => heading === document.activeElement));
+});
+
 test('topic search can be cleared in place without dropping a selected topic', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 568 } });
   await openIndex(page, '?tags=circular-economy');
@@ -1336,6 +1408,35 @@ test('EXIOBASE distinguishes the dataset record from the cited release', async (
   assert.equal(await reference.locator('.citation-line').getByRole('link', { name: release, exact: true }).getAttribute('href'), `https://doi.org/${release}`);
 });
 
+test('the citation shortcut exposes its actions on a short phone at 200% text', async (t) => {
+  for (const javaScriptEnabled of [true, false]) {
+    const page = await openPage(t, { javaScriptEnabled, viewport: { width: 320, height: 568 } });
+    if (javaScriptEnabled) {
+      await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', {
+        value: { async writeText() {} },
+      }));
+    }
+    await page.goto(new URL('projects/exiobase-3/', root).href);
+    await page.locator('html').evaluate((html) => { html.style.fontSize = '200%'; });
+    const shortcut = page.getByRole('navigation', { name: 'On this page' })
+      .getByRole('link', { name: 'Citation and reuse' });
+    await shortcut.press('Enter');
+    await page.waitForURL((url) => url.hash === '#project-citation', { timeout: 5000 });
+    const citation = page.locator('#project-citation');
+    const download = citation.getByRole('link', { name: 'Download citation (CSL JSON)' });
+    const box = await download.boundingBox();
+    assert.ok(box && box.y >= 0 && box.y + box.height <= 568,
+      'The download must fit in the arrival viewport after opening the citation');
+    assert.ok(await citation.evaluate((section) => section === document.activeElement),
+      'The no-script anchor must also focus the cited section');
+    if (javaScriptEnabled) {
+      await page.keyboard.press('Tab');
+      assert.ok(await citation.getByRole('button', { name: 'Copy citation' })
+        .evaluate((button) => button === document.activeElement));
+    }
+  }
+});
+
 test('records give datasets an appropriate destination and explain R9lab reuse beside the citation', async (t) => {
   const page = await openPage(t, { javaScriptEnabled: false });
   for (const project of projects.filter(({ type, doi }) => type === 'data' && doi)) {
@@ -1452,6 +1553,19 @@ test('AI4IE’s methods map is discoverable in filtered results and preserves th
   await page.getByRole('link', { name: 'Back to results', exact: true }).click();
   assert.equal(await search(page).inputValue(), 'AI4IE');
   assert.equal(new URL(page.url()).searchParams.get('type'), 'other');
+});
+
+test('submitting an unmatched search reveals recovery without moving focus while typing', async (t) => {
+  const page = await openPage(t, { viewport: { width: 320, height: 568 } });
+  await openIndex(page);
+  const input = search(page);
+  await input.fill('unmatched-query-9595');
+  assert.ok(await input.evaluate((field) => field === document.activeElement));
+  await input.press('Enter');
+  const heading = page.getByRole('heading', { name: 'Project catalogue', exact: true });
+  assert.ok(await heading.evaluate((target) => target === document.activeElement));
+  const recovery = await page.getByRole('button', { name: 'Show all projects' }).boundingBox();
+  assert.ok(recovery && recovery.y >= 0 && recovery.y + recovery.height <= 568);
 });
 
 test('zero-result recovery can clear facets without losing the query', async (t) => {

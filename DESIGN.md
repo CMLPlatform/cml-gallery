@@ -223,20 +223,26 @@ an example link, without rearranging the page.
 Topic search matches the displayed labels and their URL terms and can be
 cleared without closing More filters. Keep selected
 topics visible during search, using native checks, ruled rows and a tinted
-selected state. On phones, keep the topic field and footer in place as matches
-change. Put the result count and return to the catalogue at the bottom of
-More filters on every screen. The phone dialog also has its own Clear
-filters action. Escape closes More filters and restores focus.
+selected state. Topic counts reflect the search and other filters before
+topic selections are applied. Keep zero-count topics selectable. On phones,
+keep the topic field and footer in place as matches change when there is room.
+At enlarged text sizes, let the whole sheet scroll instead of clipping the field.
+Keep the results action at the end of More filters and show a count in the phone
+dialog while the catalogue is covered. Escape closes More filters and
+restores focus.
 
 Keep the unfiltered catalogue browsable without JavaScript. Rank exact
 project and release DOIs first. Also recognise listed paper DOIs and GitHub
-repository links. Keep visual and keyboard order the same. A filtered view
-with matches offers Copy results link. Include search and filter parameters,
+repository web and HTTPS clone links. Keep visual and keyboard order the same.
+A filtered view with matches offers Copy results link, or Open the shareable
+view when clipboard support is unavailable. Include search and filter parameters,
 leaving out tracking parameters and the previous record jump.
 Clear search and Clear filters are separate. Back to results restores the
 query, filters and originating record even after a related-project link.
 An empty result offers Show all projects. Offer to clear only the search
-or only the filters when that change would restore results.
+or only the filters when that change would restore results. Enter from a
+non-empty search focuses the first match or moves to the results heading
+when there is no match.
 
 ### Register row
 
@@ -253,8 +259,9 @@ Place local section jumps just after the project heading and primary action,
 then the worked example before the long prose. Label licence-only sections
 separately from citation sections.
 
-Put a readable citation, DOI, known reuse terms and CSL JSON export together.
-Offer to copy the readable citation as plain text when the browser supports it.
+Put CSL JSON downloads and plain-text copying, when supported, immediately
+under the citation heading. Keep the readable reference, DOI and known reuse
+terms in the same section.
 Say what the citation and licence cover when they apply to different
 outputs. Give related links a short explanation of the relationship.
 Caption figures and keep numbers and takeaways available as text. Link to the

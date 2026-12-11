@@ -41,7 +41,7 @@ const { departments, types, tags } = Astro.props;
           </label>
           <fieldset id="project-topics" hidden={tags.length === 0}>
             <legend>Topics</legend>
-            <p>Projects can match any of the topics you select.</p>
+            <p>Projects can match any selected topic. Counts ignore selected topics.</p>
             <label for="topic-search" class="sr-only">Find a topic</label>
             <div class="catalogue-input">
               <input type="search" id="topic-search" placeholder="Find a topic" autocomplete="off" />
@@ -55,7 +55,8 @@ const { departments, types, tags } = Astro.props;
               {tags.map((tag) => (
                 <label>
                   <input type="checkbox" name="tags" value={tag} />
-                  <span>{topicLabel(tag)}</span>
+                  <span class="topic-name">{topicLabel(tag)}</span>
+                  <span class="topic-total" aria-hidden="true"></span>
                 </label>
               ))}
             </div>

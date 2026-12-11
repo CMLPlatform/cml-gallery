@@ -130,12 +130,15 @@ it("finds only exact GitHub repository URLs and does not widen the candidate set
     "https://github.com/example-team/rama-scene",
     "  HTTPS://GITHUB.COM/Example-Team/RaMa-Scene/?tab=readme#top  ",
     "http://github.com/example-team/rama-scene/",
+    "https://github.com/example-team/rama-scene.git",
+    "HTTPS://GITHUB.COM/Example-Team/RaMa-Scene.GIT/",
   ]) {
     assert.deepEqual(rank(query), [project], query);
     assert.deepEqual(rank(query, [explorer]), [], query);
   }
   for (const query of [
     "https://github.com/example-team/rama-scene/issues",
+    "https://github.com/example-team/rama-scene.git/issues",
     "https://github.com/example-team/rama-scene/tree/main#release-notes",
     "https://github.com/another-team/rama-scene",
   ]) {

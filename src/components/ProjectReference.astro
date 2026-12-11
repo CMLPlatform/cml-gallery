@@ -23,8 +23,15 @@ const zenodoDatasetRecord = dataset && reference && doi?.startsWith('10.5281/zen
   : undefined;
 ---
 
-<section class="record-citation" id="project-citation" aria-labelledby="citation-heading">
+<section class="record-citation" id="project-citation" aria-labelledby="citation-heading" tabindex="-1">
   <h2 id="citation-heading">{heading}</h2>
+  {citation && (
+    <div class="citation-actions">
+      {reference && <button class="citation-copy" type="button" data-copy-citation hidden>Copy citation</button>}
+      <a class="citation-download" href={href(`citations/${projectId}.csl.json`)} download>Download citation (CSL JSON)</a>
+    </div>
+  )}
+  {reference && <div class="citation-copy-status" role="status" data-copy-status hidden></div>}
   {reference ? (
     <p class="citation-line">
       {reference.people.length > 0 && <>{reference.people.join(', ')}{reference.year ? ' ' : '. '}</>}
@@ -43,13 +50,6 @@ const zenodoDatasetRecord = dataset && reference && doi?.startsWith('10.5281/zen
       {reference ? 'Check the release’s reuse terms.' : 'Check the dataset record for release-specific reuse terms.'}
     </p>
   )}
-  {citation && (
-    <div class="citation-actions">
-      {reference && <button class="citation-copy" type="button" data-copy-citation hidden>Copy citation</button>}
-      <a class="citation-download" href={href(`citations/${projectId}.csl.json`)} download>Download citation (CSL JSON)</a>
-    </div>
-  )}
-  {reference && <div class="citation-copy-status" role="status" data-copy-status hidden></div>}
 </section>
 
 <script>
@@ -73,7 +73,7 @@ const zenodoDatasetRecord = dataset && reference && doi?.startsWith('10.5281/zen
           await navigator.clipboard.writeText(text);
           status.textContent = "Citation copied.";
         } catch {
-          status.textContent = "Could not copy the citation. Select the text above or download the citation.";
+          status.textContent = "Could not copy the citation. Select the citation text or use the download.";
         }
       });
     }

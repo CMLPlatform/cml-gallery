@@ -21,6 +21,7 @@ const doiResolver = /^https?:\/\/(?:dx\.)?doi\.org\//i;
 const bareDoi = /^10\.\d{4,9}\/\S+$/;
 const githubLink = /^https?:\/\/github\.com(?=[/?#]|$)/i;
 const githubRepository = /^https?:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/?(?:[?#].*)?$/i;
+const githubCloneSuffix = /\.git$/;
 
 function doiKey(text: string): string | undefined {
   let key = text.replace(doiPrefix, "");
@@ -35,7 +36,7 @@ function doiKey(text: string): string | undefined {
 }
 
 function repositoryKey(url: string | undefined): string | undefined {
-  return url?.match(githubRepository)?.[1]?.toLowerCase();
+  return url?.match(githubRepository)?.[1]?.toLowerCase().replace(githubCloneSuffix, "");
 }
 
 function fold(text: string): string {
