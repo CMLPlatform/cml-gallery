@@ -140,7 +140,7 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
     // Keep standalone terms searchable, but one hardware name is only one clue in a longer request.
     const concepts = phrase.replace(raspberryPi, hardwareTerm);
     const queryTerms = [...new Set(terms(concepts))];
-    const last = concepts.split(" ").at(-1) ?? "";
+    const last = concepts.slice(concepts.lastIndexOf(" ") + 1);
     // Require more than an incidental mention without demanding an exact sentence.
     const minimum = queryTerms.length <= 1 ? 1 : Math.max(2, Math.ceil(queryTerms.length / 3));
     // Reviewed examples add useful vocabulary, but an incidental phrase in one is weaker evidence.
@@ -173,8 +173,9 @@ export function createSearch<T extends SearchRecord>(records: readonly T[]) {
         if (matches.some((token) => !row.detailsOnly.has(token))) coreHits++;
         let strongest = 0;
         for (const token of matches) {
-          const df = frequency.get(token) ?? 0;
-          const tf = row.counts.get(token) ?? 0;
+          // Matches come from this row, and every indexed term contributes to frequency.
+          const df = frequency.get(token) as number;
+          const tf = row.counts.get(token) as number;
           const idf = Math.log(1 + (records.length - df + 0.5) / (df + 0.5));
           strongest = Math.max(strongest, (idf * tf * 2.2) / (tf + lengthFactor));
         }

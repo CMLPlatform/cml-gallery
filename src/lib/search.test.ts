@@ -67,7 +67,7 @@ it("keeps reference identity, candidate boundaries, and browse ordering", () => 
   assert.deepEqual(search(" "), records);
   assert.equal(search("soil")[0], soil);
   assert.deepEqual(search("ramascene", [mentions, water]), []);
-  assert.deepEqual(search("measure nitrate", [soil]), [soil]);
+  assert.deepEqual(search("measure nitrate", [{ ...soil }, soil]), [soil]);
   assert.deepEqual(search("", [water, base]), [water, base]);
   assert.deepEqual(createSearch([])("water"), []);
   assert.deepEqual(search("!?"), []);
