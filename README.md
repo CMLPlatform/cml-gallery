@@ -147,9 +147,9 @@ description. A record whose authors give only "Leiden University" is missed.
 The importer checks newer records first. Zenodo gives each version its own
 DOI, so the first valid draft for a title takes that filename. The summary
 starts as a `TODO`, because a record title rarely says what the project is.
-The OpenAlex importer uses basic pagination without an API key. If the result set exceeds
-10,000 records, or a page is missing, the importer stops rather than using
-a partial list.
+The OpenAlex importer uses basic pagination without an API key. It stops before
+writing drafts if the result set exceeds 10,000 records, a page is incomplete,
+or a work appears twice in the results.
 
 Safeguards:
 
@@ -163,7 +163,7 @@ Safeguards:
 - **Nothing is drafted twice or overwritten:** a repo is skipped when an
   existing entry already links to it in `links.repo` (whatever the file is
   called), and a record when an entry already has its `doi`. Either is skipped
-  when a file of its name already exists, or when it is listed in
+  when its project slug or filename is already in use, or when it is listed in
   [`scripts/ingest-skip.txt`](scripts/ingest-skip.txt). Add a repo or DOI there
   to decline it for good; closing its draft PR alone does not stop the next run.
 

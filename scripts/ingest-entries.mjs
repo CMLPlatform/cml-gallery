@@ -1,10 +1,19 @@
 import { readdir, readFile } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
+import { slug as githubSlug } from 'github-slugger';
 import { parse as parseYaml } from 'yaml';
 
 export function normalizeDoi(value) {
   if (typeof value !== 'string') return null;
-  const doi = value.trim().replace(/^https?:\/\/(?:dx\.)?doi\.org\//i, '');
+  let doi = value.trim();
+  const resolver = /^https?:\/\/(?:dx\.)?doi\.org\/([^?#]*)/i.exec(doi);
+  if (resolver) {
+    try {
+      doi = decodeURIComponent(resolver[1]);
+    } catch {
+      return null;
+    }
+  }
   return /^10\.\d{4,9}\/\S+$/.test(doi) ? doi.toLowerCase() : null;
 }
 
@@ -16,7 +25,11 @@ export function normalizeRepoUrl(value) {
 export function entryIdentity(text) {
   const block = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text)?.[1];
   const frontmatter = block === undefined ? undefined : parseYaml(block);
-  return { doi: normalizeDoi(frontmatter?.doi), repo: normalizeRepoUrl(frontmatter?.links?.repo) };
+  return {
+    doi: normalizeDoi(frontmatter?.doi),
+    repo: normalizeRepoUrl(frontmatter?.links?.repo),
+    slug: frontmatter?.slug ? String(frontmatter.slug) : undefined,
+  };
 }
 
 function whenMissing(promise, fallback) {
@@ -36,11 +49,19 @@ export async function existingIdentities(outDir) {
   const files = await whenMissing(readdir(outDir, { recursive: true, withFileTypes: true }), []);
   const dois = new Set();
   const repositories = new Set();
+  const slugs = new Set();
   for (const file of files) {
     if (!file.isFile() || !/\.mdx?$/.test(file.name)) continue;
-    const { doi, repo } = entryIdentity(await readFile(join(file.parentPath, file.name), 'utf8'));
+    const path = join(file.parentPath, file.name);
+    const { doi, repo, slug } = entryIdentity(await readFile(path, 'utf8'));
+    const segments = relative(outDir, path).replace(/\.mdx?$/, '').split(sep);
+    if (!file.name.startsWith('_') && !segments.some((segment) => segment.startsWith('.'))) {
+      // Match the default Astro glob loader's ID for entries without an explicit slug.
+      const id = slug ?? segments.map((segment) => githubSlug(segment)).join('/').replace(/\/index$/, '');
+      slugs.add(id);
+    }
     if (doi) dois.add(doi);
     if (repo) repositories.add(repo);
   }
-  return { dois, repositories };
+  return { dois, repositories, slugs };
 }

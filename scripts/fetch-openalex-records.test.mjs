@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
@@ -180,6 +180,34 @@ test('a truncated abstract retains valid Unicode after writing', () => {
   assert.equal(draft.split('\n---\n')[1].trim(), 'a'.repeat(598) + '…');
 });
 
+test('OpenAlex leaves nested and custom-slug projects in control of their routes', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    await mkdir(join(dir, 'nested-project'));
+    await writeFile(join(dir, 'nested-project', 'index.md'), '---\ndoi: 10.5281/zenodo.100\n---\n');
+    await writeFile(join(dir, 'listed.mdx'), '---\nslug: custom-project\ndoi: 10.5281/zenodo.101\n---\n');
+    const result = await main({
+      outDir: dir,
+      skipFile: join(dir, 'none.txt'),
+      works: async () => [
+        work({ title: 'Nested Project' }),
+        work({ title: 'Custom Project', doi: '10.5281/zenodo.2' }),
+        work({ title: 'New Project', doi: '10.5281/zenodo.3' }),
+      ],
+      log: () => {},
+    });
+    assert.deepEqual(result, { written: 1, skipped: 2 });
+    assert.deepEqual((await readdir(dir)).sort(), ['listed.mdx', 'nested-project', 'new-project.md']);
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+const firstPage = Array.from({ length: 100 }, (_, index) => {
+  const number = index + 1;
+  return work({ id: `https://openalex.org/W${number}`, doi: `10.5281/zenodo.${number}` });
+});
+
 test('OpenAlex retrieves all pages without an API key', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'oa-'));
   try {
@@ -193,8 +221,8 @@ test('OpenAlex retrieves all pages without an API key', async (t) => {
       const page = params.get('page');
       pages.push(page);
       assert.ok(pages.length <= 2);
-      const results = page === '1' ? Array.from({ length: 100 }, () => work())
-        : [work({ title: 'On the second page', doi: '10.5281/zenodo.2' })];
+      const results = page === '1' ? firstPage
+        : [work({ id: 'https://openalex.org/W101', title: 'On the second page', doi: '10.5281/zenodo.101' })];
       return Response.json({ meta: { count: 101 }, results });
     });
     const result = await main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} });
@@ -206,7 +234,7 @@ test('OpenAlex retrieves all pages without an API key', async (t) => {
   }
 });
 
-test('OpenAlex reports invalid, incomplete and oversized responses without writing drafts', async (t) => {
+test('OpenAlex rejects invalid, incomplete, oversized, and repeated pages without writing drafts', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'oa-'));
   try {
     const options = { outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} };
@@ -214,10 +242,12 @@ test('OpenAlex reports invalid, incomplete and oversized responses without writi
       [{ meta: { count: 1 }, results: null }, null, /invalid response on page 1/],
       [{ meta: { count: 101 }, results: [work()] }, null, /incomplete results on page 1/],
       [{ meta: { count: 10001 }, results: [] }, null, /10000-result limit/],
-      [{ meta: { count: 101 }, results: Array.from({ length: 100 }, () => work()) },
+      [{ meta: { count: 101 }, results: firstPage },
         Response.json({ meta: { count: 102 }, results: [work(), work()] }), /result count changed on page 2/],
-      [{ meta: { count: 101 }, results: Array.from({ length: 100 }, () => work()) },
+      [{ meta: { count: 101 }, results: firstPage },
         new Response('provider unavailable', { status: 502 }), /OpenAlex 502 on page 2/],
+      [{ meta: { count: 101 }, results: firstPage },
+        Response.json({ meta: { count: 101 }, results: [firstPage.at(-1)] }), /repeated a work on page 2/],
     ]) {
       let calls = 0;
       t.mock.method(globalThis, 'fetch', async () => ++calls === 1 ? Response.json(first) : second);

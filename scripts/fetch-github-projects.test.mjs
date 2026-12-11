@@ -401,6 +401,28 @@ test('main skips malformed GitHub rows without hiding a valid neighbor', async (
   }
 });
 
+test('GitHub drafts skip existing Astro slugs and equivalent DOI URLs', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+  t.after(() => rm(dir, { recursive: true }));
+  await mkdir(join(dir, 'Nested Project'));
+  await writeFile(join(dir, 'Nested Project', 'index.mdx'), 'Existing project');
+  await writeFile(join(dir, 'existing.md'), '---\nslug: assigned-slug\ndoi: 10.5281/example(copy)\n---\n');
+
+  const result = await main({
+    outDir: dir,
+    skipFile: join(dir, 'skip.txt'),
+    fetchRepos: async () => [named('nested-project'), named('assigned-slug'), named('same-doi'), named('new-project')],
+    repoFile: async (name, path) => name.endsWith('/same-doi') && path === 'CITATION.cff'
+      ? 'doi: https://doi.org/10.5281/example%28copy%29'
+      : null,
+    readme: async () => '',
+    log: () => {},
+  });
+
+  assert.deepEqual(result, { written: 1, skipped: 3 });
+  assert.deepEqual((await readdir(dir)).sort(), ['Nested Project', 'existing.md', 'new-project.md']);
+});
+
 test('a citation DOI in the skip list also suppresses its GitHub repository', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
   try {

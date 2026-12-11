@@ -111,6 +111,9 @@ export function parseSkipList(text) {
 
 /** The bare DOI (`10.…/…`) in a string such as `https://doi.org/10.5281/zenodo.1`, if any. */
 export function bareDoi(text) {
+  if (typeof text === 'string' && /^https?:\/\/(?:dx\.)?doi\.org\//i.test(text.trim())) {
+    return normalizeDoi(text) ?? undefined;
+  }
   return typeof text === 'string' ? /\b(10\.\d{4,9}\/[^\s"'<>]+)/.exec(text)?.[1] : undefined;
 }
 
@@ -303,7 +306,7 @@ export async function main({
 } = {}) {
   const repos = await fetchRepos();
   log(`Found ${repos.length} repo(s) tagged "${TOPIC}" in ${ORG}.`);
-  const { dois, repositories } = await existingIdentities(outDir);
+  const { dois, repositories, slugs } = await existingIdentities(outDir);
   const skipList = parseSkipList(await readOptionalFile(skipFile));
   const planned = new Set();
 
@@ -325,8 +328,8 @@ export async function main({
         ? 'an entry already links to it'
         : !slug
           ? 'repository name has no usable filename'
-          : planned.has(file) || existsSync(file) || existsSync(`${file}x`)
-            ? 'a file of that name already exists or is planned'
+          : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
+            ? 'this project slug or filename is already taken'
             : null;
     if (reason) {
       log(`  skip  ${repo.name} (${reason})`);

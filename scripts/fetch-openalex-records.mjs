@@ -29,6 +29,7 @@ const SKIP_FILE = join(HERE, 'ingest-skip.txt');
 const LEIDEN = 'I121797337'; // OpenAlex has no separate institution for CML
 const BODY_MAX = 600;
 const PAGE_SIZE = 100;
+const OPENALEX_WORK_ID = /^https:\/\/openalex\.org\/W\d+$/;
 const RESULT_LIMIT = 10_000;
 // shortcut: a raw-affiliation text match, so a record whose authors give only "Leiden University" is missed.
 const FILTER = [
@@ -80,7 +81,7 @@ export function toEntryFields(input) {
 export function toEntryFile(work) {
   const f = toEntryFields(work);
   const body = truncate(abstractText(work.abstract_inverted_index), BODY_MAX);
-  const id = typeof work.id === 'string' && /^https:\/\/openalex\.org\/W\d+$/.test(work.id) ? ` ${work.id}` : '';
+  const id = typeof work.id === 'string' && OPENALEX_WORK_ID.test(work.id) ? ` ${work.id}` : '';
   return [
     '---',
     '# ─────────────────────────────────────────────────────────────',
@@ -104,6 +105,7 @@ export function toEntryFile(work) {
 
 async function fetchWorks() {
   const works = [];
+  const seen = new Set();
   // A cursor requires an API key after page one. Basic paging is enough for this filter.
   const url = new URL('https://api.openalex.org/works');
   url.search = new URLSearchParams({ filter: FILTER, per_page: PAGE_SIZE, sort: 'publication_date:desc' });
@@ -125,6 +127,12 @@ async function fetchWorks() {
     if (body.results.length !== Math.min(PAGE_SIZE, count - works.length)) {
       throw new Error(`OpenAlex returned incomplete results on page ${page}`);
     }
+    for (const work of body.results) {
+      const id = work?.id;
+      if (typeof id !== 'string' || !OPENALEX_WORK_ID.test(id)) continue;
+      if (seen.has(id)) throw new Error(`OpenAlex repeated a work on page ${page}. Run the importer again.`);
+      seen.add(id);
+    }
     works.push(...body.results);
   }
   return works;
@@ -135,7 +143,7 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
     work?.title && work?.doi && typeof work.type === 'string' && Object.hasOwn(TYPES, work.type),
   );
   log(`Found ${found.length} CML dataset or software record(s) on OpenAlex.`);
-  const { dois } = await existingIdentities(outDir);
+  const { dois, slugs } = await existingIdentities(outDir);
   const skipList = parseSkipList(await readOptionalFile(skipFile));
   const planned = new Set(); // Zenodo versions share a title, so plan the first valid draft only
 
@@ -155,8 +163,8 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
       ? 'listed in ingest-skip.txt'
       : dois.has(doi)
         ? 'an entry already has this DOI'
-        : planned.has(file) || existsSync(file) || existsSync(`${file}x`)
-          ? 'a file of that name already exists or is planned'
+        : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
+          ? 'this project slug or filename is already taken'
           : null;
     if (reason) {
       log(`  skip  ${doi} (${reason})`);

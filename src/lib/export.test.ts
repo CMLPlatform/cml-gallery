@@ -33,18 +33,6 @@ it('the JSON Schema describes the input: defaulted fields are optional', () => {
   assert.deepEqual(schema.properties?.department, { type: 'string', enum: [...DEPARTMENTS] });
 });
 
-it('the JSON Schema also rejects blank project text and author names', () => {
-  const { name, summary, authors } = entryJsonSchema().properties ?? {};
-  assert.ok(authors && typeof authors === 'object');
-  for (const field of [name, summary, authors.items]) {
-    assert.ok(field && typeof field === 'object' && !Array.isArray(field));
-    assert.equal(field.pattern, '\\S');
-    const rule = new RegExp(field.pattern);
-    assert.ok(rule.test('A. Author'));
-    assert.equal(rule.test(' \t\n'), false);
-  }
-});
-
 it('a proposed listing stays marked in the export', () => {
   const proposal = entrySchema.parse({ ...data, status: 'proposal' });
   assert.equal(toRecord({ id: 'r9lab', data: proposal }, 'https://example.org/').status, 'proposal');

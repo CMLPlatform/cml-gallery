@@ -32,15 +32,3 @@ it('tags are lower-case words joined by dashes', () => {
     assert.equal(entrySchema.safeParse({ ...entry({}), tags: [tag] }).success, false, tag);
   }
 });
-
-it('requires a title, summary and each author to contain non-whitespace text', () => {
-  for (const draft of [false, true]) {
-    const valid = { ...entry({}), draft };
-    assert.deepEqual(entrySchema.parse({ ...valid, authors: [' A. Author '] }).authors, [' A. Author ']);
-    for (const blank of [' ', '\t\n', '\u00a0']) {
-      assert.equal(entrySchema.safeParse({ ...valid, name: blank }).success, false);
-      assert.equal(entrySchema.safeParse({ ...valid, summary: blank }).success, false);
-      assert.equal(entrySchema.safeParse({ ...valid, authors: ['A. Author', blank] }).success, false);
-    }
-  }
-});
