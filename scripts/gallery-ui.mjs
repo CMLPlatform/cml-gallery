@@ -1147,7 +1147,7 @@ test('topic counts reflect the rest of the search without treating topics as exc
 });
 
 test('enlarged mobile topic search is not clipped by the filter sheet', async (t) => {
-  for (const [width, height] of [[320, 568], [500, 417]]) {
+  for (const [width, height] of [[320, 568], [500, 417], [500, 256], [600, 300]]) {
     await t.test(`${width} × ${height}`, async (t) => {
       const page = await openPage(t, { viewport: { width, height } });
       await openIndex(page, '?q=r9&tags=lifecycle-assessment');
@@ -1165,6 +1165,8 @@ test('enlarged mobile topic search is not clipped by the filter sheet', async (t
       }), 'The entire input must fit in the active scroll area');
       await sheet.getByText('No topics match. Try another word.').scrollIntoViewIfNeeded();
       assert.ok(await sheet.getByText('No topics match. Try another word.').isVisible());
+      await sheet.getByRole('button', { name: 'Back to catalogue', exact: true }).click();
+      await sheet.waitFor({ state: 'hidden' });
     });
   }
 });

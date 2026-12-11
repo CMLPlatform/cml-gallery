@@ -227,7 +227,7 @@ test('the citation command refreshes its snapshot and exits nonzero after a part
     const projects = ${JSON.stringify([software, data])};
     const oldData = ${JSON.stringify(oldData)};
     mock.module('node:fs/promises', {
-      exports: {
+      namedExports: {
         readFile: async (url, encoding) => {
           assert.equal(encoding, 'utf8');
           if (url.pathname.endsWith('/dist/projects.json')) return JSON.stringify(projects);
@@ -255,7 +255,7 @@ test('the citation command refreshes its snapshot and exits nonzero after a part
       return { stdout: ${JSON.stringify(JSON.stringify(lookup('10.1234/tool')))}, stderr: '' };
     }
     execFile[promisify.custom] = execFile;
-    mock.module('node:child_process', { exports: { execFile } });
+    mock.module('node:child_process', { namedExports: { execFile } });
   `;
   await assert.rejects(
     () => run(process.execPath, [
