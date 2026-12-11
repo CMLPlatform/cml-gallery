@@ -160,16 +160,20 @@ public repositories in the `CMLPlatform` org that carry the **`cml-showcase`**
 topic and writes one draft entry per repo, derived from its description,
 homepage, topics, licence, and README excerpt. When the repo has a
 `CITATION.cff` (or else a `codemeta.json`), its authors and DOI fill the
-draft's `authors` and `doi`.
+draft's `authors` and `doi`. The importer stops if GitHub returns incomplete
+results or the search exceeds GitHub's 1,000-result limit.
 
 [`scripts/fetch-openalex-records.mjs`](scripts/fetch-openalex-records.mjs) asks
 [OpenAlex](https://openalex.org) for datasets and software on Zenodo whose
 Leiden University authors give "Institute of Environmental Sciences" as their
 affiliation, and writes one draft per record with its title, authors, DOI and
 description. A record whose authors give only "Leiden University" is missed.
-Zenodo gives each version its own DOI, so only the first record with a given
-title is drafted. The summary starts as a `TODO`, because a record title rarely
-says what the project is.
+The importer checks newer records first. Zenodo gives each version its own
+DOI, so the first valid draft for a title takes that filename. The summary
+starts as a `TODO`, because a record title rarely says what the project is.
+The OpenAlex importer uses basic pagination without an API key. It stops before
+writing drafts if the result set exceeds 10,000 records, a page is incomplete,
+or a work appears twice in the results.
 
 Safeguards:
 
@@ -183,17 +187,19 @@ Safeguards:
 - **Nothing is drafted twice or overwritten:** a repo is skipped when an
   existing entry already links to it in `links.repo` (whatever the file is
   called), and a record when an entry already has its `doi`. Either is skipped
-  when a file of its name already exists, or when it is listed in
+  when its project slug or filename is already in use, or when it is listed in
   [`scripts/ingest-skip.txt`](scripts/ingest-skip.txt). Add a repo or DOI there
   to decline it for good; closing its draft PR alone does not stop the next run.
 
 [`.github/workflows/ingest.yml`](.github/workflows/ingest.yml) runs this weekly
 (and on demand), runs `astro check` on the drafts, and opens a pull request
 with any new ones, so review happens through the same PR flow as everything
-else. That PR is opened with the workflow's own token, so CI does not run on it
-by itself. `main` requires the CI `check` to pass, so close and reopen the PR
-(or push a commit to its branch) to start CI before merging. Delete that
-workflow for hand-curation only.
+else. On an automated PR, a maintainer with write access selects **Approve
+workflows to run** in the merge box, then waits for the required CI `check`
+to pass. Starting CI does not approve any entry for publication. The workflow
+can replace its draft branch on the next run. Copy the entries you want to
+review to a branch from `main`, then edit them and open a separate PR. For
+hand-curation only, remove the ingest workflow.
 
 ## Context
 

@@ -18,6 +18,7 @@ export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 // Links render as clickable hrefs, so only web URLs: `javascript:` and `data:` would pass z.url().
 const webUrl = z.url({ protocol: /^https?$/ });
+const nonblankText = z.string().min(1).regex(/\S/, 'Use text with at least one non-whitespace character.');
 
 // The ingest script fills unknown fields with "TODO …"; a published entry must not keep one.
 const TODO = /^\s*TODO\b/i;
@@ -32,18 +33,15 @@ const DOI = /^10\.\d{4,9}\/\S+$/;
 export const entrySchema = z
   .object({
     // What it is
-    name: z.string().min(1),
-    summary: z
-      .string()
-      .min(1)
-      .max(SUMMARY_MAX, `Keep the summary to one line (≤${SUMMARY_MAX} chars).`),
+    name: nonblankText,
+    summary: nonblankText.max(SUMMARY_MAX, `Keep the summary to one line (≤${SUMMARY_MAX} chars).`),
     // `description` is the Markdown body of the file, not a frontmatter field.
 
     // Alternative names or short phrases for an exact catalogue search.
     searchAliases: z.array(z.string().trim().min(1)).optional(),
 
     // Who & where
-    authors: z.array(z.string().min(1)).min(1, 'List at least one author.'),
+    authors: z.array(nonblankText).min(1, 'List at least one author.'),
     department: z.enum(DEPARTMENTS),
 
     // Classification (drives the filters)
