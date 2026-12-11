@@ -74,8 +74,9 @@ jobs:
             In the merge box, select **Approve workflows to run** and wait for
             the required CI `check`. This starts CI without approving listings.
 
-            Each needs review before it goes live: set `department`, check `authors`
-            and `type`, write the summary, then remove `draft: true`. To discard one for
-            good, add its repo (owner/name) or DOI to `scripts/ingest-skip.txt`; closing
-            this PR alone does not stop next week's run from drafting it again.
+            The next run can replace this branch. Copy any listings you want to
+            keep to a branch from `main` and open a separate PR. Set `department`,
+            check `authors` and `type`, and write the summary before removing
+            `draft: true`. To stop drafting a listing, add its repo (owner/name)
+            or DOI to `scripts/ingest-skip.txt`. Closing this PR alone won't stop it.
           labels: ingestion, draft

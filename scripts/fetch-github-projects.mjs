@@ -39,10 +39,14 @@ const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', 'src', 'content', 'projects');
 const SKIP_FILE = join(HERE, 'ingest-skip.txt');
 const EXCERPT_MAX = 600;
+const PAGE_SIZE = 100;
+const RESULT_LIMIT = 1000;
 
 const repoMetadata = z.object({
   name: z.string().min(1),
   full_name: z.string().regex(/^[a-z0-9-]+\/[a-z0-9._-]+$/i),
+  private: z.literal(false),
+  visibility: z.literal('public').optional(),
   description: z.string().nullish(),
   topics: z.array(z.string()).nullish(),
   html_url: z.string().nullish(),
@@ -138,12 +142,13 @@ export function parseCodemeta(text) {
     return { authors: [] }; // a broken file leaves the TODO placeholder for a maintainer
   }
   if (!meta || typeof meta !== 'object' || Array.isArray(meta)) return { authors: [] };
+  const nameText = (value) => typeof value === 'string' ? value.trim() : '';
   const authors = [meta.author ?? []]
     .flat()
     .filter((a) => ![a?.type, a?.['@type']].flat().some((type) =>
       ['Role', 'https://schema.org/Role', 'http://schema.org/Role'].includes(type)))
-    .map((a) => typeof a === 'string' ? a : typeof a?.name === 'string' ? a.name
-      : [a?.givenName, a?.familyName].filter((name) => typeof name === 'string').join(' '))
+    .map((a) => typeof a === 'string' ? nameText(a) : nameText(a?.name)
+      || [a?.givenName, a?.familyName].map(nameText).filter(Boolean).join(' '))
     .filter(Boolean);
   const doi = [meta.identifier, meta['@id']]
     .flat()
@@ -169,7 +174,7 @@ export function yamlValue(v) {
 export function toEntryFields(repo, meta = {}) {
   const fields = {
     name: repo.name,
-    summary: truncate(repo.description || repo.name, SUMMARY_MAX),
+    summary: truncate(repo.description?.trim() || repo.name, SUMMARY_MAX),
     authors: meta.authors?.length ? meta.authors : ['TODO: add author(s)'],
     department: 'Industrial Ecology', // TODO: verify (schema needs a valid value)
     type: 'software', // TODO: verify (software | data | model | other)
@@ -240,10 +245,35 @@ export async function absentOn404(promise) {
 
 const github = {
   async fetchRepos() {
-    const search = await gh(`/search/repositories?q=org:${ORG}+topic:${TOPIC}&per_page=100`);
-    if (search?.incomplete_results === true) throw new Error('GitHub repository search returned incomplete results');
-    if (!Array.isArray(search?.items)) throw new Error('GitHub returned an invalid repository search response');
-    return search.items;
+    const repos = [];
+    const seen = new Set();
+    const params = new URLSearchParams({ q: `org:${ORG} topic:${TOPIC} is:public`, per_page: PAGE_SIZE });
+    let count;
+    for (let page = 1; count === undefined || repos.length < count; page++) {
+      params.set('page', page);
+      const search = await gh(`/search/repositories?${params}`);
+      if (search?.incomplete_results === true) throw new Error(`GitHub repository search returned incomplete results on page ${page}`);
+      const pageCount = search?.total_count;
+      if (!Array.isArray(search?.items) || search.incomplete_results !== false || !Number.isSafeInteger(pageCount) || pageCount < 0) {
+        throw new Error(`GitHub returned an invalid repository search response on page ${page}`);
+      }
+      if (pageCount > RESULT_LIMIT) {
+        throw new Error(`GitHub returned ${pageCount} repositories, above the ${RESULT_LIMIT}-result limit for search`);
+      }
+      count ??= pageCount;
+      if (count !== pageCount) throw new Error(`GitHub repository search result count changed on page ${page}. Run the importer again.`);
+      if (search.items.length !== Math.min(PAGE_SIZE, count - repos.length)) {
+        throw new Error(`GitHub repository search returned incomplete results on page ${page}`);
+      }
+      for (const repo of search.items) {
+        const name = typeof repo?.full_name === 'string' && repo.full_name.toLowerCase();
+        if (!name) continue;
+        if (seen.has(name)) throw new Error(`GitHub search repeated a repository on page ${page}. Run the importer again.`);
+        seen.add(name);
+      }
+      repos.push(...search.items);
+    }
+    return repos;
   },
   async readme(fullName) {
     return (await absentOn404(gh(`/repos/${fullName}/readme`, 'application/vnd.github.raw+json'))) ?? '';

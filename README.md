@@ -136,7 +136,8 @@ public repositories in the `CMLPlatform` org that carry the **`cml-showcase`**
 topic and writes one draft entry per repo, derived from its description,
 homepage, topics, licence, and README excerpt. When the repo has a
 `CITATION.cff` (or else a `codemeta.json`), its authors and DOI fill the
-draft's `authors` and `doi`.
+draft's `authors` and `doi`. The importer stops if GitHub returns incomplete
+results or the search exceeds GitHub's 1,000-result limit.
 
 [`scripts/fetch-openalex-records.mjs`](scripts/fetch-openalex-records.mjs) asks
 [OpenAlex](https://openalex.org) for datasets and software on Zenodo whose
@@ -171,7 +172,9 @@ Safeguards:
 with any new ones, so review happens through the same PR flow as everything
 else. On an automated PR, a maintainer with write access selects **Approve
 workflows to run** in the merge box, then waits for the required CI `check`
-to pass. Starting CI does not approve any entry for publication. For
+to pass. Starting CI does not approve any entry for publication. The workflow
+can replace its draft branch on the next run. Copy the entries you want to
+review to a branch from `main`, then edit them and open a separate PR. For
 hand-curation only, remove the ingest workflow.
 
 ## Context

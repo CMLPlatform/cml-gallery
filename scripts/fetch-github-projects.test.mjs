@@ -22,6 +22,7 @@ import { entryIdentity, existingIdentities } from './ingest-entries.mjs';
 
 const repo = (over = {}) => ({
   name: 'R9lab',
+  private: false,
   full_name: 'CMLPlatform/r9lab',
   description: 'Product disassembly data platform',
   topics: ['cml-showcase', 'fair'],
@@ -140,7 +141,7 @@ test('main skips linked, listed, existing and invalid repos and writes the rest'
         repo(),
         named('declined'),
         named('taken'),
-        named('blank', { description: '   ' }),
+        named('bad-tag', { topics: ['contains a space'] }),
         named('pycirk'),
       ],
       readme: async () => '# pycirk\n\nCircular economy scenarios.',
@@ -149,7 +150,7 @@ test('main skips linked, listed, existing and invalid repos and writes the rest'
     });
     assert.deepEqual(result, { written: 1, skipped: 4 });
     assert.deepEqual((await readdir(dir)).sort(), ['pycirk.md', 'r9lab', 'skip.txt', 'taken.mdx']);
-    assert.ok(logs.some((l) => /blank \(draft fails the schema: summary/.test(l)));
+    assert.ok(logs.some((l) => /bad-tag \(draft fails the schema: tags/.test(l)));
     assert.equal(await readFile(join(dir, 'taken.mdx'), 'utf8'), 'hand-written');
     assert.match(await readFile(join(dir, 'pycirk.md'), 'utf8'), /Circular economy scenarios\./);
   } finally {
@@ -220,6 +221,10 @@ test("CodeMeta ignores malformed authors and contribution roles without losing p
     null,
     42,
     { name: {} },
+    ' \t ',
+    { name: ' \t ' },
+    { givenName: ' ', familyName: '\n' },
+    { name: ' ', givenName: ' Ada ', familyName: ' Example ' },
     { givenName: {}, familyName: [] },
     { "@type": "Person", givenName: "Ann", familyName: "Bee" },
     "Example Research Group",
@@ -229,7 +234,7 @@ test("CodeMeta ignores malformed authors and contribution roles without losing p
   }
   const record = { author, identifier: "https://doi.org/10.5281/zenodo.7654321" };
   assert.deepEqual(parseCodemeta(JSON.stringify(record)), {
-    authors: ["Ann Bee", "Example Research Group"],
+    authors: ["Ada Example", "Ann Bee", "Example Research Group"],
     doi: "10.5281/zenodo.7654321",
   });
 });
@@ -437,4 +442,91 @@ test('GitHub rejects malformed and incomplete repository search responses', asyn
     await assert.rejects(main({ log: () => {} }), message);
     t.mock.restoreAll();
   }
+});
+
+test('a whitespace-only repository description falls back to the name', () => {
+  assert.equal(toEntryFields(named('Example', { description: ' \t ' })).summary, 'Example');
+});
+
+test('GitHub search fetches the next page before drafting', async (t) => {
+  const first = Array.from({ length: 100 }, (_, i) => named(`example-${i}`));
+  const last = named('last-example');
+  const pages = [];
+  t.mock.method(globalThis, 'fetch', async (request) => {
+    const url = new URL(request);
+    assert.equal(url.pathname, '/search/repositories');
+    assert.equal(url.searchParams.get('q'), 'org:CMLPlatform topic:cml-showcase is:public');
+    assert.equal(url.searchParams.get('per_page'), '100');
+    const page = Number(url.searchParams.get('page') ?? '1');
+    assert.ok(page === 1 || page === 2);
+    pages.push(page);
+    return Response.json({ total_count: 101, incomplete_results: false, items: page === 1 ? first : [last] });
+  });
+  const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const result = await main({
+    outDir: dir,
+    skipFile: join(dir, 'none.txt'),
+    dryRun: true,
+    readme: async () => '',
+    repoFile: async () => null,
+    log: () => {},
+  });
+  assert.deepEqual(pages, [1, 2]);
+  assert.deepEqual(result, { written: 101, skipped: 0 });
+});
+
+test('GitHub search rejects truncated or changing pages before reading draft metadata', async (t) => {
+  const first = Array.from({ length: 100 }, (_, i) => named(`example-${i}`));
+  const page = (total_count, items) => ({ total_count, incomplete_results: false, items });
+  for (const [responses, error] of [
+    [[page(2, [first[0]])], /incomplete results on page 1/],
+    [[page(1001, first)], /above the 1000-result limit/],
+    [[page(101, first), page(102, [named('next')])], /result count changed on page 2/],
+    [[page(101, first), page(101, [first[0]])], /repeated a repository on page 2/],
+  ]) {
+    let calls = 0;
+    t.mock.method(globalThis, 'fetch', async () => Response.json(responses[calls++]));
+    await assert.rejects(main({
+      dryRun: true,
+      repoFile: () => assert.fail('Do not read draft metadata for a partial search'),
+      log: () => {},
+    }), error);
+    assert.equal(calls, responses.length);
+    t.mock.restoreAll();
+  }
+});
+
+test('GitHub drafts only confirmed public repositories', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'ingest-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const items = [
+    named('private', { private: true }),
+    named('unknown', { private: undefined }),
+    named('internal', { visibility: 'internal' }),
+    named('visible', { visibility: 'public' }),
+  ];
+  let query;
+  t.mock.method(globalThis, 'fetch', async (request) => {
+    const url = new URL(request);
+    assert.equal(url.pathname, '/search/repositories');
+    query = url.searchParams.get('q');
+    return Response.json({ total_count: items.length, incomplete_results: false, items });
+  });
+  const result = await main({
+    outDir: dir,
+    skipFile: join(dir, 'none.txt'),
+    repoFile: async (name) => {
+      assert.equal(name, 'CMLPlatform/visible');
+      return null;
+    },
+    readme: async (name) => {
+      assert.equal(name, 'CMLPlatform/visible');
+      return 'A public project description.';
+    },
+    log: () => {},
+  });
+  assert.match(query, /\bis:public\b/);
+  assert.deepEqual(result, { written: 1, skipped: 3 });
+  assert.deepEqual(await readdir(dir), ['visible.md']);
 });
