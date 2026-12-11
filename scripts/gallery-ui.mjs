@@ -799,8 +799,8 @@ test('worked-example links land on the question and provenance in forced colors'
   ]) {
     await page.getByRole('link', { name: label, exact: true }).click();
     assert.equal(new URL(page.url()).hash, hash);
-    const evidence = page.locator(hash);
-    assert.ok(await evidence.getByRole('heading', { level: 2 }).isVisible());
+    const evidence = page.locator(`${hash}:target`);
+    await evidence.getByRole('heading', { level: 2 }).waitFor();
     const rule = await evidence.evaluate((element) => {
       const style = getComputedStyle(element, '::before');
       return { duration: style.animationDuration, content: style.content, background: style.backgroundColor };
