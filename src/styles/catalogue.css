@@ -704,6 +704,20 @@ html:has(#filter-dialog[open]) {
   }
 }
 
+@media (15rem < height <= 26rem) {
+  /* Keep the actions pinned when the shorter layout already lets the heading scroll. */
+  @container catalogue (12em < width <= 15em) {
+    #filter-dialog .catalogue-filter-options:not([hidden]) {
+      display: grid;
+      overflow: clip;
+    }
+
+    #filter-dialog .catalogue-filter-content {
+      overflow: auto;
+    }
+  }
+}
+
 @media (max-height: 15rem) {
   #filter-dialog .catalogue-filter-options:not([hidden]) {
     display: block;
