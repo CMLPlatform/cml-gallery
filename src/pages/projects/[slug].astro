@@ -1,4 +1,5 @@
 ---
+import { doiResolverUrl } from '../../lib/doi';
 import { render } from 'astro:content';
 import Embed from '../../components/Embed.astro';
 import Figure from '../../components/Figure.astro';
@@ -32,7 +33,7 @@ const evidenceAnchor = evidence?.anchor ?? (evidencePreview ? 'project-preview' 
 const { Content } = await render(project);
 const dataset = data.type === 'data';
 const datasetRecord = dataset && data.doi
-  ? `https://doi.org/${data.doi}`
+  ? doiResolverUrl(data.doi)
   : project.id === 'cml-ia' ? data.links.docs : undefined;
 const demoUrl = projectDemoUrl(project.id, data.links.demo);
 const candidates = [
