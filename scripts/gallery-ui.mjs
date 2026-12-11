@@ -1277,8 +1277,9 @@ test('project resources link related records and keep verified citation destinat
   assert.match(await page.locator('#steel-scenario-caption').textContent(), /Total production greenhouse gas emissions by region/);
   assert.equal(await page.getByRole('link', { name: 'open RaMa-Scene Explorer' }).getAttribute('href'), new URL('projects/ramascene-explorer/', root).pathname);
   await related.getByRole('link', { name: 'RaMa-Scene Explorer' }).click();
-  assert.equal(new URL(page.url()).pathname, new URL('projects/ramascene-explorer/', root).pathname);
-  assert.ok(await related.getByRole('link', { name: 'RaMa-Scene', exact: true }).isVisible());
+  const explorer = new URL('projects/ramascene-explorer/', root);
+  await page.waitForURL(explorer.href);
+  await related.getByRole('link', { name: 'RaMa-Scene', exact: true }).waitFor();
   assert.ok(await resources.getByRole('link', { name: 'Scenario definitions' }).isVisible());
   assert.ok(await page.getByRole('link', { name: citations['ramascene-explorer'].citation.DOI, exact: true }).isVisible());
 });
