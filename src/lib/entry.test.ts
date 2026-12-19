@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
+import { matchesGlob } from 'node:path';
 import { test as it } from 'node:test';
 import { parse } from 'yaml';
-import { entrySchema, publishEntries } from './entry.ts';
+import { ENTRY_FILES, entrySchema, publishEntries } from './entry.ts';
 
 const FRONT_MATTER_FENCE = /^---$/m;
 
@@ -101,5 +102,12 @@ it('an unedited copy of either template does not publish', () => {
     assert.equal(result.success, false, name);
     const fields = new Set(result.error?.issues.map(({ path }) => path[0]));
     assert.deepEqual(fields, new Set(['name', 'summary', 'authors']), name);
+  }
+});
+
+it('the collection loads top-level entry files only, so every id is a slug', () => {
+  for (const file of ['r9lab.md', 'ramascene.mdx']) assert.ok(matchesGlob(file, ENTRY_FILES), file);
+  for (const file of ['_TEMPLATE.md', '_drafts/x.md', 'archive/x.md', 'notes.txt']) {
+    assert.equal(matchesGlob(file, ENTRY_FILES), false, file);
   }
 });

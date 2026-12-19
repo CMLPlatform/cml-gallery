@@ -12,6 +12,8 @@ import { z } from 'astro/zod';
 export const DEPARTMENTS = ['Industrial Ecology', 'Environmental Biology'] as const;
 export const PROJECT_TYPES = ['software', 'data', 'model', 'other'] as const;
 export const SUMMARY_MAX = 160;
+// Entry files in src/content/projects: top level only, since an id with a slash has no page route.
+export const ENTRY_FILES = '[^_]*.{md,mdx}';
 
 export type Department = (typeof DEPARTMENTS)[number];
 export type ProjectType = (typeof PROJECT_TYPES)[number];
