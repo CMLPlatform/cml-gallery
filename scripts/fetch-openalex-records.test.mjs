@@ -280,3 +280,30 @@ test('an abstract becomes inert text in the draft body', () => {
   const prose = 'See https://example.org/a_b?x=1&y=2 for snake_case & more.';
   assert.match(toEntryFile(work({ abstract_inverted_index: { [prose]: [0] } })), /\n\nSee https:\/\/example\.org\/a_b\?x=1&y=2 for snake_case & more\.\n$/);
 });
+
+test('Zenodo GitHub releases match the listed repo and draft once per unlisted repo', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    await writeFile(join(dir, 'tool.md'), '---\nname: Tool\ndoi: 10.5281/zenodo.100\nlinks:\n  repo: https://github.com/CMLPlatform/tool\n---\n');
+    const release = (n, title) => work({ id: `https://openalex.org/W${n}`, doi: `https://doi.org/10.5281/zenodo.${n}`, title, type: 'software' });
+    const listed = await main({
+      outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {},
+      works: async () => [release(101, 'CMLPlatform/tool: v1.0.0'), release(102, 'CMLPlatform/tool: v1.1.0')],
+    });
+    assert.deepEqual(listed, { written: 0, skipped: 2 });
+    const unlisted = await main({
+      outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {},
+      works: async () => [release(201, 'CMLPlatform/other: v2.0.0'), release(202, 'CMLPlatform/other: v1.0.0')],
+    });
+    assert.deepEqual(unlisted, { written: 1, skipped: 1 });
+    assert.deepEqual((await readdir(dir)).sort(), ['cmlplatform-other.md', 'tool.md']);
+    await writeFile(join(dir, 'skip.txt'), 'CMLPlatform/declined\n');
+    const declined = await main({
+      outDir: dir, skipFile: join(dir, 'skip.txt'), log: () => {},
+      works: async () => [release(301, 'CMLPlatform/declined: v1.0.0')],
+    });
+    assert.deepEqual(declined, { written: 0, skipped: 1 });
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});

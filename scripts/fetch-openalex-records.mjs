@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'astro/zod';
 import { entrySchema } from '../src/lib/entry.ts';
 import { parseSkipList, slugify, truncate, yamlValue } from './fetch-github-projects.mjs';
-import { escapeMarkdown, existingIdentities, normalizeDoi, readOptionalFile } from './ingest-entries.mjs';
+import { escapeMarkdown, existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', 'src', 'content', 'projects');
@@ -143,7 +143,7 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
     work?.title && work?.doi && typeof work.type === 'string' && Object.hasOwn(TYPES, work.type),
   );
   log(`Found ${found.length} CML dataset or software record(s) on OpenAlex.`);
-  const { dois, slugs } = await existingIdentities(outDir);
+  const { dois, repositories, slugs } = await existingIdentities(outDir);
   const skipList = parseSkipList(await readOptionalFile(skipFile));
   const planned = new Set(); // Zenodo versions share a title, so plan the first valid draft only
 
@@ -156,14 +156,18 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
       skipped++;
       continue;
     }
+    // Zenodo's GitHub integration titles each release `owner/repo: vX`: one slug and repo per release series.
+    const release = /^([\w.-]+\/[\w.-]+): /.exec(title)?.[1];
     // Zenodo versions have different DOIs. Keep the fallback path tied to the title.
-    const slug = slugify(title) || `openalex-${createHash('sha256').update(title.toLowerCase()).digest('hex').slice(0, 16)}`;
+    const slug = slugify(release ?? title) || `openalex-${createHash('sha256').update(title.toLowerCase()).digest('hex').slice(0, 16)}`;
     const file = join(outDir, `${slug}.md`);
-    const reason = skipList.has(doi)
+    const reason = skipList.has(doi) || skipList.has(release?.toLowerCase())
       ? 'listed in ingest-skip.txt'
       : dois.has(doi)
         ? 'an entry already has this DOI'
-        : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
+        : release && repositories.has(normalizeRepoUrl(`https://github.com/${release}`))
+          ? 'an entry already links to its repository'
+          : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
           ? 'this project slug or filename is already taken'
           : null;
     if (reason) {
