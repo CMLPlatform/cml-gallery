@@ -5,6 +5,9 @@ upstream repositories except where noted. Project links use the icons when avail
 links use the Open Graph images. The AI4IE and RaMa-Scene Explorer records also
 show their preview images. The AI4IE record shows the diagram from its share
 image. The Explorer record shows the globe and consumption footprint from its share image.
+Each `preview.webp` and `preview-800w.webp` is a WebP copy of the `preview.png` beside it,
+under the same licence. After adding or replacing a preview, run
+`node scripts/preview-webp.mjs` to regenerate them.
 
 | Files | Source | Licence |
 |---|---|---|
