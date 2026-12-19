@@ -304,7 +304,10 @@ test('only versioned software titles count as GitHub releases', async (t) => {
   });
   assert.deepEqual(result, { written: 4, skipped: 1 });
   assert.deepEqual((await readdir(dir)).sort(), ['a-b-something-else.md', 'a-b-something.md', 'owner-notes-draft.md', 'owner-tool.md']);
-  assert.match(await readFile(join(dir, 'owner-tool.md'), 'utf8'), /doi: "10\.5281\/zenodo\.403"/); // the first listed, newest, wins
+  const tool = parseYaml((await readFile(join(dir, 'owner-tool.md'), 'utf8')).split('---\n')[1]);
+  assert.equal(tool.doi, '10.5281/zenodo.403'); // the first listed, newest, wins
+  assert.deepEqual(tool.links, { repo: 'https://github.com/Owner/tool' });
+  assert.equal(parseYaml((await readFile(join(dir, 'a-b-something.md'), 'utf8')).split('---\n')[1]).links, undefined);
   assert.ok(lines.includes('  skip  10.5281/zenodo.404 (a newer release of Owner/tool is drafted in this run)'), lines.join('\n'));
 });
 

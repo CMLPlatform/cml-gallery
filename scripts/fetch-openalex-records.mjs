@@ -81,6 +81,8 @@ export function toEntryFields(input) {
     links: {},
     draft: true,
   };
+  const release = releaseRepo(work);
+  if (release) fields.links.repo = `https://github.com/${release}`;
   if (!fields.authors.length) fields.authors = ['TODO: add author(s)'];
   entrySchema.parse(fields);
   return fields;
@@ -103,6 +105,7 @@ export function toEntryFile(work) {
     `type: ${yamlValue(f.type)}`,
     'tags: []',
     `doi: ${yamlValue(f.doi)}`,
+    ...(f.links.repo ? ['links:', `  repo: ${yamlValue(f.links.repo)}`] : []),
     'draft: true',
     '---',
     '',

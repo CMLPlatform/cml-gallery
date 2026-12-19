@@ -13,6 +13,8 @@ department: "Industrial Ecology"
 type: "software"
 tags: []
 doi: "10.5281/zenodo.18709708"
+links:
+  repo: "https://github.com/cdrotenko/TNC_environmental_impacts"
 draft: true
 ---
 
