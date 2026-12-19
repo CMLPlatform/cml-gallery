@@ -86,4 +86,51 @@ export async function verifySteelTrail(browser, root, tags) {
     }
   }
   console.log('Steel trail: 320px no-JS keyboard, sources and open answer (light and dark) passed.');
+  await verifySteelExplorerLayout(browser, root);
+}
+
+// The region explorer on the RaMa-Scene record appears once its script runs. Its space is
+// reserved from first paint, so the comparison below it must not move when it appears.
+async function verifySteelExplorerLayout(browser, root) {
+  const url = new URL('projects/ramascene/', root).href;
+  const context = await browser.newContext({ viewport: { width: 1280, height: 844 } });
+  const shifts = [];
+  try {
+    // Web fonts are refused so their swap, a separate shift, stays out of the measurement.
+    await context.route(/\.woff2?$/, (route) => route.abort());
+    await context.addInitScript(() => {
+      window.layoutShift = 0;
+      new PerformanceObserver((list) => {
+        for (const entry of list.getEntries()) if (!entry.hadRecentInput) window.layoutShift += entry.value;
+      }).observe({ type: 'layout-shift', buffered: true });
+      // Note where the comparison sat just before the script reveals the explorer.
+      const hidden = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'hidden');
+      Object.defineProperty(HTMLElement.prototype, 'hidden', {
+        ...hidden,
+        set(value) {
+          if (!value && this.matches('.scenario-explorer')) {
+            window.comparisonTop = document.querySelector('.comparison').getBoundingClientRect().top;
+          }
+          hidden.set.call(this, value);
+        },
+      });
+    });
+    for (let load = 0; load < 5; load++) {
+      const page = await context.newPage();
+      await page.goto(url, { waitUntil: 'load' });
+      await page.getByLabel('Explore a region').waitFor();
+      await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => setTimeout(done, 500))));
+      const { moved, shift } = await page.evaluate(() => ({
+        moved: document.querySelector('.comparison').getBoundingClientRect().top - window.comparisonTop,
+        shift: window.layoutShift,
+      }));
+      assert.ok(Math.abs(moved) < 1, `The comparison moved ${moved}px when the region explorer appeared`);
+      shifts.push(shift);
+      await page.close();
+    }
+  } finally {
+    await context.close();
+  }
+  assert.ok(Math.max(...shifts) < 0.01, `RaMa-Scene explorer layout shift per load: ${shifts.map((s) => s.toFixed(4)).join(', ')}`);
+  console.log(`RaMa-Scene explorer: nothing moves when it appears; layout shift per load at 1280px: ${shifts.map((s) => s.toFixed(4)).join(', ')}.`);
 }

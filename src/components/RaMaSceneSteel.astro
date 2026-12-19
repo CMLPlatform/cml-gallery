@@ -161,12 +161,21 @@ const reading = ({ place, change }: { place: string; change: number }) =>
     background: var(--accent);
   }
 
-  .scenario-explorer:not([hidden]) {
-    display: grid;
+  .scenario-explorer {
     grid-template-columns: max-content minmax(0, 1fr);
     gap: 0.4rem 0.7rem;
     align-items: center;
     margin-block: 0.75rem 0.25rem;
+  }
+
+  .scenario-explorer:not([hidden]) {
+    display: grid;
+  }
+
+  /* With JavaScript on, keep the explorer's space from first paint so revealing it moves nothing. */
+  :global(html[data-theme-script]) .scenario-explorer[hidden] {
+    display: grid;
+    visibility: hidden;
   }
 
   .scenario-explorer select {
@@ -217,7 +226,7 @@ const reading = ({ place, change }: { place: string; change: number }) =>
   }
 
   @container scenario (max-width: 20em) {
-    .scenario-explorer:not([hidden]) {
+    .scenario-explorer {
       grid-template-columns: minmax(0, 1fr);
     }
   }
