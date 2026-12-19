@@ -193,6 +193,8 @@ function imageFormat(data) {
   if (data.subarray(0, 3).toString('hex') === 'ffd8ff') return { extension: 'jpg' };
   if (data.subarray(0, 4).toString('hex') === '00000100') return { extension: 'ico' };
   if (data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP') return { extension: 'webp' };
+  // NOTE: unlike `nonMetadata`, an unclosed comment here must fail the match (no `<svg` follows), and the
+  // tempered token keeps the repeated group linear where a lazy `[\s\S]*?` backtracks across comments.
   if (/^(?:\s|<\?xml[^?]*\?>|<!--(?:(?!-->)[\s\S])*-->)*<svg[\s>]/i.test(data.subarray(0, 4096).toString())) {
     return { extension: 'svg.txt' };
   }
