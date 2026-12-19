@@ -22,6 +22,8 @@ You don't need to change the site's code.
    to a new file in the same folder. Name it after your project, lowercase with
    dashes, e.g. `material-flow-explorer.md`. (Files starting with `_` are
    ignored, which is why the template never shows up on the site.)
+   Every value in the template starts with `TODO`. Replace each one, or delete
+   the field if it is optional. The build fails while a `TODO` value is left.
 
 2. **Fill in the fields.** The frontmatter (between the `---` lines) holds the
    project details; the text below the second `---` is the longer description shown
@@ -42,10 +44,12 @@ You don't need to change the site's code.
    | `links.demo` | – | Live demo / hosted app URL. |
    | `links.docs` | – | Documentation URL. |
    | `links.paper` | – | A paper **about** the project: paste its DOI URL (`https://doi.org/…`). |
-   | `links.image` | – | A preview image: a remote URL, or a file you add under `public/images/`. |
+   | `links.image` | – | A preview image: a web URL, or a path that starts with `/` to a file you add under `public/`, such as `/images/my-project.png` for `public/images/my-project.png`. |
    | `related` | – | A list of related gallery filenames without the extension, such as `r9cam`. Only links to other published entries appear. |
    | `resources` | – | A list of extra public links. Each needs a `label` that names the resource and an HTTP or HTTPS `url`. Use this for a separate vocabulary, archive or source dataset. |
    | `featured` | – | `true` sorts the project to the front. Use sparingly. |
+   | `status` | – | Leave it out. Maintainers set `proposal` while they review a listing, and the site then shows "Gallery listing under review". |
+   | `draft` | – | `true` keeps the entry off the site. Remove it only after you replace every `TODO` value. |
 
    Delete any optional field you don't need. Don't invent links or images you
    don't have.
@@ -63,13 +67,20 @@ You don't need to change the site's code.
 3. **Write the description** below the second `---`, in Markdown. A short
    paragraph or two: what it does, who it's for, why it exists.
 
-   To link a related gallery entry from the text, use an `.mdx` file and list
-   its slug in `related`. The built-in component links to the entry when it
-   is published and shows your fallback as plain text otherwise.
+   To link another gallery entry from your text:
 
-   ```mdx
-   <RelatedProject slug="r9cam" relatedIds={props.relatedIds} fallback="r9cam captures teardown photos">See how r9cam captures teardown photos</RelatedProject>.
-   ```
+   1. Save your entry as `.mdx` instead of `.md`.
+   2. Add the other entry's filename, without the extension, to `related`.
+   3. Put a `<RelatedProject>` where the link goes:
+
+      ```mdx
+      <RelatedProject slug="r9cam" relatedIds={props.relatedIds} fallback="r9cam captures teardown photos">See how r9cam captures teardown photos</RelatedProject>.
+      ```
+
+   `slug` is the other entry's filename. Copy `relatedIds={props.relatedIds}`
+   as it is: it tells the component which related entries are published.
+   When the other entry is published, readers see a link with the text between
+   the tags. When it is not, they see the `fallback` text without a link.
 
 4. **Check it (optional but nice).** If you have the repo cloned:
 
@@ -138,42 +149,74 @@ Start with a question the project can answer and give one result with its
 units, scope and source. If a number can be mistaken for a forecast, describe
 what it measures. Keep the example's text available without JavaScript.
 
-The catalogue can link directly to a worked example on a project page.
-These links are curated in [`src/lib/project-presentation.ts`](src/lib/project-presentation.ts).
+A worked example is not part of the entry file. Maintainers add it to
+[`src/lib/project-presentation.ts`](src/lib/project-presentation.ts), and the
+catalogue then links straight to it on the project page. To propose one,
+describe the question, the result and its source in your pull request.
 
 ## Finding a project icon or social preview
 
-Register the project's `site` or GitHub `repo` in
-[`src/lib/project-media.json`](src/lib/project-media.json). To check a new
-project before registering it, pass `--site URL` or `--repo URL`.
+A project's icon and social preview are stored in the gallery and served from
+it. The discovery script finds candidates, and a person decides which to use.
+The script never edits the manifest and never publishes an image.
 
-```sh
-media_stage=$(mktemp -d)
-node scripts/discover-project-media.mjs activity-browser --stage "$media_stage"
-```
+1. Add the project's `site` or GitHub `repo` to
+   [`src/lib/project-media.json`](src/lib/project-media.json). To try a project
+   before you add it, pass `--site URL` or `--repo URL` in the next step.
+2. Stage the candidates in a scratch directory:
 
-With no `--stage`, the command prints the source URLs without downloading
-the images. With `--stage`, it saves candidates in the specified directory,
-reports their source and PNG dimensions, and leaves existing files alone.
-Website icons and Open Graph cards are reported separately from the GitHub
-owner avatar and repository share image. Check whether the avatar actually
-represents the project and whether the GitHub card is custom or autogenerated.
+   ```sh
+   media_stage=$(mktemp -d)
+   node scripts/discover-project-media.mjs activity-browser --stage "$media_stage"
+   ```
 
-Check the source and reuse terms before copying anything to
-`public/project-media/<slug>/`. Prefer a small SVG icon or use a PNG if the
-project provides a bitmap. Staged SVGs have an extra `.txt` suffix for source
-review. Use a PNG preview (up to 200 KiB). Record paths and dimensions in the
-manifest. For previews, record alt text and a source link. Set `showOnPage`
-only if the preview helps explain the work. Credit the originals in
-[`public/project-media/ATTRIBUTION.md`](public/project-media/ATTRIBUTION.md).
-The Gallery serves reviewed local files. The command does not edit the manifest
-or publish any candidates.
+   Without `--stage`, the script prints the image URLs and downloads nothing.
+   With it, the script saves the candidates there, reports each source and PNG
+   size, and leaves existing files alone. It lists website icons and Open Graph
+   cards apart from the GitHub owner avatar and repository share image.
+3. Check each candidate. Does the avatar represent the project? Is the GitHub
+   card made for the project, or generated by GitHub? Do the reuse terms let
+   the gallery copy it?
+4. Copy the files you keep to `public/project-media/<slug>/`. Prefer a small SVG
+   icon, or a PNG when the project has only a bitmap. Staged SVGs end in `.txt`
+   so you read their source first; drop that suffix when you copy them. Use a
+   PNG preview of at most 200 KiB.
+5. In `project-media.json`, record each file's path, width and height. For a
+   preview, also record `alt` text and its `source` link. Set `showOnPage` only
+   when the preview helps explain the work.
+6. Credit the originals in
+   [`public/project-media/ATTRIBUTION.md`](public/project-media/ATTRIBUTION.md).
 
 ## Editing or removing a project
 
 Editing is the same flow: change the file, open a PR. To remove a project,
 delete its file. To temporarily hide one without deleting it, add `draft: true`
 to its frontmatter.
+
+If your project is listed and you want its listing corrected or taken down
+without editing the file yourself, open a
+[Correct or remove a listing](https://github.com/CMLPlatform/cml-gallery/issues/new?template=listing.yml)
+issue.
+
+## Changing the site's code
+
+Product and design rules live in [PRODUCT.md](PRODUCT.md) and
+[DESIGN.md](DESIGN.md). [docs/architecture.md](docs/architecture.md) shows which
+file does what. A change to the code follows these rules:
+
+- **It comes with a test.** Add a `node:test` file next to the module you change
+  (`src/lib/*.test.ts` or `scripts/*.test.mjs`). For a change to a page, a
+  component or a browser script, add a case to
+  [`scripts/gallery-ui.mjs`](scripts/gallery-ui.mjs). A new page needs no extra
+  step for accessibility: [`scripts/a11y.mjs`](scripts/a11y.mjs) checks every
+  page in `dist/`.
+- **Biome sets the code style.** Run `pnpm run lint` and `pnpm run format`.
+  `astro check` and typos also run on every change.
+- **No client framework and no third-party requests.** Pages are static HTML
+  with small scripts, and fonts are self-hosted.
+- **Run `just check` and `just hooks` before you push.** The
+  [README](README.md#development) says what each runs.
+- **Show UI changes.** Add light and dark screenshots to the pull request.
 
 ## Tips
 
