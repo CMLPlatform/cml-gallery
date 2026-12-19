@@ -4,9 +4,10 @@ import { z } from 'astro/zod';
  * The "ingestion contract" for the CML project gallery: the shape of one
  * project entry's frontmatter.
  *
- * It lives here, free of `astro:` imports, so both the site
- * (`src/content.config.ts`) and the ingest script
- * (`scripts/fetch-github-projects.mjs`) validate against the same schema.
+ * It lives here, free of `astro:` imports, so the site
+ * (`src/content.config.ts`) and both ingest scripts
+ * (`scripts/fetch-github-projects.mjs`, `scripts/fetch-openalex-records.mjs`)
+ * validate against the same schema.
  */
 
 export const DEPARTMENTS = ['Industrial Ecology', 'Environmental Biology'] as const;
@@ -23,7 +24,7 @@ export type ProjectType = (typeof PROJECT_TYPES)[number];
 const webUrl = z.url({ protocol: /^https?$/ }).meta({ pattern: '^https?://' });
 const nonblankText = z.string().min(1).regex(/\S/, 'Use text with at least one non-whitespace character.');
 
-// The ingest script fills unknown fields with "TODO …"; a published entry must not keep one.
+// The ingest scripts fill unknown fields with "TODO …"; a published entry must not keep one.
 const TODO = /^\s*TODO\b/i;
 
 // Cards join tags with `|` and filter links with `,`, so a tag is lower-case letters, digits and dashes.
@@ -79,7 +80,7 @@ export const entrySchema = z
     status: z.literal('proposal').optional(),
 
     // Set true for machine-generated or work-in-progress entries. Draft entries
-    // are excluded from the built site; the ingest script writes its drafts
+    // are excluded from the built site; the ingest scripts write their drafts
     // with this flag.
     draft: z.boolean().default(false),
   })
