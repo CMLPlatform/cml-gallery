@@ -598,9 +598,9 @@ test('main drafts a repo through the real GitHub client when its README is absen
   const dir = await mkdtemp(join(tmpdir(), 'gh-'));
   t.after(() => rm(dir, { recursive: true }));
   const requests = [];
-  t.mock.method(globalThis, 'fetch', async (url) => {
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
     const path = new URL(url).pathname;
-    requests.push({ path });
+    requests.push({ path, signal: opts?.signal });
     if (path === '/search/repositories') return Response.json({ total_count: 1, incomplete_results: false, items: [repo()] });
     return new Response('Not Found', { status: 404 });
   });
@@ -608,4 +608,5 @@ test('main drafts a repo through the real GitHub client when its README is absen
   assert.deepEqual(result, { written: 1, skipped: 0 });
   assert.match(await readFile(join(dir, 'r9lab.md'), 'utf8'), /_No description available/);
   assert.ok(requests.some(({ path }) => path === '/repos/CMLPlatform/r9lab/readme'));
+  for (const { path, signal } of requests) assert.ok(signal instanceof AbortSignal, path);
 });

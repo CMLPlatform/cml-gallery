@@ -307,3 +307,17 @@ test('Zenodo GitHub releases match the listed repo and draft once per unlisted r
     await rm(dir, { recursive: true });
   }
 });
+
+test('main pages OpenAlex with a request timeout', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const signals = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(new URL(url).hostname, 'api.openalex.org');
+    signals.push(opts?.signal);
+    return Response.json({ meta: { count: 1 }, results: [work()] });
+  });
+  assert.deepEqual(await main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} }), { written: 1, skipped: 0 });
+  assert.equal(signals.length, 1);
+  assert.ok(signals[0] instanceof AbortSignal);
+});

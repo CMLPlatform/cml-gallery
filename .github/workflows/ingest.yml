@@ -38,7 +38,9 @@ jobs:
       - run: node scripts/fetch-github-projects.mjs
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      - run: node scripts/fetch-openalex-records.mjs
+      # Still runs when the GitHub source failed; that failure keeps the job red.
+      - if: ${{ !cancelled() }}
+        run: node scripts/fetch-openalex-records.mjs
       # Check the drafts before opening a PR. Its CI requires maintainer approval.
       - run: pnpm run check
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

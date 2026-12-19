@@ -230,7 +230,7 @@ export function toEntryFile(repo, excerpt, meta) {
 async function gh(path, accept = 'application/vnd.github+json') {
   const headers = { Accept: accept, 'User-Agent': 'cml-gallery-ingest' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const res = await fetch(`https://api.github.com${path}`, { headers });
+  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(30_000) });
   if (!res.ok) {
     const err = new Error(`GitHub ${res.status} for ${path}: ${await res.text()}`);
     err.status = res.status;

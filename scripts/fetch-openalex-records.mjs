@@ -112,7 +112,10 @@ async function fetchWorks() {
   let count;
   for (let page = 1; count === undefined || works.length < count; page++) {
     url.searchParams.set('page', page);
-    const res = await fetch(url, { headers: { 'User-Agent': 'cml-gallery-ingest (https://github.com/CMLPlatform/cml-gallery)' } });
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'cml-gallery-ingest (https://github.com/CMLPlatform/cml-gallery)' },
+      signal: AbortSignal.timeout(30_000),
+    });
     if (!res.ok) throw new Error(`OpenAlex ${res.status} on page ${page}: ${await res.text()}`);
     const body = await res.json();
     const pageCount = body?.meta?.count;
