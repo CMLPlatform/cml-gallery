@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'astro/zod';
 import { entrySchema } from '../src/lib/entry.ts';
 import { parseSkipList, slugify, truncate, yamlValue } from './fetch-github-projects.mjs';
-import { existingIdentities, normalizeDoi, readOptionalFile } from './ingest-entries.mjs';
+import { escapeMarkdown, existingIdentities, normalizeDoi, readOptionalFile } from './ingest-entries.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', 'src', 'content', 'projects');
@@ -98,7 +98,7 @@ export function toEntryFile(work) {
     'draft: true',
     '---',
     '',
-    body || '_No description available. Add one here._',
+    body ? escapeMarkdown(body) : '_No description available. Add one here._',
     '',
   ].join('\n');
 }

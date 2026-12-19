@@ -22,6 +22,14 @@ export function normalizeRepoUrl(value) {
   return value.trim().toLowerCase().replace(/\/+$/, '').replace(/\.git$/, '') || null;
 }
 
+/**
+ * Upstream text as inert Markdown in a draft body: no raw HTML, autolinks or links,
+ * which Astro would render live and the schema (front matter only) never checks.
+ */
+export function escapeMarkdown(text) {
+  return String(text).replace(/[\\<[]/g, '\\$&');
+}
+
 export function entryIdentity(text) {
   const block = /^\uFEFF?---[ \t]*\r?\n([\s\S]*?)\r?\n---[ \t]*(?:\r?\n|$)/.exec(text)?.[1];
   const frontmatter = block === undefined ? undefined : parseYaml(block);

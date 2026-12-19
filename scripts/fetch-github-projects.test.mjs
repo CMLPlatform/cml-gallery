@@ -552,3 +552,22 @@ test('GitHub drafts only confirmed public repositories', async (t) => {
   assert.deepEqual(result, { written: 1, skipped: 3 });
   assert.deepEqual(await readdir(dir), ['visible.md']);
 });
+
+// The same payloads as the OpenAlex importer test.
+const hostile = [
+  '<img src=x onerror=alert(1)>',
+  '<svg onload=alert(1)>',
+  '<iframe src=javascript:alert(1)></iframe>',
+  '[x](javascript:alert(1))',
+  '<javascript:alert(1)>',
+  '[x][r] [r]: javascript:alert(1)',
+  String.raw`\<img src=x onerror=alert(1)>`,
+];
+const unescaped = (body) => /(?:^|[^\\])(?:\\\\)*[<[]/.test(body);
+
+test('a README excerpt becomes inert text in the draft body', () => {
+  for (const payload of hostile) {
+    const body = toEntryFile(repo(), payload).split('\n---\n')[1];
+    assert.ok(!unescaped(body), body);
+  }
+});

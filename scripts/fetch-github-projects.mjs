@@ -31,7 +31,7 @@ import { dirname, join } from 'node:path';
 import { z } from 'astro/zod';
 import { parse as parseYaml } from 'yaml';
 import { entrySchema, SUMMARY_MAX } from '../src/lib/entry.ts';
-import { existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
+import { escapeMarkdown, existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
 
 const ORG = 'CMLPlatform';
 const TOPIC = 'cml-showcase';
@@ -216,7 +216,7 @@ export function toEntryFile(repo, excerpt, meta) {
     'draft: true',
     '---',
     '',
-    excerpt || '_No description available. Add one here._',
+    excerpt ? escapeMarkdown(excerpt) : '_No description available. Add one here._',
     '',
   ];
   return lines.join('\n');
