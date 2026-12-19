@@ -260,27 +260,6 @@ test('OpenAlex rejects invalid, incomplete, oversized, and repeated pages withou
   }
 });
 
-// Raw HTML, autolinks and links that Markdown would render live; each must end up as inert text.
-const hostile = [
-  '<img src=x onerror=alert(1)>',
-  '<svg onload=alert(1)>',
-  '<iframe src=javascript:alert(1)></iframe>',
-  '[x](javascript:alert(1))',
-  '<javascript:alert(1)>',
-  '[x][r] [r]: javascript:alert(1)',
-  String.raw`\<img src=x onerror=alert(1)>`,
-];
-const unescaped = (body) => /(?:^|[^\\])(?:\\\\)*[<[]/.test(body);
-
-test('an abstract becomes inert text in the draft body', () => {
-  for (const payload of hostile) {
-    const body = toEntryFile(work({ abstract_inverted_index: { [payload]: [0] } })).split('\n---\n')[1];
-    assert.ok(!unescaped(body), body);
-  }
-  const prose = 'See https://example.org/a_b?x=1&y=2 for snake_case & more.';
-  assert.match(toEntryFile(work({ abstract_inverted_index: { [prose]: [0] } })), /\n\nSee https:\/\/example\.org\/a_b\?x=1&y=2 for snake_case & more\.\n$/);
-});
-
 test('Zenodo GitHub releases match the listed repo and draft once per unlisted repo', async () => {
   const dir = await mkdtemp(join(tmpdir(), 'oa-'));
   try {

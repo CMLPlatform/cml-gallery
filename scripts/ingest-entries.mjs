@@ -22,12 +22,18 @@ export function normalizeRepoUrl(value) {
   return value.trim().toLowerCase().replace(/\/+$/, '').replace(/\.git$/, '') || null;
 }
 
+const MARKDOWN_ENTITIES = { '\\': '&#92;', '<': '&lt;', '[': '&#91;' };
+
 /**
- * Upstream text as inert Markdown in a draft body: no raw HTML, autolinks or links,
- * which Astro would render live and the schema (front matter only) never checks.
+ * Upstream text as inert Markdown in a draft body. Every `<` and `[` becomes an HTML entity, so the
+ * text opens no raw HTML (rendered unsanitised), `<…>` autolink, link or image, which the schema
+ * (front matter only) never checks. Entities, not backslashes: a GFM bare-URL autolink swallows
+ * the backslash and lets the next `<` start live HTML. `\` is encoded too so it cannot escape the
+ * `&` of an entity, and `&` is left alone because an entity in the input decodes to text, never markup.
+ * Not covered: bare `https://…` and `www.…` URLs stay autolinks by design, and emphasis still renders.
  */
 export function escapeMarkdown(text) {
-  return String(text).replace(/[\\<[]/g, '\\$&');
+  return String(text).replace(/[\\<[]/g, (c) => MARKDOWN_ENTITIES[c]);
 }
 
 export function entryIdentity(text) {

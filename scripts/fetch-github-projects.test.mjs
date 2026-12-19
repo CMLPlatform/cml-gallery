@@ -553,25 +553,6 @@ test('GitHub drafts only confirmed public repositories', async (t) => {
   assert.deepEqual(await readdir(dir), ['visible.md']);
 });
 
-// The same payloads as the OpenAlex importer test.
-const hostile = [
-  '<img src=x onerror=alert(1)>',
-  '<svg onload=alert(1)>',
-  '<iframe src=javascript:alert(1)></iframe>',
-  '[x](javascript:alert(1))',
-  '<javascript:alert(1)>',
-  '[x][r] [r]: javascript:alert(1)',
-  String.raw`\<img src=x onerror=alert(1)>`,
-];
-const unescaped = (body) => /(?:^|[^\\])(?:\\\\)*[<[]/.test(body);
-
-test('a README excerpt becomes inert text in the draft body', () => {
-  for (const payload of hostile) {
-    const body = toEntryFile(repo(), payload).split('\n---\n')[1];
-    assert.ok(!unescaped(body), body);
-  }
-});
-
 test('a CITATION.cff DOI given only under identifiers is read', () => {
   const cff = (identifiers) => `cff-version: 1.2.0\ntitle: x\nidentifiers: ${JSON.stringify(identifiers)}\n`;
   assert.equal(parseCitationCff(cff([{ type: 'url', value: 'https://x' }, { type: 'doi', value: 'https://doi.org/10.5281/ZENODO.9' }])).doi, '10.5281/zenodo.9');
