@@ -1,7 +1,9 @@
 // Lists the license of each production dependency and fails on one this project's
 // MIT license cannot take. Reads `pnpm licenses list --prod --json` on stdin.
+import { realpathSync } from 'node:fs';
 import process from 'node:process';
 import { text } from 'node:stream/consumers';
+import { fileURLToPath } from 'node:url';
 
 // SPDX ids, matched without regard to case. Widen it only for a license that MIT
 // can take; for one package, ask its authors or replace it instead.
@@ -38,9 +40,9 @@ const SCOPED = {
 };
 
 // Whether an SPDX expression is allowed for the package `name`: an OR needs one side
-// allowed, an AND both. AND binds tighter than OR, and parentheses group. An exception
-// (`WITH`) only adds permissions, so the license it qualifies decides. A malformed
-// expression is refused.
+// allowed, an AND both. AND binds tighter than OR, and parentheses group. No production
+// dependency uses an exception (`WITH`), so any is refused until one is reviewed. A
+// malformed expression is refused.
 const OPERATORS = new Set(['AND', 'OR', 'WITH']);
 export const allowed = (expression, name) => {
   const tokens = expression.match(/[()]|[^\s()]+/g) ?? [];
@@ -60,6 +62,7 @@ export const allowed = (expression, name) => {
     if (peek() === 'WITH') {
       at++;
       if (!operand(tokens[at++])) throw malformed();
+      return false;
     }
     const id = token.toLowerCase();
     return ALLOWED.has(id) || (SCOPED[id]?.test(name) ?? false);
@@ -89,8 +92,13 @@ export const allowed = (expression, name) => {
   }
 };
 
-if (import.meta.main) {
+// import.meta.main needs Node 24.2 or later.
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const byLicense = JSON.parse(await text(process.stdin));
+  if (!Object.values(byLicense).some((packages) => packages.length)) {
+    console.error('pnpm reported no production dependencies; check the pnpm licenses command.');
+    process.exit(1);
+  }
   let failed = false;
   for (const [license, packages] of Object.entries(byLicense)) {
     for (const ok of [true, false]) {
