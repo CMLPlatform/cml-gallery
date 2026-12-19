@@ -25,19 +25,24 @@ const ALLOWED = new Set(
     'Unicode-3.0',
     'Unlicense',
     'Zlib',
-    // The self-hosted @fontsource fonts. The font license covers the font files only.
-    'OFL-1.1',
-    // sharp's prebuilt libvips (@img/sharp-libvips-*), which Astro runs at build time to
-    // resize images; dist/ ships none of it.
-    'LGPL-3.0-or-later',
   ].map((id) => id.toLowerCase()),
 );
 
-// Whether an SPDX expression is allowed: an OR needs one side allowed, an AND both. AND
-// binds tighter than OR, and parentheses group. An exception (`WITH`) only adds
-// permissions, so the license it qualifies decides. A malformed expression is refused.
+// Licenses allowed only for the package names they match.
+const SCOPED = {
+  // The self-hosted fonts, which dist/ ships. The font license covers the font files only.
+  'ofl-1.1': /^@fontsource(-variable)?\//,
+  // sharp's prebuilt libvips (@img/sharp-libvips-*, and bundled into the win32 and wasm32
+  // builds), which Astro runs at build time to resize images; dist/ ships none of it.
+  'lgpl-3.0-or-later': /^@img\/sharp-/,
+};
+
+// Whether an SPDX expression is allowed for the package `name`: an OR needs one side
+// allowed, an AND both. AND binds tighter than OR, and parentheses group. An exception
+// (`WITH`) only adds permissions, so the license it qualifies decides. A malformed
+// expression is refused.
 const OPERATORS = new Set(['AND', 'OR', 'WITH']);
-export const allowed = (expression) => {
+export const allowed = (expression, name) => {
   const tokens = expression.match(/[()]|[^\s()]+/g) ?? [];
   let at = 0;
   const peek = () => tokens[at]?.toUpperCase();
@@ -56,7 +61,8 @@ export const allowed = (expression) => {
       at++;
       if (!operand(tokens[at++])) throw malformed();
     }
-    return ALLOWED.has(token.toLowerCase());
+    const id = token.toLowerCase();
+    return ALLOWED.has(id) || (SCOPED[id]?.test(name) ?? false);
   };
   const allOf = () => {
     let ok = term();
@@ -87,10 +93,13 @@ if (import.meta.main) {
   const byLicense = JSON.parse(await text(process.stdin));
   let failed = false;
   for (const [license, packages] of Object.entries(byLicense)) {
-    const names = packages.map((p) => `${p.name}@${p.versions.join(',')}`).join(', ');
-    const ok = allowed(license);
-    failed ||= !ok;
-    console.log(`${ok ? 'ok' : 'NOT ALLOWED'}  ${license}: ${names}`);
+    for (const ok of [true, false]) {
+      const group = packages.filter((p) => allowed(license, p.name) === ok);
+      if (!group.length) continue;
+      failed ||= !ok;
+      const names = group.map((p) => `${p.name}@${p.versions.join(',')}`).join(', ');
+      console.log(`${ok ? 'ok' : 'NOT ALLOWED'}  ${license}: ${names}`);
+    }
   }
   if (failed) {
     console.error("A dependency's license is not in the allow-list in scripts/check-licenses.mjs.");
