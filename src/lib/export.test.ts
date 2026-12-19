@@ -67,3 +67,13 @@ it("a record keeps related entries and labelled resources when present", () => {
   assert.partialDeepStrictEqual(properties?.related, { type: "array" });
   assert.partialDeepStrictEqual(properties?.resources, { type: "array" });
 });
+
+it("the JSON Schema rejects the link and alias values the build rejects", () => {
+  const { properties } = entryJsonSchema();
+  const web = { type: "string", format: "uri", pattern: "^https?://" };
+  for (const field of ["repo", "demo", "docs", "paper"]) {
+    assert.partialDeepStrictEqual(properties?.links, { properties: { [field]: web } }, field);
+  }
+  assert.partialDeepStrictEqual(properties?.resources, { items: { properties: { url: web } } });
+  assert.partialDeepStrictEqual(properties?.searchAliases, { items: { pattern: "\\S" } });
+});

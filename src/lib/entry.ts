@@ -17,7 +17,8 @@ export type Department = (typeof DEPARTMENTS)[number];
 export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 // Links render as clickable hrefs, so only web URLs: `javascript:` and `data:` would pass z.url().
-const webUrl = z.url({ protocol: /^https?$/ });
+// The pattern carries the same rule into /schema.json, which would otherwise say only `format: uri`.
+const webUrl = z.url({ protocol: /^https?$/ }).meta({ pattern: '^https?://' });
 const nonblankText = z.string().min(1).regex(/\S/, 'Use text with at least one non-whitespace character.');
 
 // The ingest script fills unknown fields with "TODO …"; a published entry must not keep one.
@@ -38,7 +39,7 @@ export const entrySchema = z
     // `description` is the Markdown body of the file, not a frontmatter field.
 
     // Alternative names or short phrases for an exact catalogue search.
-    searchAliases: z.array(z.string().trim().min(1)).optional(),
+    searchAliases: z.array(z.string().trim().min(1).meta({ pattern: '\\S' })).optional(),
 
     // Who & where
     authors: z.array(nonblankText).min(1, 'List at least one author.'),
