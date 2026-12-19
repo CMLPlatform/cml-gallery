@@ -41,10 +41,11 @@ async function openPage(t, options = {}) {
   page.setDefaultTimeout(5000);
   page.setDefaultNavigationTimeout(15000);
   if (options.javaScriptEnabled === false) noScript.add(page);
-  // An inline script or style without a hash in the policy fails the test that loaded it.
+  // An inline script or style without a hash in the policy fails the test that loaded it,
+  // popups included: they share the page's context.
   const violations = [];
-  await page.exposeFunction('reportCspViolation', (violation) => violations.push(violation));
-  await page.addInitScript(() =>
+  await page.context().exposeFunction('reportCspViolation', (violation) => violations.push(violation));
+  await page.context().addInitScript(() =>
     addEventListener('securitypolicyviolation', (event) =>
       reportCspViolation(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'} in ${event.sourceFile}:${event.lineNumber}`),
     ),

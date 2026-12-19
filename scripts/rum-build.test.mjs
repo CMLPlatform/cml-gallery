@@ -10,27 +10,76 @@ const root = fileURLToPath(new URL('..', import.meta.url));
 const cli = join(root, 'node_modules/astro/bin/astro.mjs');
 const rumHash = cspHash(readFileSync(join(root, 'src/scripts/rum.js'), 'utf8'));
 
-function policies(html) {
-  return [...html.matchAll(/<meta http-equiv="content-security-policy" content="([^"]*)"/g)].map(
-    ([, content]) =>
-      new Map(
-        content
-          .split(';')
-          .map((directive) => directive.trim().split(/\s+/))
-          .filter(([name]) => name)
-          .map(([name, ...sources]) => [name, sources]),
-      ),
+const hashSource = /^'sha256-[A-Za-z0-9+/]+=*'$/;
+const fixedDirectives = {
+  'default-src': ["'none'"],
+  'img-src': ["'self'"],
+  'font-src': ["'self'"],
+  'form-action': ["'none'"],
+  'base-uri': ["'none'"],
+  'require-trusted-types-for': ["'script'"],
+  'trusted-types': ["'none'"],
+  'upgrade-insecure-requests': [],
+  'style-src-attr': ["'unsafe-inline'"],
+};
+
+function attributes(tag) {
+  return Object.fromEntries(
+    [...tag.matchAll(/([^\s"'<>/=]+)(?:\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+)))?/g)]
+      .slice(1)
+      .map(([, name, ...values]) => [name.toLowerCase(), values.find((value) => value !== undefined) ?? '']),
   );
 }
 
-function assertHead(page, html) {
+function policies(html) {
+  return [...html.matchAll(/<meta\b[^>]*>/gi)]
+    .filter(([tag]) => attributes(tag)['http-equiv']?.toLowerCase() === 'content-security-policy')
+    .map(({ 0: tag, index }) => ({ index, content: attributes(tag).content ?? '' }));
+}
+
+function parsePolicy(page, content) {
+  const policy = new Map();
+  for (const directive of content.split(';')) {
+    const [name, ...sources] = directive.trim().split(/\s+/).filter(Boolean);
+    if (!name) continue;
+    assert.ok(!policy.has(name.toLowerCase()), `${page}: duplicate ${name}`);
+    policy.set(name.toLowerCase(), sources);
+  }
+  return policy;
+}
+
+function inlineBodies(html, element) {
+  return [...html.matchAll(new RegExp(`<${element}\\b([^>]*)>([\\s\\S]*?)</${element}\\s*>`, 'gi'))].map(([, attrs, body]) => ({
+    attrs: attributes(`<${element}${attrs}>`),
+    body,
+  }));
+}
+
+// Classic and module scripts run; JSON and other data blocks do not, so they need no hash.
+const runs = ({ type = '' }) => /^(|module|(text|application)\/(x-)?(javascript|ecmascript))$/i.test(type.trim());
+
+function assertHead(page, html, endpointOrigin) {
   const found = policies(html);
   assert.equal(found.length, 1, `${page}: exactly one CSP meta`);
-  const [policy] = found;
-  assert.deepEqual(policy.get('default-src'), ["'none'"], page);
-  assert.ok(policy.get('script-src')?.length, `${page}: script-src`);
-  assert.ok(!policy.get('script-src').includes("'unsafe-inline'"), `${page}: inline scripts need a hash`);
-  assert.ok(!policy.get('style-src').includes("'unsafe-inline'"), `${page}: inline styles need a hash`);
+  const headEnd = html.search(/<\/head\s*>/i);
+  assert.ok(headEnd > found[0].index, `${page}: CSP meta sits in the head`);
+  const policy = parsePolicy(page, found[0].content);
+
+  const expected = { ...fixedDirectives, ...(endpointOrigin && { 'connect-src': [endpointOrigin] }) };
+  assert.deepEqual([...policy.keys()].sort(), [...Object.keys(expected), 'script-src', 'style-src'].sort(), `${page}: directive names`);
+  for (const [name, sources] of Object.entries(expected)) assert.deepEqual(policy.get(name), sources, `${page}: ${name}`);
+  for (const name of ['script-src', 'style-src']) {
+    const [self, ...hashes] = policy.get(name);
+    assert.equal(self, "'self'", `${page}: ${name} starts with 'self'`);
+    for (const source of hashes) assert.match(source, hashSource, `${page}: ${name} holds only 'self' and hashes`);
+  }
+
+  for (const [element, directive] of [['script', 'script-src'], ['style', 'style-src']]) {
+    for (const { attrs, body } of inlineBodies(html, element)) {
+      if (element === 'script' && ('src' in attrs || !runs(attrs))) continue;
+      assert.ok(policy.get(directive).includes(`'${cspHash(body)}'`), `${page}: inline <${element}> hash missing from ${directive}: ${body.slice(0, 60)}`);
+    }
+  }
 
   const canonical = [...html.matchAll(/<link rel="canonical" href="([^"]*)"/g)].map(([, url]) => url);
   const ogUrl = [...html.matchAll(/<meta property="og:url" content="([^"]*)"/g)].map(([, url]) => url);
@@ -65,12 +114,10 @@ test('built pages carry one CSP and canonical link, add RUM only when enabled, a
       const pages = readdirSync(output, { recursive: true }).filter((page) => page.endsWith('.html'));
       assert.ok(pages.includes('index.html') && pages.includes('404.html'), pages.join(', '));
       for (const page of pages) {
-        const policy = assertHead(page, readFileSync(join(output, page), 'utf8'));
+        const policy = assertHead(page, readFileSync(join(output, page), 'utf8'), endpoint && new URL(endpoint).origin);
         if (endpoint) {
-          assert.deepEqual(policy.get('connect-src'), ['https://rum.example.org'], page);
           assert.ok(policy.get('script-src').includes(`'${rumHash}'`), `${page}: RUM script hash`);
         } else {
-          assert.equal(policy.get('connect-src'), undefined, page);
           assert.ok(!policy.get('script-src').includes(`'${rumHash}'`), page);
         }
       }
@@ -86,4 +133,13 @@ test('built pages carry one CSP and canonical link, add RUM only when enabled, a
   } finally {
     rmSync(output, { recursive: true, force: true });
   }
+});
+
+test('sources inlined raw into a <script> cannot close it early', () => {
+  const sources = readdirSync(join(root, 'src'), { recursive: true }).filter((file) => file.endsWith('.astro'));
+  const raw = sources.flatMap((file) =>
+    [...readFileSync(join(root, 'src', file), 'utf8').matchAll(/from\s+['"]([^'"]+)\?raw['"]/g)].map(([, path]) => join(root, 'src', file, '..', path)),
+  );
+  assert.ok(raw.length >= 3, raw.join(', '));
+  for (const path of raw) assert.doesNotMatch(readFileSync(path, 'utf8'), /<\/script/i, path);
 });
