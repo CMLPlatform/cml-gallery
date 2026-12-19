@@ -571,3 +571,13 @@ test('a README excerpt becomes inert text in the draft body', () => {
     assert.ok(!unescaped(body), body);
   }
 });
+
+test('a CITATION.cff DOI given only under identifiers is read', () => {
+  const cff = (identifiers) => `cff-version: 1.2.0\ntitle: x\nidentifiers: ${JSON.stringify(identifiers)}\n`;
+  assert.equal(parseCitationCff(cff([{ type: 'url', value: 'https://x' }, { type: 'doi', value: 'https://doi.org/10.5281/ZENODO.9' }])).doi, '10.5281/zenodo.9');
+  assert.equal(parseCitationCff(cff([{ type: 'doi', value: '10.5281/zenodo.8' }])).doi, '10.5281/zenodo.8');
+  assert.equal(parseCitationCff(`doi: 10.5281/zenodo.1\n${cff([{ type: 'doi', value: '10.5281/zenodo.2' }])}`).doi, '10.5281/zenodo.1');
+  for (const identifiers of [null, 'doi', [null, { type: 'doi' }, { type: 'doi', value: 7 }]]) {
+    assert.equal(parseCitationCff(cff(identifiers)).doi, undefined);
+  }
+});

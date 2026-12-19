@@ -117,7 +117,7 @@ export function bareDoi(text) {
   return typeof text === 'string' ? /\b(10\.\d{4,9}\/[^\s"'<>]+)/.exec(text)?.[1] : undefined;
 }
 
-/** Authors and DOI from a CITATION.cff: `authors:` names and the top-level `doi:`. */
+/** Authors and DOI from a CITATION.cff: `authors:` names and the top-level `doi:`, else the first DOI under `identifiers:`. */
 export function parseCitationCff(text) {
   let cff;
   try {
@@ -133,7 +133,10 @@ export function parseCitationCff(text) {
           .filter((name) => typeof name === 'string' && name.trim()).join(' '),
     )
     .filter(Boolean);
-  return { authors, doi: bareDoi(cff?.doi) };
+  const doi = bareDoi(cff?.doi) ?? [cff?.identifiers ?? []].flat()
+    .map((id) => id?.type === 'doi' ? bareDoi(id.value) : undefined)
+    .find(Boolean);
+  return { authors, doi };
 }
 
 /** Authors and DOI from CodeMeta; malformed values and contribution roles supply no author name. */
