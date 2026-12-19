@@ -148,7 +148,12 @@ test('approved previews exist locally, match declared dimensions and fit the med
       assert.ok(file.byteLength < 200 * 1024, `${preview.path} is larger than 200 KiB`);
       for (const variant of ['.webp', '-800w.webp']) {
         const webp = preview.path.replace(/\.png$/, variant);
-        const sibling = await readFile(new URL(`../public/${webp}`, import.meta.url)).catch(() => assert.fail(`${webp} is missing: run node scripts/preview-webp.mjs`));
+        const sibling = await readFile(new URL(`../public/${webp}`, import.meta.url)).catch(() => undefined);
+        if (!preview.showOnPage) {
+          assert.equal(sibling, undefined, `${webp} ships but the page shows no preview: delete it`);
+          continue;
+        }
+        assert.ok(sibling, `${webp} is missing: run node scripts/preview-webp.mjs`);
         assert.equal(sibling.subarray(8, 12).toString(), 'WEBP', `${webp} is not a WebP file`);
         assert.ok(sibling.byteLength < 64 * 1024, `${webp} is larger than 64 KiB`);
       }
