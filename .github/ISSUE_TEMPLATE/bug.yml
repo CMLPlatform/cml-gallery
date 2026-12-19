@@ -5,8 +5,8 @@ body:
   - type: markdown
     attributes:
       value: >-
-        Report a security problem as [SECURITY.md](https://github.com/CMLPlatform/cml-gallery/blob/main/SECURITY.md)
-        says, not here. A problem in a listed project's own software or data goes to that project.
+        Report a security problem privately, as [SECURITY.md](https://github.com/CMLPlatform/cml-gallery/blob/main/SECURITY.md)
+        describes. Don't file it here. A problem in a listed project's own software or data goes to that project.
   - type: input
     id: url
     attributes:

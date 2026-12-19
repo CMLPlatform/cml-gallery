@@ -4,5 +4,5 @@ contact_links:
     url: https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md
     about: A new listing is one file in a pull request. CONTRIBUTING.md explains how.
   - name: Report a vulnerability
-    url: https://github.com/CMLPlatform/cml-gallery/security/advisories/new
-    about: Privately, as SECURITY.md says.
+    url: https://github.com/CMLPlatform/cml-gallery/security/policy
+    about: Read the security policy first. It says how to report privately. Put no details in a public issue.
