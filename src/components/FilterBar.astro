@@ -15,7 +15,7 @@ const { departments, types, tags } = Astro.props;
     <button type="button" data-type-choice="" aria-pressed="true">All types</button>
     {types.map(({ value, label, count }) => (
       <button type="button" data-type-choice={value} aria-pressed="false">
-        <span class="type-label">{label}</span> <span class="type-total" aria-hidden="true">{count}</span>
+        <span class="type-label">{label}</span> <span class="type-total" aria-hidden="true">{count}</span><span class="sr-only type-count"></span>
       </button>
     ))}
   </div>
@@ -57,6 +57,7 @@ const { departments, types, tags } = Astro.props;
                   <input type="checkbox" name="tags" value={tag} />
                   <span class="topic-name">{topicLabel(tag)}</span>
                   <span class="topic-total" aria-hidden="true"></span>
+                  <span class="sr-only topic-count"></span>
                 </label>
               ))}
             </div>
