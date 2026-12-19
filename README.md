@@ -56,7 +56,7 @@ Each week, Copier checks for a new project-template tag. It opens a pull request
 when it can apply the update. With the default GitHub token, an update that
 changes a workflow opens an issue with instructions for applying it locally.
 
-To automate workflow changes too, follow the [update App setup](https://github.com/simonvanlierde/project-templates/blob/v0.17.0/docs/updates.md#the-update-app).
+To automate workflow changes too, follow the [update App setup](https://github.com/simonvanlierde/project-templates/blob/v0.19.0/docs/updates.md#the-update-app).
 In this repository, create the `copier-update` environment under Settings →
 Environments and restrict deployment branches to `main` before adding the
 App credentials. Enable the App only for template releases you trust. Workflows
