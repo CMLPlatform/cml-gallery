@@ -591,3 +591,12 @@ test('main drafts a repo through the real GitHub client when its README is absen
   assert.ok(requests.some(({ path }) => path === '/repos/CMLPlatform/r9lab/readme'));
   for (const { path, signal } of requests) assert.ok(signal instanceof AbortSignal, path);
 });
+
+test('a timed-out GitHub request names its path', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'gh-'));
+  t.after(() => rm(dir, { recursive: true }));
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  });
+  await assert.rejects(main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} }), /GitHub request timed out after 30 s: \/search\/repositories\?q=/);
+});

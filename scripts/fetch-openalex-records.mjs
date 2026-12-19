@@ -126,6 +126,8 @@ async function fetchWorks() {
     const res = await fetch(url, {
       headers: { 'User-Agent': 'cml-gallery-ingest (https://github.com/CMLPlatform/cml-gallery)' },
       signal: AbortSignal.timeout(30_000),
+    }).catch((error) => {
+      throw error?.name === 'TimeoutError' ? new Error(`OpenAlex request timed out after 30 s: ${url}`, { cause: error }) : error;
     });
     if (!res.ok) throw new Error(`OpenAlex ${res.status} on page ${page}: ${await res.text()}`);
     const body = await res.json();

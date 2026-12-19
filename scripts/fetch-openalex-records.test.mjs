@@ -324,3 +324,12 @@ test('main pages OpenAlex with a request timeout', async (t) => {
   assert.equal(signals.length, 1);
   assert.ok(signals[0] instanceof AbortSignal);
 });
+
+test('a timed-out OpenAlex request names its URL', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  t.after(() => rm(dir, { recursive: true }));
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  });
+  await assert.rejects(main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} }), /OpenAlex request timed out after 30 s: https:\/\/api\.openalex\.org\/works\?.*page=1/);
+});
