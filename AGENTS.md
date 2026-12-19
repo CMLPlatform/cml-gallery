@@ -1,20 +1,25 @@
 # AGENTS.md
 
-Notes for coding agents working on cml-gallery. The `justfile` holds the repo-wide
-commands; `just` lists them.
+Rules for anyone editing cml-gallery that the code does not show. `just` lists the
+repo-wide commands.
 
-## Check
+## Commands
 
-Run `just check` before you call a change done. It runs lint, Astro check, the unit
-tests and the build. `just hooks` runs the repository and workflow checks from
-`.pre-commit-config.yaml`. Lefthook installs the local git hooks; don't run
-`prek install`.
+- `just check`: lint, Astro check, all tests, the build and the search check. Run it
+  before you call a change done.
+- `just hooks`: the repository and workflow checks in `.pre-commit-config.yaml`.
+- `pnpm test`: all tests. `pnpm run test:unit` skips the slow `*-build.test.mjs`
+  files, which run full Astro builds.
 
-## Test
+`pnpm install` installs the git hooks through lefthook. Don't run `prek install`.
 
-`pnpm test` runs the unit tests. The browser checks are in the README's "Run locally".
+## Browser checks
 
-## Docs
+`pnpm run test:a11y` and `scripts/gallery-ui.mjs` test whatever is in `dist/`, so run
+`pnpm run build` first.
 
-`README.md` holds setup and maintainer notes. `CONTRIBUTING.md` says how to add a
-project entry. Record user-facing changes under `## Unreleased` in `CHANGELOG.md`.
+## Entries
+
+Project entries are data that a maintainer reviews before merge. An entry the project
+team has not agreed to, or one with TODO placeholders, needs `draft: true`: drafts stay
+out of the built site. `CONTRIBUTING.md` says how to add one.
