@@ -25,12 +25,14 @@ import { gzipSync } from 'node:zlib';
 // script, set the limit to the printed value plus about 15%, and say why in the commit body.
 // Home HTML also gets `perProject` bytes for each record in projects.json (a row is about
 // 250 B gzip), so adding projects does not need a budget change.
+// The HTML limits include about 800 B for a content security policy meta tag: its hashes
+// do not compress.
 export const budgets = {
   home: { total: 207_200, html: 4_700, perProject: 300, css: 7_100, js: 7_500, images: 7_600, fonts: 180_400 },
-  project: { total: 196_800, html: 5_500, css: 6_200, js: 900, images: 5_900, fonts: 180_400 },
-  'project with preview': { total: 257_400, html: 5_200, css: 6_200, js: 900, images: 64_900, fonts: 180_400 },
-  trail: { total: 189_800, html: 5_300, css: 3_700, js: 0, images: 500, fonts: 180_400 },
-  404: { total: 187_300, html: 2_900, css: 3_700, js: 0, images: 500, fonts: 180_400 },
+  project: { total: 197_700, html: 6_400, css: 6_200, js: 900, images: 5_900, fonts: 180_400 },
+  'project with preview': { total: 258_200, html: 6_000, css: 6_200, js: 900, images: 64_900, fonts: 180_400 },
+  trail: { total: 190_700, html: 6_200, css: 3_700, js: 0, images: 500, fonts: 180_400 },
+  404: { total: 188_100, html: 3_700, css: 3_700, js: 0, images: 500, fonts: 180_400 },
 };
 const kinds = ['html', 'css', 'js', 'images', 'fonts'];
 const base = '/cml-gallery/';
