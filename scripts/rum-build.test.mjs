@@ -66,7 +66,11 @@ function assertHead(page, html, endpointOrigin) {
   const policy = parsePolicy(page, found[0].content);
 
   const expected = { ...fixedDirectives, ...(endpointOrigin && { 'connect-src': [endpointOrigin] }) };
-  assert.deepEqual([...policy.keys()].sort(), [...Object.keys(expected), 'script-src', 'style-src'].sort(), `${page}: directive names`);
+  // An entry that embeds a frame adds the frame's origin, and only that.
+  const frames = policy.get('frame-src');
+  for (const source of frames ?? []) assert.match(source, /^https:\/\/[^/'*]+$/, `${page}: frame-src holds only https origins`);
+  const names = [...Object.keys(expected), 'script-src', 'style-src', ...(frames ? ['frame-src'] : [])];
+  assert.deepEqual([...policy.keys()].sort(), names.sort(), `${page}: directive names`);
   for (const [name, sources] of Object.entries(expected)) assert.deepEqual(policy.get(name), sources, `${page}: ${name}`);
   for (const name of ['script-src', 'style-src']) {
     const [self, ...hashes] = policy.get(name);
