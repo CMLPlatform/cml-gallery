@@ -19,21 +19,18 @@ All notable changes to the gallery are recorded here. The format follows
   #32, #33, #45).
 - A weekly pull request of draft entries from `CMLPlatform` repositories with
   the `cml-showcase` topic and from CML records on Zenodo, found through
-  OpenAlex (#32).
+  OpenAlex (#32). It reads every result page, refuses incomplete provider
+  results, ignores malformed CodeMeta authors and checks each draft against
+  the entry schema before it writes it (#30, #46).
 - Optional browser telemetry, off unless `PUBLIC_RUM_ENDPOINT` is set at build
   time. See [docs/browser-telemetry.md](docs/browser-telemetry.md) (#26).
 - A script that finds project icons and preview images for a maintainer to
   review (#45).
 - Browser checks in Chromium and Firefox in CI, next to the axe accessibility
   checks (#45).
-
-### Changed
-
-- pnpm replaces npm for installs, CI and ingestion (#27).
-- Repository checks and weekly updates now come from the project template (#35).
-
-### Fixed
-
-- Ingestion no longer stops on malformed CodeMeta authors (#30).
-- Ingestion reads every result page, refuses incomplete provider results, and
-  validates each draft before it writes it (#46).
+- Repository checks and weekly template updates from the project template
+  (#35).
+- A security policy, a code of conduct, issue forms and a pull request
+  template.
+- A description of how the site is built, in
+  [docs/architecture.md](docs/architecture.md).
