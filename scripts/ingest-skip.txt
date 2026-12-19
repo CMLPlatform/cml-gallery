@@ -7,3 +7,6 @@
 10.5281/zenodo.17831951
 10.5281/zenodo.17832105
 10.5281/zenodo.18334277
+
+# A single supplementary spreadsheet: its only CML link is a raw-affiliation match.
+10.5281/zenodo.24834121
