@@ -63,7 +63,7 @@ export const entrySchema = z
         demo: webUrl.optional(),
         docs: webUrl.optional(),
         paper: webUrl.optional(),
-        image: z.string().optional(),
+        image: z.union([webUrl, z.string().regex(/^\/(?!\/)/, 'Use a web URL or a path under /public.')]).optional(),
       })
       .default({}),
 

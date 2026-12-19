@@ -79,3 +79,12 @@ it('published entries keep only distinct links to other published entries, in so
     ],
   );
 });
+
+it('a link image is a web URL or a root-relative path under /public', () => {
+  for (const image of ['https://example.org/preview.png', '/images/preview.png']) {
+    assert.ok(entrySchema.safeParse(entry({ image })).success, image);
+  }
+  for (const image of ['images/preview.png', 'javascript:alert(1)', '//example.org/preview.png']) {
+    assert.equal(entrySchema.safeParse(entry({ image })).success, false, image);
+  }
+});
