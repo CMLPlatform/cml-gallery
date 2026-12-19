@@ -135,6 +135,11 @@ it('the collection loads top-level entry files only, so every id is a slug', () 
   }
 });
 
+it('the projects collection loads files through ENTRY_FILES', () => {
+  const config = readFileSync(new URL('../content.config.ts', import.meta.url), 'utf8');
+  assert.match(config, /glob\(\{ pattern: ENTRY_FILES, base: '\.\/src\/content\/projects' \}\)/);
+});
+
 it('a summary may be 160 characters long, not 161', () => {
   assert.ok(entrySchema.safeParse({ ...entry({}), summary: 'x'.repeat(SUMMARY_MAX) }).success);
   const long = { ...entry({}), summary: 'x'.repeat(SUMMARY_MAX + 1) };
