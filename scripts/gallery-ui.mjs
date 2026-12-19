@@ -41,7 +41,18 @@ async function openPage(t, options = {}) {
   page.setDefaultTimeout(5000);
   page.setDefaultNavigationTimeout(15000);
   if (options.javaScriptEnabled === false) noScript.add(page);
-  t.after(() => page.close());
+  // An inline script or style without a hash in the policy fails the test that loaded it.
+  const violations = [];
+  await page.exposeFunction('reportCspViolation', (violation) => violations.push(violation));
+  await page.addInitScript(() =>
+    addEventListener('securitypolicyviolation', (event) =>
+      reportCspViolation(`${event.effectiveDirective} blocked ${event.blockedURI || 'inline'} in ${event.sourceFile}:${event.lineNumber}`),
+    ),
+  );
+  t.after(async () => {
+    await page.close();
+    assert.deepEqual(violations, [], 'Content-Security-Policy violations');
+  });
   return page;
 }
 
