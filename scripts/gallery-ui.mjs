@@ -803,7 +803,8 @@ test('research figures, their provenance, and research trails work without JavaS
   await openIndex(page);
   await page.getByRole('link', { name: 'See the laptop teardown', exact: true }).click();
   assert.equal(new URL(page.url()).hash, '#teardown');
-  assert.ok(await page.getByText('Cooling fan', { exact: true }).isVisible());
+  // The click resolves once the next page commits, before its body has rendered.
+  await page.getByText('Cooling fan', { exact: true }).waitFor();
   assert.equal(await page.locator('#teardown a').getAttribute('href'), 'https://app.r9lab.io/products/464');
   await page.getByRole('region', { name: 'Related projects' }).getByRole('link', { name: 'r9cam', exact: true }).click();
   assert.equal(new URL(page.url()).pathname, new URL('projects/r9cam/', root).pathname);
@@ -1644,7 +1645,7 @@ test('AI4IE’s methods map is discoverable in filtered results and preserves th
   assert.equal(peekUrl.hash, '#project-preview');
   await peek.click();
   assert.equal(new URL(page.url()).hash, '#project-preview');
-  assert.ok(await page.locator('#project-preview').isVisible());
+  await page.locator('#project-preview').waitFor();
   await page.getByRole('link', { name: 'Back to results', exact: true }).click();
   assert.equal(await search(page).inputValue(), 'AI4IE');
   assert.equal(new URL(page.url()).searchParams.get('type'), 'other');
