@@ -5,7 +5,11 @@ import { readFileSync } from 'node:fs';
 import Rum from '../components/Rum.astro';
 import ThemeControl from '../components/ThemeControl.astro';
 import { contributionGuide, href } from '../lib/format';
+import { cspHash } from '../lib/csp.ts';
 import themeScript from '../scripts/theme.js?raw';
+
+// Astro emits the policy meta after this script today; the hash keeps it allowed if that changes.
+Astro.csp?.insertScriptHash(cspHash(themeScript));
 
 interface Props {
   title: string;

@@ -45,6 +45,13 @@ async function openPage(t, options = {}) {
   return page;
 }
 
+// Through the CSSOM: the policy blocks the <style> element page.addStyleTag would inject.
+function setTextSize(page, size = '200%') {
+  return page.evaluate((value) => {
+    document.documentElement.style.fontSize = value;
+  }, size);
+}
+
 async function openIndex(page, query = '') {
   const url = new URL(root);
   url.search = query;
@@ -571,7 +578,7 @@ test('slow search enhancement preserves catalogue position, including shared fil
     let beforeRegister;
     try {
       await heading.waitFor();
-      if (enlarged) await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+      if (enlarged) await setTextSize(page);
       // Firefox can hold fonts.ready until the paused module has run.
       await heading.evaluate((element) => {
         const font = ({ fontWeight, fontSize, fontFamily }) => `${fontWeight} ${fontSize} ${fontFamily}`;
@@ -1009,9 +1016,8 @@ test('filter panels send zero matches to the catalogue recovery', async (t) => {
 
 test('catalogue search and scenario controls have room at 200% text', async (t) => {
   const page = await openPage(t);
-  const enlarged = ':root { font-size: 200%; }';
   await openIndex(page, '?q=recycling&tags=circular-economy');
-  await page.addStyleTag({ content: enlarged });
+  await setTextSize(page);
   const input = await search(page).boundingBox();
   const clear = await page.getByRole('button', { name: 'Clear search', exact: true }).boundingBox();
   const filters = await page.getByRole('button', { name: 'More filters', exact: true }).boundingBox();
@@ -1022,7 +1028,7 @@ test('catalogue search and scenario controls have room at 200% text', async (t) 
   for (const width of [390, 960]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto(new URL('projects/ramascene/', root).href);
-    await page.addStyleTag({ content: enlarged });
+    await setTextSize(page);
     const picker = page.getByRole('combobox', { name: 'Explore a region' });
     await picker.waitFor();
     assert.ok((await picker.boundingBox()).width >= 240, `The selected region has room at ${width}px`);
@@ -1074,7 +1080,7 @@ test('the mobile sheet has one vertical scroll area at short and tall sizes', as
   for (const [width, height, enlarged] of [[320, 256, true], [390, 844, false]]) {
     const page = await openPage(t, { viewport: { width, height } });
     await openIndex(page);
-    if (enlarged) await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+    if (enlarged) await setTextSize(page);
     await page.getByRole('button', { name: 'More filters', exact: true }).click();
     const sheet = page.getByRole('dialog', { name: 'More filters' });
     const owners = await sheet.evaluate((dialog) =>
@@ -1091,7 +1097,7 @@ test('short phone filter dialog keeps fields and actions usable at enlarged text
   for (const textSize of ['125%', '200%']) {
     const page = await openPage(t, { viewport: { width: 320, height: 256 } });
     await openIndex(page);
-    await page.addStyleTag({ content: `html { font-size: ${textSize}; }` });
+    await setTextSize(page, textSize);
     await page.getByRole('button', { name: 'More filters', exact: true }).click();
     const panel = page.getByRole('dialog', { name: 'More filters' });
     const department = panel.getByRole('combobox', { name: 'Department' });
@@ -1151,7 +1157,7 @@ test('enlarged mobile topic search is not clipped by the filter sheet', async (t
     await t.test(`${width} × ${height}`, async (t) => {
       const page = await openPage(t, { viewport: { width, height } });
       await openIndex(page, '?q=r9&tags=lifecycle-assessment');
-      await page.addStyleTag({ content: 'html { font-size: 200%; }' });
+      await setTextSize(page);
       await page.getByRole('button', { name: 'More filters', exact: true }).click();
       const sheet = page.getByRole('dialog', { name: 'More filters' });
       const input = sheet.getByRole('searchbox', { name: 'Find a topic' });
@@ -1208,7 +1214,7 @@ test('topic search can be cleared in place without dropping a selected topic', a
 test('enlarged active filters show full labels at 320 pixels', async (t) => {
   const page = await openPage(t, { viewport: { width: 320, height: 844 } });
   await openIndex(page, '?dept=Industrial%20Ecology&tags=circular-economy,input-output-analysis');
-  await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+  await setTextSize(page);
   const facets = page.getByRole('group', { name: 'Active filters' });
   const labels = await facets.locator('button span').evaluateAll((spans) =>
     spans.map((span) => ({ text: span.textContent, fits: span.scrollWidth <= span.clientWidth + 1 })),
@@ -1223,7 +1229,7 @@ test('the active-filter pager updates when text is enlarged without resizing the
   for (const [width, tags] of [[320, 'circular-economy,open-data'], [390, 'grafana,brightway']]) {
     const page = await openPage(t, { viewport: { width, height: 844 } });
     await openIndex(page, `?tags=${tags}`);
-    await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+    await setTextSize(page);
     const pager = page.getByRole('button', { name: 'See more active filters', exact: true });
     await pager.waitFor({ timeout: 5000 });
     await pager.press('Enter');
@@ -1237,7 +1243,7 @@ test('an unlisted URL filter remains removable without overtaking the enlarged l
   const page = await openPage(t, { viewport: { width: 320, height: 844 } });
   const topic = 'unlisted' + 'x'.repeat(208);
   await openIndex(page, `?tags=circular-economy,${topic}`);
-  await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+  await setTextSize(page);
   const chip = page.getByRole('button', { name: `Remove topic: Unlisted: ${topic} (no projects)`, exact: true });
   const chipBounds = await chip.boundingBox();
   assert.ok(chipBounds && chipBounds.height < 160, 'An unavailable value must not expand the chip lane');
@@ -1780,7 +1786,7 @@ test('phone users can discover active filters beyond the first row edge', async 
   assert.equal(await facets.evaluate((element) => element.scrollLeft), 0);
   await more.press('Enter');
   assert.ok(await facets.evaluate((element) => element.scrollLeft) > 0);
-  await page.addStyleTag({ content: ':root { font-size: 200%; }' });
+  await setTextSize(page);
   await page.setViewportSize({ width: 321, height: 680 });
   assert.ok(await facets.evaluate((element) => element.clientWidth) > 44, 'The chip region stays usable at enlarged text');
   await assertNoOverflow(page);
