@@ -287,6 +287,27 @@ test('Zenodo GitHub releases match the listed repo and draft once per unlisted r
   }
 });
 
+test('only versioned software titles count as GitHub releases', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const record = (n, title, type) => work({ id: `https://openalex.org/W${n}`, doi: `https://doi.org/10.5281/zenodo.${n}`, title, type });
+  const lines = [];
+  const result = await main({
+    outDir: dir, skipFile: join(dir, 'none.txt'), log: (line) => lines.push(line),
+    works: async () => [
+      record(401, 'A/B: something', 'dataset'),
+      record(402, 'A/B: something else', 'dataset'),
+      record(403, 'Owner/tool: v2.0.0', 'software'),
+      record(404, 'Owner/tool: v1.0.0', 'software'),
+      record(405, 'Owner/notes: draft', 'software'),
+    ],
+  });
+  assert.deepEqual(result, { written: 4, skipped: 1 });
+  assert.deepEqual((await readdir(dir)).sort(), ['a-b-something-else.md', 'a-b-something.md', 'owner-notes-draft.md', 'owner-tool.md']);
+  assert.match(await readFile(join(dir, 'owner-tool.md'), 'utf8'), /doi: "10\.5281\/zenodo\.403"/); // the first listed, newest, wins
+  assert.ok(lines.includes('  skip  10.5281/zenodo.404 (a newer release of Owner/tool is drafted in this run)'), lines.join('\n'));
+});
+
 test('main pages OpenAlex with a request timeout', async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'oa-'));
   t.after(() => rm(dir, { recursive: true }));

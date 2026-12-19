@@ -59,6 +59,14 @@ export function abstractText(index) {
   return [...words].sort(([a], [b]) => a - b).map(([, word]) => word).join(' ').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * The `owner/repo` of a Zenodo GitHub release, which Zenodo titles `owner/repo: vX`, else undefined.
+ * Only software records with a version after the colon count, so a dataset titled `A/B: …` is not one.
+ */
+export function releaseRepo(work) {
+  return work?.type === 'software' ? /^([\w.-]+\/[\w.-]+): v?\d/i.exec(work.title?.trim() ?? '')?.[1] : undefined;
+}
+
 /** The draft entry's frontmatter fields, validated against the site's schema. */
 export function toEntryFields(input) {
   const work = workMetadata.parse(input);
@@ -159,8 +167,8 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
       skipped++;
       continue;
     }
-    // Zenodo's GitHub integration titles each release `owner/repo: vX`: one slug and repo per release series.
-    const release = /^([\w.-]+\/[\w.-]+): /.exec(title)?.[1];
+    // One slug and repo per release series.
+    const release = releaseRepo(work);
     // Zenodo versions have different DOIs. Keep the fallback path tied to the title.
     const slug = slugify(release ?? title) || `openalex-${createHash('sha256').update(title.toLowerCase()).digest('hex').slice(0, 16)}`;
     const file = join(outDir, `${slug}.md`);
@@ -170,9 +178,11 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
         ? 'an entry already has this DOI'
         : release && repositories.has(normalizeRepoUrl(`https://github.com/${release}`))
           ? 'an entry already links to its repository'
-          : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
-          ? 'this project slug or filename is already taken'
-          : null;
+          : release && planned.has(file)
+            ? `a newer release of ${release} is drafted in this run` // OpenAlex lists newest first
+            : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
+              ? 'this project slug or filename is already taken'
+              : null;
     if (reason) {
       log(`  skip  ${doi} (${reason})`);
       skipped++;
