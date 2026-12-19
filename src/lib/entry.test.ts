@@ -28,7 +28,7 @@ const entry = (links: Record<string, string>) => ({
 it('links accept web URLs only', () => {
   assert.ok(entrySchema.safeParse(entry({ repo: 'https://github.com/CMLPlatform/r9lab' })).success);
   assert.ok(entrySchema.safeParse(entry({ docs: 'http://example.org' })).success);
-  for (const url of ['javascript:alert(1)', 'data:text/html,x', 'ftp://example.org']) {
+  for (const url of ['javascript:alert(1)', 'data:text/html,x', 'ftp://x.org', 'HTTPS://x.org', ' https://x.org']) {
     assert.equal(entrySchema.safeParse(entry({ demo: url })).success, false, url);
   }
 });

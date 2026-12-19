@@ -98,3 +98,17 @@ it("the JSON Schema image pattern accepts and rejects the paths the build does",
   }
   assert.ok(pattern.test("/images/x.png"));
 });
+
+it("the JSON Schema web link pattern accepts and rejects the URLs the build does", () => {
+  const { links } = entryJsonSchema().properties as {
+    links: { properties: { repo: { pattern: string } } };
+  };
+  const pattern = new RegExp(links.properties.repo.pattern, "u");
+  for (const url of ["https://example.org/", "http://example.org/", "HTTPS://example.org/", " https://example.org/"]) {
+    assert.equal(
+      pattern.test(url),
+      entrySchema.safeParse({ ...data, links: { repo: url } }).success,
+      url,
+    );
+  }
+});

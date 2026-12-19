@@ -21,8 +21,12 @@ export type Department = (typeof DEPARTMENTS)[number];
 export type ProjectType = (typeof PROJECT_TYPES)[number];
 
 // Links render as clickable hrefs, so only web URLs: `javascript:` and `data:` would pass z.url().
-// The pattern carries the same rule into /schema.json, which would otherwise say only `format: uri`.
-const webUrl = z.url({ protocol: /^https?$/ }).meta({ pattern: '^https?://' });
+// The regex runs first because z.url() trims and ignores case, which `pattern` in /schema.json cannot.
+const webUrl = z
+  .string()
+  .regex(/^https?:\/\//, 'Start the URL with `https://` or `http://`.')
+  .pipe(z.url({ protocol: /^https?$/ }))
+  .meta({ format: 'uri', pattern: '^https?://' });
 const nonblankText = z.string().min(1).regex(/\S/, 'Use text with at least one non-whitespace character.');
 
 // The ingest scripts fill unknown fields with "TODO …"; a published entry must not keep one.
