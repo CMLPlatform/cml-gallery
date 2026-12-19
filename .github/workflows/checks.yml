@@ -12,11 +12,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The action installs the newest prek unless told otherwise. Dependabot cannot read
-  # this pin: keep it at the @j178/prek version in pnpm-lock.yaml, which `just hooks` runs.
-  PREK_VERSION: 0.6.1
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -31,6 +26,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The action installs the newest prek unless told otherwise. Pin it to the
+      # @j178/prek version in pnpm-lock.yaml, which `just hooks` runs and Dependabot bumps.
+      - id: prek
+        shell: bash
+        run: |
+          version=$(sed -n "s/^  '@j178\/prek@\([0-9][^']*\)':$/\1/p" pnpm-lock.yaml | sort -u)
+          if [ "$(echo "$version" | wc -w)" -ne 1 ]; then
+            echo "::error::Expected one @j178/prek version in pnpm-lock.yaml, found: $version"
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
 
       # The hook environments are cached by hand: prek-action's cache saves on any run
       # that changes .pre-commit-config.yaml, pull requests included, and has no switch
@@ -47,7 +54,7 @@ jobs:
       # Hook revs are pinned in .pre-commit-config.yaml.
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with:
-          prek-version: ${{ env.PREK_VERSION }}
+          prek-version: ${{ steps.prek.outputs.version }}
           cache: false
         env:
           # betterleaks scans staged changes only and CI stages nothing. GitHub secret
@@ -60,7 +67,7 @@ jobs:
       # It is read-only, and only this hook sees it, not every third-party hook above.
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with:
-          prek-version: ${{ env.PREK_VERSION }}
+          prek-version: ${{ steps.prek.outputs.version }}
           extra-args: zizmor --all-files
           cache: false
         env:
