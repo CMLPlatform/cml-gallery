@@ -271,3 +271,20 @@ test('the media command stages an explicit project and fails clearly on invalid 
     ({ code, stdout }) => code === 1 && /EEXIST/.test(JSON.parse(stdout).warnings[0]),
   );
 });
+
+test('crafted heads and SVG prologs are parsed in linear time', async (t) => {
+  const head = 96 * 1024;
+  const fill = (unit) => unit.repeat(Math.floor(head / unit.length));
+  for (const html of [fill('<script'), fill('<meta'), fill('<link '), `<meta "${fill('<meta ')}`, `<meta ${'a'.repeat(96_000)}>`]) {
+    const start = performance.now();
+    discover(html, site);
+    assert.ok(performance.now() - start < 2000, html.slice(0, 12));
+  }
+  const directory = await mkdtemp(join(tmpdir(), 'gallery-media-svg-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const start = performance.now();
+  const result = await stageProjectMedia(directory, { icon: site + 'icon.svg' }, async () =>
+    new Response('<!---->'.repeat(4096 / 7) + 'x', { headers: { 'content-type': 'image/svg+xml' } }));
+  assert.ok(performance.now() - start < 2000);
+  assert.deepEqual(result.warnings, ['icon: Response does not contain a supported image']);
+});
