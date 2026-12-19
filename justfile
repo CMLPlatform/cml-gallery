@@ -1,8 +1,9 @@
 default:
     @just --list
 
-# Validate gallery entries, lint, run all tests, build the Pages site and check search.
+# Check licenses, lint, validate gallery entries, run all tests, build the Pages site and check search.
 check:
+    pnpm run licenses
     pnpm run lint
     pnpm run check
     pnpm test

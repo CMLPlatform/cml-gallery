@@ -5,8 +5,8 @@ repo-wide commands.
 
 ## Commands
 
-- `just check`: lint, Astro check, all tests, the build and the search check. Run it
-  before you call a change done.
+- `just check`: the license check, lint, Astro check, all tests, the build and the search
+  check, in CI's order. Run it before you call a change done.
 - `just hooks`: the repository and workflow checks in `.pre-commit-config.yaml`.
 - `pnpm test`: all tests. `pnpm run test:unit` skips the slow `*-build.test.mjs`
   files, which run full Astro builds.
