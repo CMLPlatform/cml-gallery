@@ -26,7 +26,7 @@ it("keeps usable fields without inventing missing citation details", () => {
     readableCitation({
       title: "Water observations",
       author: [null, "Unknown", {}, { family: "Métayer" }],
-      issued: { "date-parts": [["2026"]] },
+      issued: { "date-parts": [["2026 spring"]] },
       version: null,
       publisher: " ",
     }),
@@ -58,4 +58,18 @@ it("displays a title when provider author and date fields are missing", () => {
   const reference = readableCitation({ title: "Water observations" });
   assert.deepEqual(reference?.people, []);
   assert.equal(reference?.year, undefined);
+});
+
+it("reads a CSL year given as a four-digit string", () => {
+  for (const [year, expected] of [
+    ["2024", 2024],
+    ["24", undefined],
+    [" 2024", undefined],
+  ] as const) {
+    assert.equal(
+      readableCitation({ title: "Water observations", issued: { "date-parts": [[year]] } })?.year,
+      expected,
+      year,
+    );
+  }
 });
