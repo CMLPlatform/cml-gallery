@@ -158,6 +158,10 @@ it('a published entry keeps no TODO placeholder, padded or in lower case', () =>
     assert.equal(entrySchema.safeParse({ ...entry({}), name }).success, false, name);
     assert.ok(entrySchema.safeParse({ ...entry({}), name, draft: true }).success, name);
   }
+  assert.equal(
+    entrySchema.safeParse({ ...entry({}), name: 'TODO' }).error?.issues[0]?.message,
+    'Replace the TODO placeholder in `name`, or add `draft: true` to keep the entry off the site.',
+  );
 });
 
 it('featured entries sort first, then entries by name', () => {

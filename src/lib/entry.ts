@@ -112,7 +112,7 @@ export const entrySchema = z
         ctx.addIssue({
           code: 'custom',
           path: [field],
-          message: `Replace the TODO placeholder in \`${field}\` before removing \`draft: true\`.`,
+          message: `Replace the TODO placeholder in \`${field}\`, or add \`draft: true\` to keep the entry off the site.`,
         });
       }
     }
