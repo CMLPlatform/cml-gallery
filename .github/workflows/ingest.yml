@@ -108,3 +108,16 @@ jobs:
             `draft: true`. To stop drafting a listing, add its repo (owner/name)
             or DOI to `scripts/ingest-skip.txt`. Closing this PR alone won't stop it.
           labels: ingestion, draft
+
+  notify:
+    # Scheduled runs only: without it, a failing weekly ingest goes unseen.
+    # The only job that may write issues.
+    name: "ingest: report failure"
+    needs: [draft, pull-request]
+    # A job that runs past timeout-minutes ends cancelled, not failed.
+    if: always() && github.event_name == 'schedule' && (contains(needs.*.result, 'failure') || contains(needs.*.result, 'cancelled'))
+    permissions:
+      issues: write # opens or comments on the failure issue
+    uses: $/.github/workflows/report-failure.yml
+    with:
+      title: Weekly ingest failed
