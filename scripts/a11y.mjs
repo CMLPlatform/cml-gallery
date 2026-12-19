@@ -12,6 +12,7 @@
 import { readdir } from 'node:fs/promises';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
+import { assertTrailStops, verifySteelTrail } from './steel-trail-browser.mjs';
 
 const root = process.argv[2] ?? 'http://localhost:4321/cml-gallery/';
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
@@ -49,11 +50,15 @@ async function openPage(page, path) {
 }
 
 try {
+  await verifySteelTrail(browser, root, TAGS);
   for (const colorScheme of ['light', 'dark']) {
     const context = await browser.newContext({ colorScheme, reducedMotion: 'reduce' });
     const page = await context.newPage();
     for (const path of pages) {
       await openPage(page, path);
+      if (colorScheme === 'light' && /^trails\/[^/]+\/$/.test(path)) {
+        await assertTrailStops(page);
+      }
       await audit(page, `${colorScheme} /${path}`);
     }
     for (const [width, state] of [[390, 'dialog'], [1280, 'disclosure']]) {

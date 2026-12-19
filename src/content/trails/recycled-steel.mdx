@@ -1,0 +1,82 @@
+---
+title: Recycled steel in electrical machinery
+question: What happens to modelled greenhouse gas emissions when electrical machinery uses more recycled steel?
+thread: steel-wire
+sources:
+  dataset:
+    label: Uses data from
+    name: EXIOBASE v3.3.sm, V1 (Franco Donati and Arjan de Koning, 2019)
+    url: https://doi.org/10.5281/zenodo.3533196
+  model:
+    label: Modelled with
+    name: RaMa-Scene modelling documentation
+    url: https://rama-scene.readthedocs.io/en/latest/modelling.html#settings
+  paper:
+    label: Reported in
+    name: Donati et al. (2021), sections 3.1 and 4.3
+    url: https://doi.org/10.1111/jiec.13046
+---
+
+<TrailStop title="Start with the 2011 baseline" source={props.sources.dataset}>
+
+The researchers used 2011 data from EXIOBASE to estimate emissions before
+changing the steel mix. That estimate is the baseline. This version of
+EXIOBASE tracks primary and recycled steel separately, so the model can
+change each input on its own.
+
+</TrailStop>
+
+<TrailStop title="Change the steel mix" source={props.sources.model}>
+
+In RaMa-Scene, the researchers increased secondary (recycled) steel input by
+**30%** and reduced primary steel input by **8%** for electrical machinery
+production.
+
+Why 30% more of one and only 8% less of the other? Recycled steel made up
+21% of worldwide steel use by value in the data. The researchers assumed
+the machinery industry used the same mix and that both types of steel
+cost the same. Under those assumptions, a 30% increase in the smaller
+recycled input offsets about 8% of the larger primary input.
+
+</TrailStop>
+
+<TrailStop title="Compare emissions by region" source={props.sources.paper}>
+
+<table>
+  <caption>Selected changes in total modelled greenhouse gas emissions by region</caption>
+  <thead>
+    <tr>
+      <th scope="col">Region</th>
+      <th scope="col">Change from 2011</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr><th scope="row">Rest of Europe</th><td>−0.03%</td></tr>
+    <tr><th scope="row">China</th><td>−0.02%</td></tr>
+    <tr><th scope="row">United States</th><td>+0.01%</td></tr>
+  </tbody>
+</table>
+
+The model shows slightly lower emissions in Rest of Europe and China, and
+slightly higher emissions in the United States. The figures cover emissions
+from production across each region, not just from making electrical machinery.
+They are published scenario results, not a forecast or a live calculation.
+
+</TrailStop>
+
+<TrailStop title="Read the signs">
+
+Which change in the table is closest to zero? Find one more decrease, for
+Rest of Asia and Pacific, in [section 4.3 of the paper](https://link.springer.com/article/10.1111/jiec.13046#Sec16).
+How does it compare?
+
+<details>
+  <summary>Check your reading</summary>
+
+  **One rose, one fell.** The United States was closest to zero in the table
+  (+0.01%). The paper reports a decrease of the same size for Rest of Asia
+  and Pacific (−0.01%).
+
+</details>
+
+</TrailStop>

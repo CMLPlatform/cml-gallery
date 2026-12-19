@@ -84,9 +84,28 @@ You don't need to change the site's code.
 5. **Open a pull request.** Commit your new file and open a PR. A maintainer
    reviews and merges; the site rebuilds and deploys automatically.
 
-## Adding a picture, chart, or interactive element
+## Adding a Research Trail
 
-- **A picture or static chart** works in any entry. In the Markdown text, put
+1. Copy [the recycled-steel trail](src/content/trails/recycled-steel.mdx) to a
+   new MDX file in `src/content/trails/`. Use lowercase words and hyphens
+   in the filename. For example, `material-recovery.mdx` creates
+   `/cml-gallery/trails/material-recovery/`.
+2. Replace the `title` and `question`. Remove `thread: steel-wire` to use
+   the default thread.
+3. Replace the copied stops with your own `<TrailStop title="…">` blocks.
+   Put all prose and figures inside those blocks. Leave a blank line after
+   the opening tag and before the closing tag so MDX renders the Markdown.
+4. Replace the copied sources. For each credit, add a `label`, `name`, and
+   full web `url` under `sources`. Refer to its key in the stop, for example
+   `source={props.sources.dataset}`. Cite the exact dataset version when
+   applicable. Omit the source prop on stops without a credit.
+5. Run `just check`. Start `pnpm run preview` and open the new trail at its
+   URL. Run the [browser checks](README.md#run-locally) to verify the stop list.
+   No route, template, or navigation changes are needed.
+
+## Adding media to a project entry
+
+- **A picture or static chart** works in any project entry. In the Markdown text, put
   the file next to your entry and link it relatively
   (`![describe the image](./my-project/chart.png)` for
   `src/content/projects/my-project/chart.png`); the site resizes it for you.
