@@ -1,12 +1,13 @@
 default:
     @just --list
 
-# Validate gallery entries, lint, run the unit tests and build the Pages site.
+# Validate gallery entries, lint, run all tests, build the Pages site and check search.
 check:
     pnpm run lint
     pnpm run check
     pnpm test
     pnpm run build
+    node scripts/search-eval.mjs --check
 
 # Check repository files and workflow definitions without installing Git hooks.
 hooks:
