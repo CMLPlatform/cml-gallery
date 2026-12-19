@@ -593,3 +593,19 @@ test('existing identities name an unreadable entry and skip templates for slugs'
   await writeFile(join(dir, 'broken.md'), '---\nname: [unclosed\n---\n');
   await assert.rejects(existingIdentities(dir), /broken\.md/);
 });
+
+test('main drafts a repo through the real GitHub client when its README is absent', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'gh-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url) => {
+    const path = new URL(url).pathname;
+    requests.push({ path });
+    if (path === '/search/repositories') return Response.json({ total_count: 1, incomplete_results: false, items: [repo()] });
+    return new Response('Not Found', { status: 404 });
+  });
+  const result = await main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} });
+  assert.deepEqual(result, { written: 1, skipped: 0 });
+  assert.match(await readFile(join(dir, 'r9lab.md'), 'utf8'), /_No description available/);
+  assert.ok(requests.some(({ path }) => path === '/repos/CMLPlatform/r9lab/readme'));
+});
