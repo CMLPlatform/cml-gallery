@@ -114,3 +114,9 @@ export function publishEntries<T extends ProjectEntry>(entries: T[]): T[] {
     return { ...entry, data: related.length > 0 ? { ...data, related } : data };
   });
 }
+
+/** Catalogue order: featured entries first, then by name. */
+export function byFeaturedThenName(a: ProjectEntry, b: ProjectEntry): number {
+  if (a.data.featured !== b.data.featured) return a.data.featured ? -1 : 1;
+  return a.data.name.localeCompare(b.data.name);
+}

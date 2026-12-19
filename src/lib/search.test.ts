@@ -156,8 +156,9 @@ it("uses explicit aliases only for the whole query and still prefers an exact ti
     name: "Machine learning",
     search: "a project called machine learning",
   };
-  const rank = createSearch([hub, methods, water]);
-  assert.deepEqual(rank(" MACHINE-LEARNING "), [methods, hub]);
+  const course = { name: "Machine learning course", search: "teaching material" };
+  const rank = createSearch([course, hub, methods, water]);
+  assert.deepEqual(rank(" MACHINE-LEARNING "), [methods, hub, course]);
   assert.deepEqual(rank("Machine learning", [hub, water]), [hub]);
   assert.deepEqual(rank("cafe d'IA"), [hub]);
   assert.deepEqual(rank("grade student exams with machine learning", [hub, water]), []);

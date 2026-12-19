@@ -16,3 +16,7 @@ it('DOIs compare without regard to case', () => {
   assert.equal(sameDoi('10.9999/example.abc', '10.9999/example.abd'), false);
   assert.equal(sameDoi('10.9999/example.abc', undefined), false);
 });
+
+it('DOI resolver links survive a lone surrogate', () => {
+  assert.equal(doiResolverUrl('10.1234/a\uD800b'), 'https://doi.org/10.1234/a%EF%BF%BDb');
+});

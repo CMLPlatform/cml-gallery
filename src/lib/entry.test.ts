@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 import { matchesGlob } from 'node:path';
 import { test as it } from 'node:test';
 import { parse } from 'yaml';
-import { ENTRY_FILES, entrySchema, publishEntries } from './entry.ts';
+import {
+  byFeaturedThenName,
+  ENTRY_FILES,
+  entrySchema,
+  publishEntries,
+  SUMMARY_MAX,
+} from './entry.ts';
 
 const FRONT_MATTER_FENCE = /^---$/m;
 
@@ -110,4 +116,27 @@ it('the collection loads top-level entry files only, so every id is a slug', () 
   for (const file of ['_TEMPLATE.md', '_drafts/x.md', 'archive/x.md', 'notes.txt']) {
     assert.equal(matchesGlob(file, ENTRY_FILES), false, file);
   }
+});
+
+it('a summary may be 160 characters long, not 161', () => {
+  assert.ok(entrySchema.safeParse({ ...entry({}), summary: 'x'.repeat(SUMMARY_MAX) }).success);
+  const long = { ...entry({}), summary: 'x'.repeat(SUMMARY_MAX + 1) };
+  assert.equal(entrySchema.safeParse(long).success, false);
+});
+
+it('a published entry keeps no TODO placeholder, padded or in lower case', () => {
+  for (const name of ['TODO project name', '  TODO project name', 'todo project name']) {
+    assert.equal(entrySchema.safeParse({ ...entry({}), name }).success, false, name);
+    assert.ok(entrySchema.safeParse({ ...entry({}), name, draft: true }).success, name);
+  }
+});
+
+it('featured entries sort first, then entries by name', () => {
+  const data = entrySchema.parse(entry({}));
+  const projects = [
+    { id: 'b', data: { ...data, name: 'Beta' } },
+    { id: 'c', data: { ...data, name: 'Gamma', featured: true } },
+    { id: 'a', data: { ...data, name: 'Alpha' } },
+  ];
+  assert.deepEqual(projects.sort(byFeaturedThenName).map(({ id }) => id), ['c', 'a', 'b']);
 });
