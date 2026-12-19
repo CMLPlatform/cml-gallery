@@ -8,4 +8,5 @@ pre-commit:
 pre-push:
   commands:
     test:
-      run: pnpm test
+      # The *-build tests run full Astro builds; just check and CI run them.
+      run: pnpm run test:unit
