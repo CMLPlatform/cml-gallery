@@ -7,82 +7,26 @@ file in `src/content/projects/`. A build turns those files into HTML and JSON in
 <https://cmlplatform.github.io/cml-gallery/>.
 
 ```mermaid
-flowchart LR
-  subgraph content["Content in"]
-    projects["src/content/projects/*.md, *.mdx"]
-    trails["src/content/trails/*.mdx"]
-  end
-
-  config["src/content.config.ts"]
-  entrySchema["entrySchema<br/>src/lib/entry.ts"]
-  trailSchema["trail schema<br/>(in content.config.ts)"]
-  published["publishedProjects()<br/>src/lib/projects.ts"]
-
-  projects --> config
-  trails --> config
-  config --> entrySchema
-  config --> trailSchema
-  entrySchema --> published
-
-  subgraph out["Build output"]
-    index["catalogue<br/>index.astro"]
-    projectPages["project pages<br/>projects/[slug].astro"]
-    trailPages["trail pages<br/>trails/[slug].astro"]
-    projectsJson["projects.json"]
-    schemaJson["schema.json"]
-    cslDownloads["citation downloads<br/>citations/[slug].csl.json"]
-  end
-
-  published --> index
-  published --> projectPages
-  published --> projectsJson
-  published --> cslDownloads
-  entrySchema --> schemaJson
-  trailSchema --> trailPages
-
-  citationsData["src/data/project-citations.json"]
-  citationsData --> cslDownloads
-  citationsData --> projectPages
-  projectsJson -. "pnpm run citations" .-> citeScript["scripts/project-citations.mjs<br/>+ CiteSync"]
-  citeScript --> citationsData
-
-  discover["scripts/discover-project-media.mjs"]
-  media["src/lib/project-media.json<br/>+ public/project-media/"]
-  discover -. "human review" .-> media
-  media --> index
-  media --> projectPages
-
-  presentation["src/lib/project-presentation.ts<br/>(worked examples)"]
-  presentation --> index
-  presentation --> projectPages
-
-  index --> browser["src/scripts/filter.js<br/>search and filters in the browser"]
-
-  github["GitHub repos with<br/>the cml-showcase topic"]
-  openalex["OpenAlex / Zenodo records"]
-  ingest["fetch-github-projects.mjs<br/>fetch-openalex-records.mjs<br/>(dedupe: ingest-entries.mjs,<br/>existing entries, ingest-skip.txt)"]
-  github --> ingest
-  openalex --> ingest
-  projects -. "existing entries" .-> ingest
-  ingest -- "validated by" --> entrySchema
-  ingest --> ingestPr["ingest.yml opens a PR"]
-  ingestPr -. "maintainer review" .-> projects
-
-  out --> dist["dist/"]
-  dist -- "deploy.yml" --> pages["GitHub Pages"]
-
-  rum["Rum.astro<br/>(only if PUBLIC_RUM_ENDPOINT is set)"]
-  rum -.-> proxy["HTTPS telemetry proxy"]
+flowchart TB
+  projects["Project entries"] --> schema["Entry schema"]
+  trails["Research trails"] --> trailSchema["Trail schema"]
+  schema --> published["Published projects"]
+  schema --> schemaJson["schema.json"]
+  published --> pages["Catalogue, project pages<br/>and citation downloads"]
+  published --> projectsJson["projects.json"]
+  trailSchema --> trailPages["Trail pages"]
+  extras["Citations, media<br/>and examples"] --> pages
 ```
 
 ## Content in
 
 [`src/content.config.ts`](../src/content.config.ts) defines two content collections.
 
-`projects` loads every file in `src/content/projects/` that matches
-`**/[^_]*.{md,mdx}`. Files whose names start with `_`, such as the templates, are not
-loaded. Each file's frontmatter is validated by `entrySchema` in
-[`src/lib/entry.ts`](../src/lib/entry.ts). A file that does not match fails the build
+`projects` loads the files in `src/content/projects/` that match `[^_.]*.{md,mdx}`:
+`.md` and `.mdx` files at the top level of the folder whose names start with neither `_`
+nor `.`. The templates start with `_`, so they are not loaded. Files in subfolders are
+not entries; a subfolder can hold an entry's images. Each file's front matter is
+validated by `entrySchema` in [`src/lib/entry.ts`](../src/lib/entry.ts). A file that does not match fails the build
 and names the field. An entry whose `name`, `summary`, `authors` or `tags` still starts
 with `TODO` fails too, unless it has `draft: true`.
 
@@ -114,7 +58,7 @@ citation.
 ## In the browser
 
 Every page works without JavaScript: the catalogue lists all published projects, and the
-project pages and citation downloads are plain links. Three small scripts add to that.
+project pages and citation downloads are plain links. Four small scripts add to that.
 
 - [`src/scripts/filter.js`](../src/scripts/filter.js) adds search and filters to the
   catalogue. It uses [`src/lib/search.ts`](../src/lib/search.ts) and
@@ -123,24 +67,50 @@ project pages and citation downloads are plain links. Three small scripts add to
 - [`src/scripts/share-results.js`](../src/scripts/share-results.js) copies a link to the
   current search and filters.
 - [`src/scripts/theme.js`](../src/scripts/theme.js) applies the light or dark theme the reader picked.
+- [`src/scripts/catalogue-loading.js`](../src/scripts/catalogue-loading.js) reserves
+  space for the catalogue's controls, and for filters saved in the URL, until the filter
+  script has loaded.
+
+Each page carries a Content-Security-Policy in a `<meta>` tag, set in
+[`astro.config.mjs`](../astro.config.mjs). It blocks everything by default, loads images,
+fonts, scripts and stylesheets only from the site itself, and allows inline scripts and
+styles by hash. A page with an `<Embed>` also allows that embed's origin in `frame-src`.
+A `<meta>` policy cannot set `frame-ancestors` or reporting, so other sites can still
+frame the gallery. Every page except the 404 page has a `<link rel="canonical">` to its
+own URL.
 
 ## Curation
 
 A maintainer runs these tasks by hand, or a scheduled workflow runs them. None of them
 runs during a normal build.
 
-- **Ingest.** [`scripts/fetch-github-projects.mjs`](../scripts/fetch-github-projects.mjs)
-  finds public `CMLPlatform` repositories with the `cml-showcase` topic.
-  [`scripts/fetch-openalex-records.mjs`](../scripts/fetch-openalex-records.mjs) finds
-  Zenodo records by CML authors through [OpenAlex](https://openalex.org). Both use
-  [`scripts/ingest-entries.mjs`](../scripts/ingest-entries.mjs) to skip anything an
-  existing entry or [`scripts/ingest-skip.txt`](../scripts/ingest-skip.txt) already
-  claims. Both validate each new file against `entrySchema` and write it with
-  `draft: true`. Each Monday, or when a maintainer starts it,
-  [`.github/workflows/ingest.yml`](../.github/workflows/ingest.yml) runs both and opens a
-  pull request with the new drafts. The README section
-  [Optional: automated ingestion](../README.md#optional-automated-ingestion) has the
-  review steps.
+```mermaid
+flowchart TB
+  github["GitHub repos tagged<br/>cml-showcase"] --> ingest["Ingest scripts"]
+  zenodo["Zenodo records<br/>found through OpenAlex"] --> ingest
+  known["Existing entries<br/>and the skip list"] -. "skip" .-> ingest
+  ingest -- "drafts checked<br/>by the entry schema" --> pr["Weekly pull request"]
+  pr -. "maintainer review" .-> entries["Project entries"]
+  json["projects.json"] -- "pnpm run citations" --> citesync["CiteSync"]
+  citesync --> citations["Reviewed citations"]
+  discover["Media discovery"] -. "human review" .-> media["Project media"]
+```
+
+- **Ingest.**
+  - [`scripts/fetch-github-projects.mjs`](../scripts/fetch-github-projects.mjs) finds
+    public `CMLPlatform` repositories with the `cml-showcase` topic.
+    [`scripts/fetch-openalex-records.mjs`](../scripts/fetch-openalex-records.mjs) finds
+    Zenodo records by CML authors through [OpenAlex](https://openalex.org).
+  - Both skip anything that an existing entry already claims, which they read through
+    [`scripts/ingest-entries.mjs`](../scripts/ingest-entries.mjs), or that
+    [`scripts/ingest-skip.txt`](../scripts/ingest-skip.txt) lists. `parseSkipList` in
+    `fetch-github-projects.mjs` reads the skip list. Both validate each new file against
+    `entrySchema` and write it with `draft: true`.
+  - Each Monday, or when a maintainer starts it,
+    [`.github/workflows/ingest.yml`](../.github/workflows/ingest.yml) runs both and opens
+    a pull request with the new drafts. The README section
+    [Optional: automated ingestion](../README.md#optional-automated-ingestion) has the
+    review steps.
 - **Citations.** `pnpm run citations` builds the site, then
   [`scripts/project-citations.mjs`](../scripts/project-citations.mjs) reads
   `dist/projects.json` and looks up each project with `uvx citesync`. It writes
@@ -163,17 +133,28 @@ runs during a normal build.
 The shared layout includes [`src/components/Rum.astro`](../src/components/Rum.astro). It
 inlines [`src/scripts/rum.js`](../src/scripts/rum.js) only when `PUBLIC_RUM_ENDPOINT` is
 set at build time. The script sends page-load timings and error locations to an HTTPS
-proxy. With the variable unset, the site sends no telemetry.
+proxy. The build then adds the endpoint's origin to the policy's `connect-src`. With the
+variable unset, the site sends no telemetry.
 [browser-telemetry.md](browser-telemetry.md) says what a record holds and how to turn it
 on.
 
 ## Checks and deploy
 
+```mermaid
+flowchart TB
+  main["Push to main"] --> build["Astro build"]
+  build --> site["Built site"]
+  site -- "deploy workflow" --> pages["GitHub Pages"]
+  pages --> browser["Visitor's browser"]
+  browser -. "only with<br/>PUBLIC_RUM_ENDPOINT" .-> proxy["HTTPS telemetry proxy"]
+```
+
 | Workflow | When | What it runs |
 |---|---|---|
-| [`ci.yml`](../.github/workflows/ci.yml) | push to `main`, every PR | Biome lint, `astro check`, tests with coverage, build, `search-eval.mjs --check`, axe in light and dark (`scripts/a11y.mjs`), and `scripts/gallery-ui.mjs` in Chromium and Firefox |
-| [`checks.yml`](../.github/workflows/checks.yml) | push to `main`, every PR | the prek suite from `.pre-commit-config.yaml`, and dependency review on PRs |
+| [`ci.yml`](../.github/workflows/ci.yml) | push to `main`, every PR | `pnpm run licenses` (production dependency licences against the allow-list in `scripts/check-licenses.mjs`), Biome lint, `astro check`, tests with coverage, build, `pnpm run test:weight`, `search-eval.mjs --check`, axe in light and dark (`scripts/a11y.mjs`), and `scripts/gallery-ui.mjs` in Chromium and Firefox |
+| [`checks.yml`](../.github/workflows/checks.yml) | push to `main`, every non-draft PR | the prek suite from `.pre-commit-config.yaml`, and dependency review |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | push to `main`, by hand | builds the site and publishes it to GitHub Pages |
+| [`scorecard.yml`](../.github/workflows/scorecard.yml) | weekly, push to `main`, branch protection changes | OpenSSF Scorecard, which rates the repository's supply-chain practices |
 
 ## Where to change what
 
