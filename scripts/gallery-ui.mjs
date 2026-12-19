@@ -596,7 +596,7 @@ test('slow search enhancement preserves catalogue position, including shared fil
 
 test('failed evidence images leave the result and original source available', async (t) => {
   const page = await openPage(t);
-  await page.route('**/project-media/ramascene-explorer/preview.png', (route) => route.abort());
+  await page.route('**/project-media/ramascene-explorer/preview*', (route) => route.abort());
   await page.goto(new URL('projects/ramascene-explorer/#project-preview', root).href);
   const worked = page.locator('#project-preview');
   assert.ok(await worked.getByText(/49%/).first().isVisible());
@@ -721,7 +721,7 @@ test('history restoring filters keeps focus in the open topic picker', async (t)
   await unlisted.focus();
   await page.evaluate(() => history.forward());
   await unlisted.waitFor({ state: 'detached' });
-  assert.ok(await panel.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
+  assert.ok(await panel.getByRole('checkbox', { name: /^circular economy \d+ projects?$/ }).isChecked());
   assert.ok(await panel.getByRole('searchbox', { name: 'Find a topic' }).evaluate((input) => document.activeElement === input));
 });
 
@@ -740,7 +740,7 @@ test('open topic search keeps its query and focus while changing presentation', 
   assert.equal(await trigger.getAttribute('aria-controls'), 'filter-options');
   assert.equal(await topicSearch.inputValue(), 'water');
   assert.ok(await topicSearch.evaluate((input) => document.activeElement === input));
-  assert.ok(await inline.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
+  assert.ok(await inline.getByRole('checkbox', { name: /^circular economy \d+ projects?$/ }).isChecked());
 
   await page.setViewportSize({ width: 390, height: 844 });
   const modal = page.getByRole('dialog', { name: 'More filters' });
@@ -968,7 +968,7 @@ test('filters fit short phones and disclose in flow on desktop', async (t) => {
     await trigger.click();
     assert.ok(await page.getByRole('combobox', { name: 'Department' }).isVisible());
     assert.ok(await page.getByRole('searchbox', { name: 'Find a topic' }).isVisible());
-    assert.ok(await page.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
+    assert.ok(await page.getByRole('checkbox', { name: /^circular economy \d+ projects?$/ }).isChecked());
     if (size.width < 600) {
       const rect = await panel.boundingBox();
       assert.ok(rect && rect.x >= 0 && rect.x + rect.width <= size.width + 1
@@ -988,7 +988,7 @@ test('desktop filters keep a path to matching results beside the last topic', as
   await openIndex(page);
   const trigger = page.getByRole('button', { name: 'More filters', exact: true });
   await trigger.click();
-  await page.getByRole('checkbox', { name: 'water quality', exact: true }).check();
+  await page.getByRole('checkbox', { name: /^water quality \d+ projects?$/ }).check();
   await page.getByRole('button', { name: 'Show 1 project', exact: true }).click({ timeout: 1500 });
   assert.equal(await trigger.getAttribute('aria-expanded'), 'false');
   assert.match(await page.locator('#result-line').textContent(), /^1 of /);
@@ -1000,7 +1000,7 @@ test('filter panels send zero matches to the catalogue recovery', async (t) => {
     const page = await openPage(t, { viewport: { width, height: 768 } });
     await openIndex(page, '?type=data');
     await page.getByRole('button', { name: 'More filters', exact: true }).click();
-    await page.getByRole('checkbox', { name: 'Brightway', exact: true }).check();
+    await page.getByRole('checkbox', { name: /^Brightway \d+ projects?$/ }).check();
     await page.getByRole('button', { name: 'Back to catalogue', exact: true }).click();
     assert.ok(await page.locator('#catalogue-results-title').evaluate((heading) => heading === document.activeElement));
     assert.ok(await page.getByRole('button', { name: 'Show all projects', exact: true }).isVisible());
@@ -1121,29 +1121,29 @@ test('topic counts reflect the rest of the search without treating topics as exc
   const more = page.getByRole('button', { name: 'More filters', exact: true });
   await more.click();
   const panel = page.getByRole('region', { name: 'More filters' });
-  const unrelated = panel.getByRole('checkbox', { name: 'water quality', exact: true });
-  const scenarios = panel.getByRole('checkbox', { name: 'scenarios', exact: true });
-  assert.equal(await unrelated.getAttribute('aria-description'), '0 projects');
-  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+  const unrelated = panel.getByRole('checkbox', { name: /^water quality \d+ projects?$/ });
+  const scenarios = panel.getByRole('checkbox', { name: /^scenarios \d+ projects?$/ });
+  await panel.getByRole('checkbox', { name: 'water quality 0 projects', exact: true }).waitFor();
+  await panel.getByRole('checkbox', { name: 'scenarios 1 project', exact: true }).waitFor();
   assert.ok(await unrelated.isEnabled());
   assert.equal(await unrelated.locator('..').locator('.topic-total').textContent(), '0');
 
-  await page.getByRole('button', { name: 'Dataset', exact: true }).click();
-  assert.equal(await scenarios.getAttribute('aria-description'), '0 projects', 'Counts respect project type');
+  await page.getByRole('button', { name: /^Dataset \d+ projects?$/ }).click();
+  await panel.getByRole('checkbox', { name: 'scenarios 0 projects', exact: true }).waitFor();
   await page.getByRole('button', { name: 'All types', exact: true }).click();
-  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+  await panel.getByRole('checkbox', { name: 'scenarios 1 project', exact: true }).waitFor();
   const department = panel.getByRole('combobox', { name: 'Department' });
   await department.selectOption('Environmental Biology');
-  assert.equal(await scenarios.getAttribute('aria-description'), '0 projects', 'Counts respect department');
+  await panel.getByRole('checkbox', { name: 'scenarios 0 projects', exact: true }).waitFor();
   await department.selectOption('');
-  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+  await panel.getByRole('checkbox', { name: 'scenarios 1 project', exact: true }).waitFor();
 
   await unrelated.check();
-  assert.equal(await scenarios.getAttribute('aria-description'), '1 project');
+  await panel.getByRole('checkbox', { name: 'scenarios 1 project', exact: true }).waitFor();
   await scenarios.check();
   assert.match(await page.locator('#result-line').textContent(), /1 of/);
   await search(page).fill('r9cam');
-  assert.equal(await scenarios.getAttribute('aria-description'), '0 projects');
+  await panel.getByRole('checkbox', { name: 'scenarios 0 projects', exact: true }).waitFor();
 });
 
 test('enlarged mobile topic search is not clipped by the filter sheet', async (t) => {
@@ -1178,7 +1178,7 @@ test('clear filters in the phone sheet is available only when there are facets',
   const panel = page.getByRole('dialog', { name: 'More filters' });
   const clear = panel.getByRole('button', { name: 'Clear filters', exact: true });
   assert.ok(await clear.isDisabled());
-  await panel.getByRole('checkbox', { name: 'scenarios', exact: true }).check();
+  await panel.getByRole('checkbox', { name: /^scenarios \d+ projects?$/ }).check();
   assert.ok(await clear.isEnabled());
   await clear.click();
   assert.ok(await clear.isDisabled());
@@ -1200,8 +1200,8 @@ test('topic search can be cleared in place without dropping a selected topic', a
   await clear.press('Enter');
   assert.equal(await topicSearch.inputValue(), '');
   assert.ok(await topicSearch.evaluate((input) => input === document.activeElement));
-  assert.ok(await panel.getByRole('checkbox', { name: 'circular economy', exact: true }).isChecked());
-  assert.ok(await panel.getByRole('checkbox', { name: 'water quality', exact: true }).isVisible());
+  assert.ok(await panel.getByRole('checkbox', { name: /^circular economy \d+ projects?$/ }).isChecked());
+  assert.ok(await panel.getByRole('checkbox', { name: /^water quality \d+ projects?$/ }).isVisible());
   assert.equal(await clear.count(), 0);
 });
 
@@ -1255,7 +1255,7 @@ test('mobile zero-result filter combinations can be recovered inside the dialog'
   const trigger = page.getByRole('button', { name: 'More filters', exact: true });
   await trigger.click();
   const panel = page.getByRole('dialog', { name: 'More filters' });
-  await panel.getByRole('checkbox', { name: 'Brightway', exact: true }).check();
+  await panel.getByRole('checkbox', { name: /^Brightway \d+ projects?$/ }).check();
   assert.match(await panel.locator('#filter-result-count').textContent(), /No matching projects|0 projects|0 matching projects/i);
   await panel.getByRole('button', { name: 'Clear filters', exact: true }).click();
   assert.equal(new URL(page.url()).searchParams.has('tags'), false);
@@ -1395,7 +1395,14 @@ test('reviewed logos and share images are served locally with the gallery fallba
     const preview = page.locator('#project-preview');
     assert.equal(await preview.isVisible(), id !== 'r9lab');
     if (id !== 'r9lab') {
-      assert.ok(await preview.locator('img').evaluate((img) => img.complete && img.naturalWidth === 1200));
+      // naturalWidth of a srcset <img> is scaled by its w descriptor, so decode the chosen file on its own.
+      const chosen = await preview.locator('img').evaluate(async (img) => {
+        const file = new Image();
+        file.src = img.currentSrc;
+        await file.decode();
+        return { src: img.currentSrc, complete: img.complete, width: file.naturalWidth };
+      });
+      assert.ok(chosen.complete && chosen.src.endsWith('/preview-800w.webp') && chosen.width === 800, JSON.stringify(chosen));
     }
 
     await openIndex(page);
@@ -1718,7 +1725,7 @@ test('filters use native controls and apply every facet without outside requests
   await panel.waitFor();
   assert.equal(await page.locator('wa-popover,wa-checkbox').count(), 0);
   await panel.getByRole('combobox', { name: 'Department' }).selectOption('Industrial Ecology');
-  await panel.getByRole('checkbox', { name: 'circular economy', exact: true }).press('Space');
+  await panel.getByRole('checkbox', { name: /^circular economy \d+ projects?$/ }).press('Space');
   const query = new URL(page.url()).searchParams;
   assert.equal(query.get('type'), 'software');
   assert.equal(query.get('dept'), 'Industrial Ecology');
@@ -1740,17 +1747,17 @@ test('topic search is local, focuses the matching checkbox, and keeps selections
   assert.equal(new URL(page.url()).search, '');
   assert.equal(await panel.getByRole('checkbox', { name: 'artificial intelligence' }).count(), 0);
   await topicSearch.press('Enter');
-  const topic = panel.getByRole('checkbox', { name: 'circular economy', exact: true });
+  const topic = panel.getByRole('checkbox', { name: /^circular economy \d+ projects?$/ });
   assert.ok(await topic.evaluate((checkbox) => checkbox === document.activeElement));
   await topic.press('Space');
   assert.ok(await topic.isChecked());
   assert.equal(new URL(page.url()).searchParams.get('tags'), 'circular-economy');
   await topicSearch.fill('life‑cycle assessment');
-  await panel.getByRole('checkbox', { name: 'life cycle assessment', exact: true }).waitFor({ timeout: 1500 });
+  await panel.getByRole('checkbox', { name: /^life cycle assessment \d+ projects?$/ }).waitFor({ timeout: 1500 });
   await topicSearch.fill('lifecycle');
   assert.ok(await topic.isVisible(), 'A checked topic stays visible while looking for a different topic');
   await topicSearch.press('Enter');
-  const lifecycle = panel.getByRole('checkbox', { name: 'life cycle assessment', exact: true });
+  const lifecycle = panel.getByRole('checkbox', { name: /^life cycle assessment \d+ projects?$/ });
   assert.ok(await lifecycle.evaluate((checkbox) => checkbox === document.activeElement));
   await topicSearch.fill('no-such-topic');
   assert.ok(await panel.getByText(/No topics match/).isVisible());
