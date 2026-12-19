@@ -77,3 +77,24 @@ it("the JSON Schema rejects the link and alias values the build rejects", () => 
   assert.partialDeepStrictEqual(properties?.resources, { items: { properties: { url: web } } });
   assert.partialDeepStrictEqual(properties?.searchAliases, { items: { pattern: "\\S" } });
 });
+
+it("the JSON Schema image pattern accepts and rejects the paths the build does", () => {
+  const { links } = entryJsonSchema().properties as {
+    links: { properties: { image: { pattern: string } } };
+  };
+  const pattern = new RegExp(links.properties.image.pattern, "u");
+  for (const path of [
+    "/images/x.png",
+    "https://example.org/x.png",
+    "//host/x.png",
+    "/\\evil.example/x.png",
+    "/../x.png",
+  ]) {
+    assert.equal(
+      pattern.test(path),
+      entrySchema.safeParse({ ...data, links: { image: path } }).success,
+      path,
+    );
+  }
+  assert.ok(pattern.test("/images/x.png"));
+});

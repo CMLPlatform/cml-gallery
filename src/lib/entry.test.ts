@@ -7,6 +7,7 @@ import {
   byFeaturedThenName,
   ENTRY_FILES,
   entrySchema,
+  publicPath,
   publishEntries,
   SUMMARY_MAX,
 } from './entry.ts';
@@ -91,12 +92,28 @@ it('published entries keep only distinct links to other published entries, in so
   );
 });
 
-it('a link image is a web URL or a root-relative path under /public', () => {
-  for (const image of ['https://example.org/preview.png', '/images/preview.png']) {
-    assert.ok(entrySchema.safeParse(entry({ image })).success, image);
-  }
-  for (const image of ['images/preview.png', 'javascript:alert(1)', '//example.org/preview.png']) {
+const PUBLIC_PATHS = ['/images/x.png', '/images/my-project/results.svg'];
+const OFF_SITE_PATHS = [
+  'https://example.org/x.png',
+  'images/x.png',
+  '//host/x.png',
+  '/\\evil.example/x.png',
+  '/../x.png',
+  '/images/../../x.png',
+  'javascript:alert(1)',
+];
+
+it('a link image is a root-relative path under /public', () => {
+  for (const image of PUBLIC_PATHS) assert.ok(entrySchema.safeParse(entry({ image })).success, image);
+  for (const image of OFF_SITE_PATHS) {
     assert.equal(entrySchema.safeParse(entry({ image })).success, false, image);
+  }
+});
+
+it('a figure src is a root-relative path under /public, or the build stops', () => {
+  for (const src of PUBLIC_PATHS) assert.equal(publicPath(src), src);
+  for (const src of OFF_SITE_PATHS) {
+    assert.throws(() => publicPath(src), { message: new RegExp(`Got: ${RegExp.escape(src)}$`) }, src);
   }
 });
 

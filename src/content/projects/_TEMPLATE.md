@@ -31,7 +31,7 @@ tags:                                    # optional, but they power the tag filt
 #   demo: https://example.org
 #   docs: https://example.org/docs
 #   paper: https://doi.org/10.xxxx/xxxxx # a paper ABOUT the project: paste its DOI URL
-#   image: https://example.org/preview.png # remote URL, or a path like /images/my-project.png
+#   image: /images/my-project.png        # a file you add under public/images/
 # related:                               # optional; other entries' filenames, without the extension
 #   - another-project
 # resources:                             # optional; labelled links to guides, datasets, etc.

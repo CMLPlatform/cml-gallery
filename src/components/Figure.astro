@@ -5,20 +5,21 @@
  *
  *   <Figure src="/images/my-project/results.svg" alt="Bar chart of yields" caption="Fig 1. Yields by scenario." />
  *
- * `alt` is required. `src` may be a remote URL or a path under /public
- * (`/images/…`), which gets the site's base path.
+ * `alt` is required. `src` is a path under /public (`/images/…`), which gets
+ * the site's base path; any other value stops the build.
  */
 interface Props {
   src: string;
   alt: string;
   caption?: string;
 }
+import { publicPath } from '../lib/entry';
 import { asset } from '../lib/format';
 
 const { src, alt, caption } = Astro.props;
 ---
 
 <figure class="figure">
-  <img src={asset(src)} alt={alt} loading="lazy" decoding="async" />
+  <img src={asset(publicPath(src))} alt={alt} loading="lazy" decoding="async" />
   {caption && <figcaption>{caption}</figcaption>}
 </figure>

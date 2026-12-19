@@ -34,6 +34,17 @@ const TAG = /^[a-z0-9-]+$/;
 const SPDX_ID = /^[A-Za-z0-9.+-]+$/;
 const DOI = /^10\.\d{4,9}\/\S+$/;
 
+// An image under /public, such as `/images/x.png`. A remote image would leak readers' IP
+// addresses and can change after review; `//host`, `/\host` and `..` would leave the base path.
+const PUBLIC_PATH = /^(?!.*\/\.\.(?:\/|$))\/(?!\/)[\w./-]*$/;
+const PUBLIC_PATH_HINT = 'Use a path under /public, e.g. `/images/my-project.png`.';
+
+/** The `src` of a <Figure>, checked at build time against the same rule as `links.image`. */
+export function publicPath(src: string): string {
+  if (!PUBLIC_PATH.test(src)) throw new Error(`${PUBLIC_PATH_HINT} Got: ${src}`);
+  return src;
+}
+
 export const entrySchema = z
   .object({
     // What it is
@@ -59,14 +70,14 @@ export const entrySchema = z
     doi: z.string().regex(DOI, 'Write the DOI bare, e.g. `10.5281/zenodo.1234567`.').optional(),
 
     // Links: all optional. Paste full URLs; for a paper about the project, paste
-    // its DOI URL (https://doi.org/…). `image` may be a remote URL or a path under /public.
+    // its DOI URL (https://doi.org/…). `image` is a path under /public, never a remote URL.
     links: z
       .object({
         repo: webUrl.optional(),
         demo: webUrl.optional(),
         docs: webUrl.optional(),
         paper: webUrl.optional(),
-        image: z.union([webUrl, z.string().regex(/^\/(?!\/)/, 'Use a web URL or a path under /public.')]).optional(),
+        image: z.string().regex(PUBLIC_PATH, PUBLIC_PATH_HINT).optional(),
       })
       .default({}),
 
