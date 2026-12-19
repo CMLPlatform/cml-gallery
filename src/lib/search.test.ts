@@ -227,3 +227,35 @@ it("recovers from a malformed escape in a pasted DOI resolver link", () => {
   assert.deepEqual(rank("https://doi.org/10.1234/%E0%A4%A"), []);
   assert.deepEqual(rank("https://doi.org/10.1234/%74ool"), [record]);
 });
+
+it("finds a record from every pasted form of its DOI and GitHub link", () => {
+  const record = {
+    name: "Example tool",
+    search: "research software",
+    doi: "10.9999/zenodo.1234567",
+    repositoryUrl: "https://github.com/example-team/example-tool",
+  };
+  const rank = createSearch([water, record]);
+  for (const query of [
+    "10.9999/zenodo.1234567",
+    "doi:10.9999/zenodo.1234567",
+    "https://doi.org/10.9999/zenodo.1234567",
+    "https://doi.org/10.9999/zenodo.1234567/",
+    "http://dx.doi.org/10.9999/zenodo.1234567",
+    "https://www.doi.org/10.9999/zenodo.1234567",
+    "doi.org/10.9999/zenodo.1234567",
+    "doi.org/10.9999/zenodo.1234567/",
+    "www.doi.org/10.9999/zenodo.1234567",
+    "dx.doi.org/10.9999/zenodo.1234567",
+    "https://github.com/example-team/example-tool",
+    "https://www.github.com/example-team/example-tool",
+    "github.com/example-team/example-tool",
+    "github.com/example-team/example-tool/",
+    "www.github.com/example-team/example-tool",
+  ]) {
+    assert.deepEqual(rank(query), [record], query);
+  }
+  for (const query of ["github.com/example-team/example-tool/issues", "github.com/example-team"]) {
+    assert.deepEqual(rank(query), [], query);
+  }
+});

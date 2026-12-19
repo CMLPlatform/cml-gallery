@@ -17,17 +17,20 @@ const stop = new Set(
 );
 
 const doiPrefix = /^doi:\s*/i;
-const doiResolver = /^https?:\/\/(?:dx\.)?doi\.org\//i;
+const doiResolver = /^(?:https?:\/\/)?(?:dx\.|www\.)?doi\.org\//i;
 const bareDoi = /^10\.\d{4,9}\/\S+$/;
-const githubLink = /^https?:\/\/github\.com(?=[/?#]|$)/i;
-const githubRepository = /^https?:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/?(?:[?#].*)?$/i;
+const githubLink = /^(?:https?:\/\/)?(?:www\.)?github\.com(?=[/?#]|$)/i;
+const githubRepository = /^(?:https?:\/\/)?(?:www\.)?github\.com\/([\w.-]+\/[\w.-]+)\/?(?:[?#].*)?$/i;
+const scheme = /^https?:\/\//i;
+const trailingSlash = /\/$/;
 const githubCloneSuffix = /\.git$/;
 
 function doiKey(text: string): string | undefined {
   let key = text.replace(doiPrefix, "");
   if (doiResolver.test(key)) {
     try {
-      key = decodeURIComponent(new URL(key).pathname.slice(1));
+      const url = new URL(scheme.test(key) ? key : `https://${key}`);
+      key = decodeURIComponent(url.pathname.slice(1)).replace(trailingSlash, "");
     } catch {
       return undefined;
     }
