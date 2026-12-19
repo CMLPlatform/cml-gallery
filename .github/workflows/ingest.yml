@@ -90,7 +90,7 @@ jobs:
               || [[ -e $GITHUB_WORKSPACE/src/content/projects/$name || -e $GITHUB_WORKSPACE/src/content/projects/${name}x ]] \
               || [[ $(head -n 1 -- "$path") != --- ]] \
               || [[ $(yq --front-matter=extract '.draft | (tag == "!!bool" and . == true)' "$path") != true ]]; then
-              echo "::error::Refusing $name: only new *.md entries with draft: true may come from the draft job"
+              echo "::error::Refusing ${name@Q}: only new *.md entries with draft: true may come from the draft job"
               exit 1
             fi
           done < <(find . -mindepth 1 -print0)
