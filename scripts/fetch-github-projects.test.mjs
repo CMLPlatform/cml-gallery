@@ -581,3 +581,15 @@ test('a CITATION.cff DOI given only under identifiers is read', () => {
     assert.equal(parseCitationCff(cff(identifiers)).doi, undefined);
   }
 });
+
+test('existing identities name an unreadable entry and skip templates for slugs', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'ids-'));
+  t.after(() => rm(dir, { recursive: true }));
+  await writeFile(join(dir, '_TEMPLATE.md'), '---\nname: Template\ndoi: 10.5281/zenodo.1\n---\n');
+  await writeFile(join(dir, 'real.md'), '---\nname: Real\n---\n');
+  const { dois, slugs } = await existingIdentities(dir);
+  assert.deepEqual([...slugs], ['real']);
+  assert.deepEqual([...dois], ['10.5281/zenodo.1']); // a template still claims its DOI
+  await writeFile(join(dir, 'broken.md'), '---\nname: [unclosed\n---\n');
+  await assert.rejects(existingIdentities(dir), /broken\.md/);
+});

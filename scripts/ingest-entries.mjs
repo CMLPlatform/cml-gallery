@@ -61,7 +61,15 @@ export async function existingIdentities(outDir) {
   for (const file of files) {
     if (!file.isFile() || !/\.mdx?$/.test(file.name)) continue;
     const path = join(file.parentPath, file.name);
-    const { doi, repo, slug } = entryIdentity(await readFile(path, 'utf8'));
+    const text = await readFile(path, 'utf8');
+    let identity;
+    try {
+      identity = entryIdentity(text);
+    } catch (error) {
+      // The duplicate check needs every identity, so a broken entry stops the run.
+      throw new Error(`Cannot read the front matter of ${path}: ${error.message}`, { cause: error });
+    }
+    const { doi, repo, slug } = identity;
     const segments = relative(outDir, path).replace(/\.mdx?$/, '').split(sep);
     if (!file.name.startsWith('_') && !segments.some((segment) => segment.startsWith('.'))) {
       // Match the default Astro glob loader's ID for entries without an explicit slug.
