@@ -77,7 +77,8 @@ jobs:
         with:
           name: drafts
           path: ${{ runner.temp }}/drafts/
-      # The draft job ran third-party code, so accept only new draft entries from it.
+      # The draft job ran third-party code, so accept only new draft entries from it. `draft: true`
+      # must be in the parsed front matter: a body line or a quoted "true" does not count.
       - if: needs.draft.outputs.drafts != '0'
         shell: bash
         run: |
@@ -87,7 +88,8 @@ jobs:
             name=${path#./}
             if [[ ! -f $path || -L $path || ! $name =~ ^[a-z0-9][a-z0-9-]*\.md$ ]] \
               || [[ -e $GITHUB_WORKSPACE/src/content/projects/$name || -e $GITHUB_WORKSPACE/src/content/projects/${name}x ]] \
-              || [[ $(grep -c '^draft:' "$path") != 1 ]] || ! grep -qx 'draft: true' "$path"; then
+              || [[ $(head -n 1 -- "$path") != --- ]] \
+              || [[ $(yq --front-matter=extract '.draft | (tag == "!!bool" and . == true)' "$path") != true ]]; then
               echo "::error::Refusing $name: only new *.md entries with draft: true may come from the draft job"
               exit 1
             fi
