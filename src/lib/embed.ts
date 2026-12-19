@@ -6,7 +6,8 @@
 export function embedSrc(src: string, site: URL | undefined): string {
   const url = URL.parse(src);
   if (url?.protocol !== 'https:' || url.origin === site?.origin) {
-    throw new Error(`Embed src must be an https URL on another site than the gallery: ${src}`);
+    const shared = site ? ` (${site.host} pages share the gallery's origin)` : '';
+    throw new Error(`Embed src must be an https URL on another site than the gallery${shared}: ${src}`);
   }
   return src;
 }

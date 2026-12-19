@@ -18,6 +18,8 @@ interface Props {
 }
 const { title, ratio = '16 / 9' } = Astro.props;
 const src = embedSrc(Astro.props.src, Astro.site);
+// The site's Content-Security-Policy blocks every frame whose origin the page does not register.
+Astro.csp?.insertDirective(`frame-src ${new URL(src).origin}`);
 ---
 
 <figure class="embed">

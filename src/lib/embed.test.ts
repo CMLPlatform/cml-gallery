@@ -18,3 +18,10 @@ it('an embed loads only an https page from another origin', () => {
     assert.throws(() => embedSrc(bad, site), refused, bad);
   }
 });
+
+it('a refusal names the host whose pages share the gallery origin', () => {
+  const src = 'https://gallery.example.org/other-project/';
+  assert.throws(() => embedSrc(src, site), {
+    message: `Embed src must be an https URL on another site than the gallery (gallery.example.org pages share the gallery's origin): ${src}`,
+  });
+});
