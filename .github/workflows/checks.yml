@@ -13,10 +13,9 @@ permissions:
   contents: read
 
 env:
-  # The action installs the newest prek unless told otherwise.
-
-  # Dependabot cannot read this pin; template updates refresh it.
-  PREK_VERSION: 0.5.7
+  # The action installs the newest prek unless told otherwise. Dependabot cannot read
+  # this pin: keep it at the @j178/prek version in pnpm-lock.yaml, which `just hooks` runs.
+  PREK_VERSION: 0.6.1
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
