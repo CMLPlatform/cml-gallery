@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { matchesGlob } from 'node:path';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test as it } from 'node:test';
 import { parse } from 'yaml';
 import {
@@ -128,11 +130,16 @@ it('an unedited copy of either template does not publish', () => {
   }
 });
 
-it('the collection loads top-level entry files only, so every id is a slug', () => {
-  for (const file of ['r9lab.md', 'ramascene.mdx']) assert.ok(matchesGlob(file, ENTRY_FILES), file);
-  for (const file of ['_TEMPLATE.md', '_drafts/x.md', 'archive/x.md', 'notes.txt']) {
-    assert.equal(matchesGlob(file, ENTRY_FILES), false, file);
-  }
+it('the collection loads top-level entry files only, so every id is a slug', (t) => {
+  // node:path matchesGlob lets `[^_]` skip a leading dot; the glob loader's tinyglobby does not.
+  const { globSync } = createRequire(import.meta.resolve('astro'))('tinyglobby');
+  const dir = mkdtempSync(join(tmpdir(), 'entries-'));
+  t.after(() => rmSync(dir, { recursive: true }));
+  mkdirSync(join(dir, '_drafts'));
+  mkdirSync(join(dir, 'archive'));
+  const files = ['r9lab.md', 'ramascene.mdx', '_TEMPLATE.md', '_drafts/x.md', 'archive/x.md', 'notes.txt'];
+  for (const file of [...files, '.hidden.md', '._x.md']) writeFileSync(join(dir, file), '');
+  assert.deepEqual(globSync(ENTRY_FILES, { cwd: dir, expandDirectories: false }).sort(), ['r9lab.md', 'ramascene.mdx']);
 });
 
 it('the projects collection loads files through ENTRY_FILES', () => {

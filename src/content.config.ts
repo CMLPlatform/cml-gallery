@@ -9,7 +9,7 @@ import { ENTRY_FILES, entrySchema } from './lib/entry.ts';
  * or malformed, the build fails with a clear message, so a bad PR can't
  * silently ship a broken card.
  *
- * Files whose name starts with `_` (e.g. `_TEMPLATE.md`) and files in
+ * Files whose name starts with `_` (e.g. `_TEMPLATE.md`) or `.` and files in
  * subfolders are ignored by the glob loader below, so the template is never
  * rendered as a real project.
  */
