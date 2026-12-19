@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test as it } from 'node:test';
+import { parse } from 'yaml';
 import { entrySchema, publishEntries } from './entry.ts';
+
+const FRONT_MATTER_FENCE = /^---$/m;
 
 const entry = (links: Record<string, string>) => ({
   name: 'x',
@@ -86,5 +90,16 @@ it('a link image is a web URL or a root-relative path under /public', () => {
   }
   for (const image of ['images/preview.png', 'javascript:alert(1)', '//example.org/preview.png']) {
     assert.equal(entrySchema.safeParse(entry({ image })).success, false, image);
+  }
+});
+
+it('an unedited copy of either template does not publish', () => {
+  for (const name of ['_TEMPLATE.md', '_TEMPLATE-with-media.mdx']) {
+    const text = readFileSync(new URL(`../content/projects/${name}`, import.meta.url), 'utf8');
+    const front = parse(text.split(FRONT_MATTER_FENCE)[1]);
+    const result = entrySchema.safeParse(front);
+    assert.equal(result.success, false, name);
+    const fields = new Set(result.error?.issues.map(({ path }) => path[0]));
+    assert.deepEqual(fields, new Set(['name', 'summary', 'authors']), name);
   }
 });
