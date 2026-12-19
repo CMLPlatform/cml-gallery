@@ -17,6 +17,13 @@ can showcase their work in one place.
 
 > **Proposal-stage prototype.** Built to demonstrate an approach for discussion with the institute. It is **not an official CML site**.
 
+A listing is a short description, checked in review, with links to the
+project's own code, data or paper. It is not an endorsement, and the gallery is
+not an official CML service. Every published entry is also available as
+[`projects.json`](https://cmlplatform.github.io/cml-gallery/projects.json), and
+the entry format as
+[`schema.json`](https://cmlplatform.github.io/cml-gallery/schema.json).
+
 ## The idea
 
 Contribution should be as cheap as possible. Adding a project is **one templated
@@ -35,7 +42,8 @@ Full instructions: **[CONTRIBUTING.md](CONTRIBUTING.md)**.
 
 ## Development
 
-Requires Node 24 or later; CI uses Node 26.
+Requires Node 22.23.4 or later, the oldest version Astro supports. CI uses
+Node 26.
 Install [pnpm](https://pnpm.io/installation) before running the commands below.
 The `packageManager` field pins pnpm 12.18.0 for local development and CI.
 
@@ -55,24 +63,31 @@ pnpm run build
 (`pnpm run test:unit`) run before each push. `pnpm run test:build` runs the
 tests of the Astro build, and `pnpm test` runs both. With
 [just](https://just.systems/) installed, `just check` runs lint, `astro check`,
-the tests, the build and the search evaluation.
+the tests, the build and the search evaluation. After a build,
+`pnpm run test:weight` fails when a page goes over the download budget for its
+page type. CI runs it too.
 
-A second suite in [`.pre-commit-config.yaml`](.pre-commit-config.yaml) is not a
-Git hook. It runs typos, shellcheck, betterleaks (secrets), zizmor and
+The repository has a second set of checks in
+[`.pre-commit-config.yaml`](.pre-commit-config.yaml). They do not run on commit
+or push. They run typos, shellcheck, betterleaks (secrets), zizmor and
 jactionlint (workflows), and file checks: YAML and TOML syntax, trailing
 whitespace, line endings, final newlines, large files and merge-conflict
-markers. Run it with `just hooks`. CI runs it in the `checks` workflow.
+markers. Run them with `just hooks`. CI runs them in the `checks` workflow.
 
-The project template keeps the repository checks and workflows up to date.
-Each week, the `copier update` workflow looks for a new template release and
-opens a pull request when it can apply it. The default GitHub token cannot push
-changes to `.github/workflows/`. An update that changes a workflow therefore
-opens an issue with steps to apply it locally. A GitHub App token can push
-workflow changes too; the template's
-[update App guide](https://github.com/simonvanlierde/project-templates/blob/v0.17.0/docs/updates.md#the-update-app)
-sets it up. Workflows in a pull request that the App opens run before review
-and can read repository secrets, so enable it only for template releases you
-trust.
+The repository checks and workflows come from a project template,
+[simonvanlierde/project-templates](https://github.com/simonvanlierde/project-templates).
+[Copier](https://copier.readthedocs.io/) renders that template and applies its
+later releases. Each week, the `copier update` workflow looks for a new
+template release and opens a pull request when it can apply it. The default
+GitHub token cannot push changes to `.github/workflows/`. With that token, an update that
+changes a workflow opens an issue with instructions for applying it locally.
+
+To automate workflow changes too, follow the [update App setup](https://github.com/simonvanlierde/project-templates/blob/v0.19.0/docs/updates.md#the-update-app).
+In this repository, create the `copier-update` environment under Settings →
+Environments, and restrict its deployment branches to `main` before you add
+the App credentials. Workflows in a pull request that the App opens run before
+review and can read repository secrets. Enable the App only for template
+releases you trust.
 
 ## Run locally
 
@@ -92,9 +107,11 @@ pnpm exec astro preview stop
 
 `pnpm run test:a11y` runs axe on every built page in light and dark mode.
 `scripts/gallery-ui.mjs` checks mobile layout, filtering, keyboard recovery and
-browsing without JavaScript. Both use `http://localhost:4321/cml-gallery/`
-unless you give another URL, for example
-`pnpm run test:a11y http://localhost:4413/cml-gallery/`.
+browsing without JavaScript. Both use `http://localhost:4321/cml-gallery/`.
+To use another port, pass the full URL as an argument, for example
+`pnpm run test:a11y http://localhost:4413/cml-gallery/`. Outside CI,
+`pnpm run test:a11y` stops when a file in `src/` or `public/` is newer than
+the build in `dist/`.
 
 CI runs `gallery-ui.mjs` in Chromium and Firefox. To run it in Firefox, install
 the browser with `pnpm exec playwright install firefox`, then run
@@ -105,8 +122,6 @@ The renderer checks the centred square crop and wide-frame text insets.
 
 ## Project layout
 
-| Path | What it is |
-| ---- | ---------- |
 [docs/architecture.md](docs/architecture.md) shows how these parts fit together.
 
 | Path | What it is |
@@ -122,7 +137,7 @@ The renderer checks the centred square crop and wide-frame text insets.
 | [`src/data/`](src/data/) | `project-citations.json`, the reviewed citations that `pnpm run citations` writes. |
 | [`src/components/`](src/components/), [`src/scripts/filter.js`](src/scripts/filter.js) | Project abstracts, filter controls, and the browser-side filtering. |
 | [`scripts/`](scripts/) | Ingest, citation, media and search-evaluation scripts, and the browser checks. |
-| [`.github/workflows/`](.github/workflows/) | CI, deploy to GitHub Pages, optional ingestion. |
+| [`.github/workflows/`](.github/workflows/) | CI, repository checks, deploy to GitHub Pages, optional ingestion, template updates, OpenSSF Scorecard, and an issue for a failed scheduled run. |
 
 ### Design notes
 
@@ -144,8 +159,8 @@ The renderer checks the centred square crop and wide-frame text insets.
 [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml) builds and
 publishes to **GitHub Pages** on every push to `main`.
 
-Before the gallery moves to an official CML domain, confirm that every listed
-project's team agreed to its listing, as
+If the gallery ever moves to an official CML domain, first confirm that every
+listed project's team agreed to its listing, as
 [Before you submit](CONTRIBUTING.md#before-you-submit) asks for each entry.
 
 To deploy a fork:
@@ -209,7 +224,10 @@ Leiden University authors give "Institute of Environmental Sciences" as their
 affiliation, and writes one draft per record with its title, authors, DOI and
 description. A record whose authors give only "Leiden University" is missed.
 The importer checks newer records first. Zenodo gives each version its own
-DOI, so the first valid draft for a title takes that filename. The summary
+DOI, so the first valid draft for a title takes that filename. Zenodo titles a
+release of a GitHub repository `owner/repo: vX`. Those releases get one draft
+per `owner/repo`. They are skipped when an entry already links to that
+repository, or when `scripts/ingest-skip.txt` lists `owner/repo`. The summary
 starts as a `TODO`, because a record title rarely says what the project is.
 The OpenAlex importer uses basic pagination without an API key. It stops before
 writing drafts if the result set exceeds 10,000 records, a page is incomplete,
@@ -218,23 +236,29 @@ or a work appears twice in the results.
 Safeguards:
 
 - Every generated entry gets **`draft: true`**, so it is **excluded from the
-  built site** until a maintainer reviews it, fills in the TODO fields
-  (`department`, and `authors` when no citation file named them), and removes
-  the flag. Each draft is checked
-  against the site's schema before it is written, and the schema refuses an
-  entry that still has a `TODO` author, name, summary or tag once `draft: true`
-  is gone.
-- **Nothing is drafted twice or overwritten:** a repo is skipped when an
-  existing entry already links to it in `links.repo` (whatever the file is
-  called), and a record when an entry already has its `doi`. Either is skipped
-  when its project slug or filename is already in use, or when it is listed in
-  [`scripts/ingest-skip.txt`](scripts/ingest-skip.txt). Add a repo or DOI there
-  to decline it for good; closing its draft PR alone does not stop the next run.
+  built site** until a maintainer reviews it. Drafts preset `department` to
+  `Industrial Ecology` and set a `type`. The maintainer fills in the `TODO`
+  values: `authors` when no citation file named them, and the `summary` of an
+  OpenAlex draft. They check the preset `department` and `type`, then remove
+  the flag. Each draft is checked against the site's schema before it is
+  written. The schema refuses an entry that still has a `TODO` author, name,
+  summary or tag once `draft: true` is gone.
+- A draft's description shows HTML and Markdown links from the upstream README
+  or abstract as literal text. Bare URLs still become links.
+- **Nothing is drafted twice or overwritten.** A repo is skipped when an
+  existing entry already links to it in `links.repo`, whatever the file is
+  called. A record is skipped when an entry already has its `doi`.
+- Either is also skipped when its project slug or filename is already in use,
+  or when [`scripts/ingest-skip.txt`](scripts/ingest-skip.txt) lists it.
+- To decline a repo or DOI for good, add it to `ingest-skip.txt`. Closing its
+  draft pull request does not stop the next run from drafting it again.
 
 [`.github/workflows/ingest.yml`](.github/workflows/ingest.yml) runs this weekly
 (and on demand), runs `astro check` on the drafts, and opens a pull request
 with any new ones, so review happens through the same PR flow as everything
-else. A maintainer with write access reviews that pull request:
+else. When a scheduled run fails, the workflow opens an issue titled
+"Weekly ingest failed", or comments on the open one. A maintainer with write
+access reviews the ingest pull request:
 
 1. In its merge box, select **Approve workflows to run**, then wait for the
    required CI `check` to pass. This only starts CI on the bot's branch. It
