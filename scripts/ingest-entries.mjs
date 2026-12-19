@@ -17,9 +17,17 @@ export function normalizeDoi(value) {
   return /^10\.\d{4,9}\/\S+$/.test(doi) ? doi.toLowerCase() : null;
 }
 
+/** A repository URL as an identity key: lower case, `https://github.com/` for any GitHub host form, no trailing `/` or `.git`. */
 export function normalizeRepoUrl(value) {
   if (typeof value !== 'string') return null;
-  return value.trim().toLowerCase().replace(/\/+$/, '').replace(/\.git$/, '') || null;
+  return (
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\/(?:www\.)?github\.com\//, 'https://github.com/')
+      .replace(/\/+$/, '')
+      .replace(/\.git$/, '') || null
+  );
 }
 
 const MARKDOWN_ENTITIES = { '\\': '&#92;', '<': '&lt;', '[': '&#91;' };

@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import { pathToFileURL } from 'node:url';
 import { toEntryFile as githubEntry } from './fetch-github-projects.mjs';
 import { toEntryFile as openalexEntry } from './fetch-openalex-records.mjs';
-import { escapeMarkdown } from './ingest-entries.mjs';
+import { escapeMarkdown, normalizeRepoUrl } from './ingest-entries.mjs';
 
 // Raw HTML, autolinks and links that Markdown would render live; each must end up as inert text.
 const hostile = [
@@ -51,4 +51,18 @@ test('draft bodies render without live markup through the site Markdown processo
       assert.ok(!/<(?:img|script|svg|iframe)\b|href="javascript:/i.test(code), `${source}: ${code}`);
     }
   }
+});
+
+test('repository URLs compare by owner and name', () => {
+  for (const url of [
+    'https://github.com/CMLPlatform/Tool',
+    'https://www.github.com/cmlplatform/tool',
+    'https://github.com/CMLPlatform/tool.git',
+    'https://github.com/CMLPlatform/tool/',
+    ' http://www.github.com/CMLPlatform/tool.git/ ',
+  ]) {
+    assert.equal(normalizeRepoUrl(url), 'https://github.com/cmlplatform/tool', url);
+  }
+  assert.equal(normalizeRepoUrl('https://gitlab.com/o/r.git'), 'https://gitlab.com/o/r');
+  assert.equal(normalizeRepoUrl(''), null);
 });
