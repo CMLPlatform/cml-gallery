@@ -23,7 +23,7 @@ function policies(html) {
   );
 }
 
-function assertPolicy(page, html) {
+function assertHead(page, html) {
   const found = policies(html);
   assert.equal(found.length, 1, `${page}: exactly one CSP meta`);
   const [policy] = found;
@@ -31,10 +31,20 @@ function assertPolicy(page, html) {
   assert.ok(policy.get('script-src')?.length, `${page}: script-src`);
   assert.ok(!policy.get('script-src').includes("'unsafe-inline'"), `${page}: inline scripts need a hash`);
   assert.ok(!policy.get('style-src').includes("'unsafe-inline'"), `${page}: inline styles need a hash`);
+
+  const canonical = [...html.matchAll(/<link rel="canonical" href="([^"]*)"/g)].map(([, url]) => url);
+  const ogUrl = [...html.matchAll(/<meta property="og:url" content="([^"]*)"/g)].map(([, url]) => url);
+  if (page === '404.html') {
+    assert.deepEqual([canonical, ogUrl], [[], []], 'the 404 page has no address of its own');
+  } else {
+    const path = page.replace(/index\.html$/, '');
+    assert.deepEqual(canonical, [`https://cmlplatform.github.io/cml-gallery/${path}`], page);
+    assert.deepEqual(ogUrl, canonical, `${page}: og:url matches the canonical link`);
+  }
   return policy;
 }
 
-test('built pages carry one CSP, add RUM only when enabled, and reject unsafe endpoints', () => {
+test('built pages carry one CSP and canonical link, add RUM only when enabled, and reject unsafe endpoints', () => {
   // Astro renames prerendered assets into the output directory, which must share its filesystem.
   const cache = join(root, '.astro');
   mkdirSync(cache, { recursive: true });
@@ -55,7 +65,7 @@ test('built pages carry one CSP, add RUM only when enabled, and reject unsafe en
       const pages = readdirSync(output, { recursive: true }).filter((page) => page.endsWith('.html'));
       assert.ok(pages.includes('index.html') && pages.includes('404.html'), pages.join(', '));
       for (const page of pages) {
-        const policy = assertPolicy(page, readFileSync(join(output, page), 'utf8'));
+        const policy = assertHead(page, readFileSync(join(output, page), 'utf8'));
         if (endpoint) {
           assert.deepEqual(policy.get('connect-src'), ['https://rum.example.org'], page);
           assert.ok(policy.get('script-src').includes(`'${rumHash}'`), `${page}: RUM script hash`);
