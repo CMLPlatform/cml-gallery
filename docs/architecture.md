@@ -74,10 +74,14 @@ project pages and citation downloads are plain links. Four small scripts add to 
 Each page carries a Content-Security-Policy in a `<meta>` tag, set in
 [`astro.config.mjs`](../astro.config.mjs). It blocks everything by default, loads images,
 fonts, scripts and stylesheets only from the site itself, and allows inline scripts and
-styles by hash. A page with an `<Embed>` also allows that embed's origin in `frame-src`.
-A `<meta>` policy cannot set `frame-ancestors` or reporting, so other sites can still
-frame the gallery. Every page except the 404 page has a `<link rel="canonical">` to its
-own URL.
+styles by hash and inline `style` attributes. It enforces Trusted Types, blocks form
+submissions and sets `base-uri 'none'`. A page with an `<Embed>` also allows that
+embed's origin in `frame-src`. A `<meta>` policy cannot set `frame-ancestors` or
+reporting, so other sites can still frame the gallery. Every page except the 404 page
+has a `<link rel="canonical">` to its own URL.
+[`scripts/rum-build.test.mjs`](../scripts/rum-build.test.mjs) builds the site and checks
+each page's exact set of directives, the hash of every inline script and style, and the
+canonical link.
 
 ## Curation
 
@@ -119,7 +123,9 @@ flowchart TB
   stages candidate icons and preview images in a directory you choose. A person checks
   each image and its reuse terms, then edits
   [`src/lib/project-media.json`](../src/lib/project-media.json) and copies the files to
-  `public/project-media/`.
+  `public/project-media/`. For each preview shown on a page (`preview.showOnPage`),
+  [`scripts/preview-webp.mjs`](../scripts/preview-webp.mjs) writes the WebP copies that
+  the page serves in a `<picture>`.
 - **Worked examples.** The examples that the catalogue and project pages link to are
   curated by hand in
   [`src/lib/project-presentation.ts`](../src/lib/project-presentation.ts).
@@ -152,7 +158,7 @@ flowchart TB
 | Workflow | When | What it runs |
 |---|---|---|
 | [`ci.yml`](../.github/workflows/ci.yml) | push to `main`, every PR | `pnpm run licenses` (production dependency licences against the allow-list in `scripts/check-licenses.mjs`), Biome lint, `astro check`, tests with coverage, build, `pnpm run test:weight`, `search-eval.mjs --check`, axe in light and dark (`scripts/a11y.mjs`), and `scripts/gallery-ui.mjs` in Chromium and Firefox |
-| [`checks.yml`](../.github/workflows/checks.yml) | push to `main`, every non-draft PR | the prek suite from `.pre-commit-config.yaml`, and dependency review |
+| [`checks.yml`](../.github/workflows/checks.yml) | push to `main`, every non-draft PR | the prek suite from `.pre-commit-config.yaml`, with the prek version that `pnpm-lock.yaml` pins, and dependency review, which skips while the repository's dependency graph is off |
 | [`deploy.yml`](../.github/workflows/deploy.yml) | push to `main`, by hand | builds the site and publishes it to GitHub Pages |
 | [`scorecard.yml`](../.github/workflows/scorecard.yml) | weekly, push to `main`, branch protection changes | OpenSSF Scorecard, which rates the repository's supply-chain practices |
 
@@ -170,6 +176,8 @@ flowchart TB
 | Add a project icon or preview | [`src/lib/project-media.json`](../src/lib/project-media.json), `public/project-media/` |
 | Refresh citations | `pnpm run citations`, then review `src/data/project-citations.json` |
 | Decline an ingested repo or DOI for good | [`scripts/ingest-skip.txt`](../scripts/ingest-skip.txt) |
+| Change the content security policy | `security.csp` in [`astro.config.mjs`](../astro.config.mjs), then the expected directives in [`scripts/rum-build.test.mjs`](../scripts/rum-build.test.mjs) |
+| Change a page-weight budget | `budgets` in [`scripts/page-weight.mjs`](../scripts/page-weight.mjs) |
 | Change the page layout or theme | [`src/layouts/Base.astro`](../src/layouts/Base.astro), [`src/styles/global.css`](../src/styles/global.css) |
 | Change the share card | [`docs/og-card/`](og-card/), then `pnpm run og-card` |
 | Change the site URL | `site` and `base` in [`astro.config.mjs`](../astro.config.mjs) |

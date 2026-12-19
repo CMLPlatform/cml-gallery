@@ -62,10 +62,20 @@ pnpm run build
 `astro check` and Biome lint run before each commit. The unit tests
 (`pnpm run test:unit`) run before each push. `pnpm run test:build` runs the
 tests of the Astro build, and `pnpm test` runs both. With
-[just](https://just.systems/) installed, `just check` runs lint, `astro check`,
-the tests, the build and the search evaluation. After a build,
-`pnpm run test:weight` fails when a page goes over the download budget for its
-page type. CI runs it too.
+[just](https://just.systems/) installed, `just check` runs the licence check,
+lint, `astro check`, the tests, the build and the search evaluation, in that
+order.
+
+`pnpm run licenses` fails when a production dependency has a licence that this
+MIT project cannot take. It allows LGPL only for sharp's prebuilt libvips
+(`@img/sharp-*`), which runs at build time and does not ship, and the SIL Open
+Font License only for the Fontsource fonts (`@fontsource*`).
+
+After a build, `pnpm run test:weight` fails when a page goes over the download
+budget for its page type. It counts what a first visit downloads: the gzip
+size of HTML, CSS, JavaScript and SVG, and the file size of images and fonts.
+[`scripts/page-weight.mjs`](scripts/page-weight.mjs) lists what it counts and
+what it does not. CI runs it too.
 
 The repository has a second set of checks in
 [`.pre-commit-config.yaml`](.pre-commit-config.yaml). They do not run on commit
@@ -110,8 +120,8 @@ pnpm exec astro preview stop
 browsing without JavaScript. Both use `http://localhost:4321/cml-gallery/`.
 To use another port, pass the full URL as an argument, for example
 `pnpm run test:a11y http://localhost:4413/cml-gallery/`. Outside CI,
-`pnpm run test:a11y` stops when a file in `src/` or `public/` is newer than
-the build in `dist/`.
+`pnpm run test:a11y` stops when `dist/` is missing, or when a file in `src/` or
+`public/` is newer than the build in `dist/`.
 
 CI runs `gallery-ui.mjs` in Chromium and Firefox. To run it in Firefox, install
 the browser with `pnpm exec playwright install firefox`, then run
@@ -136,7 +146,7 @@ The renderer checks the centred square crop and wide-frame text insets.
 | [`src/pages/citations/`](src/pages/citations/) | A CSL JSON citation download per cited project. |
 | [`src/data/`](src/data/) | `project-citations.json`, the reviewed citations that `pnpm run citations` writes. |
 | [`src/components/`](src/components/), [`src/scripts/filter.js`](src/scripts/filter.js) | Project abstracts, filter controls, and the browser-side filtering. |
-| [`scripts/`](scripts/) | Ingest, citation, media and search-evaluation scripts, and the browser checks. |
+| [`scripts/`](scripts/) | Ingest, citation, media, search-evaluation, licence and page-weight scripts, and the browser checks. |
 | [`.github/workflows/`](.github/workflows/) | CI, repository checks, deploy to GitHub Pages, optional ingestion, template updates, OpenSSF Scorecard, and an issue for a failed scheduled run. |
 
 ### Design notes
@@ -149,8 +159,10 @@ The renderer checks the centred square crop and wide-frame text insets.
   filters, visible focus, and light and dark colour schemes. CI runs axe (WCAG 2.2 AA)
   on every built page in light and dark mode.
 - **No third-party requests from the site's own code.** Fonts are self-hosted
-  (`@fontsource`). Only optional browser telemetry, which goes to the configured
-  proxy, and an `<Embed>` that an entry adds load anything from another host.
+  (`@fontsource`); [ATTRIBUTION.md](ATTRIBUTION.md) credits them. Only optional
+  browser telemetry, which goes to the configured proxy, and an `<Embed>` that
+  an entry adds load anything from another host. Each page's content security
+  policy enforces this.
 - **Datum and the wordmark** identify the Gallery. The default share card uses
   the same mark and fonts.
 
@@ -225,9 +237,12 @@ affiliation, and writes one draft per record with its title, authors, DOI and
 description. A record whose authors give only "Leiden University" is missed.
 The importer checks newer records first. Zenodo gives each version its own
 DOI, so the first valid draft for a title takes that filename. Zenodo titles a
-release of a GitHub repository `owner/repo: vX`. Those releases get one draft
-per `owner/repo`. They are skipped when an entry already links to that
-repository, or when `scripts/ingest-skip.txt` lists `owner/repo`. The summary
+release of a GitHub repository `owner/repo: v1.2.0`. A `software` record whose
+title has that form, with a version number after the colon, counts as such a
+release. Those releases get one draft per `owner/repo`, from the newest
+release, with `links.repo` set to the GitHub repository. They are skipped when
+an entry already links to that repository, or when `scripts/ingest-skip.txt`
+lists `owner/repo`. The summary
 starts as a `TODO`, because a record title rarely says what the project is.
 The OpenAlex importer uses basic pagination without an API key. It stops before
 writing drafts if the result set exceeds 10,000 records, a page is incomplete,
@@ -243,8 +258,9 @@ Safeguards:
   the flag. Each draft is checked against the site's schema before it is
   written. The schema refuses an entry that still has a `TODO` author, name,
   summary or tag once `draft: true` is gone.
-- A draft's description shows HTML and Markdown links from the upstream README
-  or abstract as literal text. Bare URLs still become links.
+- The importers write each `<`, `[` and `\` from the upstream README or
+  abstract as an HTML entity. HTML, Markdown links and images in a draft's
+  description then show as literal text. Bare URLs still become links.
 - **Nothing is drafted twice or overwritten.** A repo is skipped when an
   existing entry already links to it in `links.repo`, whatever the file is
   called. A record is skipped when an entry already has its `doi`.
@@ -270,6 +286,9 @@ access reviews the ingest pull request:
    listing, as [Before you submit](CONTRIBUTING.md#before-you-submit) asks.
 4. Remove `draft: true` from each draft that is ready, then open your own pull
    request with those files.
+
+A run that finds no new drafts closes the open ingest pull request and deletes
+its branch.
 
 For hand-curation only, remove the ingest workflow.
 

@@ -64,7 +64,7 @@ Stuck? [Open an issue](https://github.com/CMLPlatform/cml-gallery/issues/new).
    | `links.demo` | – | Live demo / hosted app URL. |
    | `links.docs` | – | Documentation URL. |
    | `links.paper` | – | A paper **about** the project: paste its DOI URL (`https://doi.org/…`). |
-   | `links.image` | – | A preview image: a path that starts with `/` to a file you add under `public/`, such as `/images/my-project.png` for `public/images/my-project.png`. The build refuses a web URL. |
+   | `links.image` | – | A preview image: a path that starts with `/` to a file you add under `public/`, such as `/images/my-project.png` for `public/images/my-project.png`. Use only letters, digits, `_`, `-`, `.` and `/`. The build refuses a web URL, a path that starts with `//` and a `..` segment. |
    | `related` | – | A list of related gallery filenames without the extension, such as `r9cam`. Only links to other published entries appear. |
    | `resources` | – | A list of extra public links. Each needs a `label` that names the resource and an HTTP or HTTPS `url`. Use this for a separate vocabulary, archive or source dataset. |
    | `featured` | – | `true` sorts the project to the front. Use sparingly. |
@@ -72,7 +72,8 @@ Stuck? [Open an issue](https://github.com/CMLPlatform/cml-gallery/issues/new).
    | `draft` | – | `true` keeps the entry off the site. Remove it only after you replace every `TODO` value. |
 
    Delete any optional field you don't need. Don't invent links or images you
-   don't have.
+   don't have. Each web link, in `links` and in `resources`, starts with
+   `https://` or `http://` in lower case, or the build fails.
 
    For an entry with both kinds of links, add this to its front matter:
 
@@ -147,7 +148,8 @@ URL until a maintainer links to it from a project entry.
 - **The project detail image (`links.image`) and a `<Figure>`** take a path
   that starts with `/` to a file under `public/`: write
   `/images/my-project/chart.png` for `public/images/my-project/chart.png`.
-  The build refuses a web URL, a relative path or `..` there. In Markdown text,
+  The build refuses a web URL, a relative path, a path that starts with `//`,
+  a backslash or a `..` segment there. In Markdown text,
   a path that starts with `/` would point outside the gallery.
 
 - **An interactive chart, notebook, video, or dashboard** should stay hosted
@@ -165,9 +167,10 @@ URL until a maintainer links to it from a project entry.
   ```
 
   `<Embed>` loads the URL in a sandboxed, lazy iframe (`title` required for
-  screen readers). Its `src` must be an https URL on another site than the
-  gallery, or the build fails. The page's content security policy then allows
-  frames from that one site. `<Figure>` is a captioned image (`alt` required).
+  screen readers). Its `src` must be an https URL on another origin than the
+  gallery, or the build fails. Every page on `cmlplatform.github.io` shares the
+  gallery's origin, so the build refuses those too. The page's content security
+  policy then allows frames from that one origin. `<Figure>` is a captioned image (`alt` required).
   The site
   deliberately doesn't run custom scripts or charting libraries — that would
   make it slower and every PR harder to review — so interactive content is
@@ -215,10 +218,12 @@ The script never edits the manifest and never publishes an image.
 6. In `project-media.json`, record each file's path, width and height. For a
    preview, also record `alt` text and its `source` link. Set `showOnPage` only
    when the preview helps explain the work.
-7. For a new or replaced preview PNG, run `node scripts/preview-webp.mjs`. It
-   writes a full-size `.webp` and an 800-pixel-wide `-800w.webp` beside each
-   preview PNG in the manifest. Both WebP files must exist and stay under
-   64 KiB, or the unit tests fail.
+7. For a new or replaced preview PNG with `showOnPage` set, run
+   `node scripts/preview-webp.mjs`. It writes a full-size `.webp` and an
+   800-pixel-wide `-800w.webp` beside each preview PNG that has `showOnPage`,
+   and the project page serves those. Both WebP files must exist and stay under
+   64 KiB. A preview without `showOnPage` has no WebP files. Otherwise the unit
+   tests fail.
 8. Credit the originals in
    [`public/project-media/ATTRIBUTION.md`](public/project-media/ATTRIBUTION.md).
 

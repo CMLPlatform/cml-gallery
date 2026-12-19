@@ -35,7 +35,8 @@ is the exception. These parts are in scope:
   blocks everything by default. It loads images, fonts, scripts and
   stylesheets only from the gallery itself, allows inline scripts and styles
   only by hash, and allows inline `style` attributes. It enforces Trusted
-  Types. A page with an `<Embed>` also allows frames from that embed's site.
+  Types, blocks form submissions and sets `base-uri 'none'`. A page with an
+  `<Embed>` also allows frames from that embed's origin.
   A `<meta>` policy cannot set `frame-ancestors` or reporting, so other sites
   can still frame the gallery. A way to run script or load content that the
   policy should block is in scope.
@@ -43,12 +44,16 @@ is the exception. These parts are in scope:
   built, in CI and in the deploy workflow. Review a pull request that adds or
   changes one as a code change, not as content.
 - **Links in entries.** The entry schema in `src/lib/entry.ts` accepts only
-  `http` and `https` URLs for `links.repo`, `links.demo`, `links.docs`,
-  `links.paper` and `resources`. A way to publish another scheme, such as
-  `javascript:`, is in scope.
+  URLs that start with `https://` or `http://` for `links.repo`, `links.demo`,
+  `links.docs`, `links.paper` and `resources`. `links.image` and
+  `<Figure src>` accept only a path to a file under `public/`. A way to publish
+  another scheme, such as `javascript:`, or an image from another site is in
+  scope.
 - **Embedded content.** `<Embed>` in an MDX entry loads another site in a
   sandboxed iframe that may run scripts. Its `src` must be an https URL on
-  another site than the gallery, or the build fails. A way for an embed to
+  another origin than the gallery, or the build fails. Other pages on
+  `cmlplatform.github.io` share the gallery's origin, so the build refuses
+  them too. A way for an embed to
   escape that sandbox or act on the gallery's pages is in scope.
 - **The workflows in `.github/workflows/`.** The `pull-request` job in
   `ingest.yml` has a token that can write to the repository and open pull

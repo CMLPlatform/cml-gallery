@@ -29,7 +29,10 @@ All notable changes to the gallery are recorded here. The format follows
 - Browser checks in Chromium and Firefox in CI, next to the axe accessibility
   checks (#45).
 - Repository checks and weekly template updates from the project template
-  (#35).
+  (#35), OpenSSF Scorecard, and a check of production dependency licences.
+- A content security policy and a canonical link on every page.
+- WebP copies of the project preview images shown on a page, and a download
+  budget per page type that CI checks.
 - A security policy, a code of conduct, issue forms and a pull request
   template.
 - A description of how the site is built, in
