@@ -239,6 +239,7 @@ it("finds a record from every pasted form of its DOI and GitHub link", () => {
   const rank = createSearch([water, record]);
   for (const query of [
     "10.9999/zenodo.1234567",
+    "10.9999/zenodo.1234567/",
     "doi:10.9999/zenodo.1234567",
     "https://doi.org/10.9999/zenodo.1234567",
     "https://doi.org/10.9999/zenodo.1234567/",

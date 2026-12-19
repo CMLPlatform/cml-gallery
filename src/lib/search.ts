@@ -30,11 +30,12 @@ function doiKey(text: string): string | undefined {
   if (doiResolver.test(key)) {
     try {
       const url = new URL(scheme.test(key) ? key : `https://${key}`);
-      key = decodeURIComponent(url.pathname.slice(1)).replace(trailingSlash, "");
+      key = decodeURIComponent(url.pathname.slice(1));
     } catch {
       return undefined;
     }
   }
+  key = key.replace(trailingSlash, "");
   return bareDoi.test(key) ? key.toLowerCase() : undefined;
 }
 
