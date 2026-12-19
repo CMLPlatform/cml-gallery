@@ -19,8 +19,8 @@ The script measures two Core Web Vitals and catches errors.
   - A browser that cannot observe layout shifts sends no CLS at all.
 - **Errors:** uncaught JavaScript errors and unhandled promise rejections.
 
-It sends OTLP logs labelled `project=cml-gallery`, `service.name=cml-gallery`
-and `env=prod`.
+It sends logs in the OpenTelemetry (OTLP) format, labelled `project=cml-gallery`,
+`service.name=cml-gallery` and `env=prod`.
 Its source follows CMLPlatform/monitoring's `templates/web/rum.html`.
 The measurement rules follow the [LCP](https://web.dev/articles/lcp) and
 [CLS](https://web.dev/articles/cls) definitions. Visits restored from the
@@ -37,10 +37,13 @@ Each record that [`src/scripts/rum.js`](../src/scripts/rum.js) sends holds:
 - for CLS, the score, rounded to three decimals;
 - for an uncaught error, the script's origin and path, and the line and column;
 - for an unhandled rejection, only that one happened;
-- the fixed labels above.
+- the fixed labels above, plus SDK labels (`telemetry.sdk.name=cml-rum`,
+  `telemetry.sdk.language=web-js`) and the scope `cml-rum` version `1.0.0`;
+- a severity: `ERROR` for an error or rejection, `INFO` for a measurement;
+- a fixed message per kind, such as `WebVital: LCP` or `Unhandled JavaScript error`.
 
-A record holds no error message, stack trace, cookie, visitor identifier or
-IP address field. The proxy still sees the visitor's IP address on each
+A record holds no text from the error itself, and no stack trace, cookie,
+visitor identifier or IP address field. The proxy still sees the visitor's IP address on each
 request, as any web server does.
 
 ## Before enabling it
