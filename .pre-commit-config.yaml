@@ -35,13 +35,13 @@ repos:
 
   # Workflow scripts need their own check; jactionlint checks only inline run blocks.
   - repo: https://github.com/shellcheck-py/shellcheck-py
-    rev: a6564f5d57444e123433a5c9af733e3975c77229 # frozen: v0.11.0.1-1
+    rev: 8dc88d495a00d8777322d609d3bbeb32fe16bfda # frozen: v0.12.0.1-1
     hooks:
       - id: shellcheck
 
   # gitleaks' successor from the same authors. gitleaks takes security fixes only.
   - repo: https://github.com/betterleaks/betterleaks
-    rev: 39d5bdcf34db54e944facac5cf6e8b03db5e2b99 # frozen: v1.10.1
+    rev: bc75d2b1c15aa90276023ec7fd4c61ef5853af76 # frozen: v2.0.3
     hooks:
       - id: betterleaks
 
@@ -57,7 +57,7 @@ repos:
   # and shellcheck over every `run:` when shellcheck is on PATH. jactionlint is a
   # maintained fork of actionlint that adds release, cache and concurrency checks.
   - repo: https://github.com/jdx/jactionlint
-    rev: 78d575f30adb2ba976bff105df28d1c152f2b14e # frozen: v2.7.1
+    rev: e96132ce6c8d7f0053b56b652f86d8b5ae3e8ef5 # frozen: v3.1.0
     hooks:
       - id: jactionlint
 
