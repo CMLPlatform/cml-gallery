@@ -26,7 +26,7 @@
     "@astrojs/mdx": "^8.2.0",
     "@fontsource-variable/newsreader": "^5.3.1",
     "@fontsource/atkinson-hyperlegible-next": "^5.3.1",
-    "astro": "^7.5.1"
+    "astro": "^7.5.2"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.12",
@@ -36,8 +36,8 @@
     "@j178/prek": "^0.6.1",
     "@types/node": "^26.6.12",
     "github-slugger": "2.0.0",
-    "lefthook": "^2.3.2",
-    "playwright": "^1.66.0",
+    "lefthook": "^2.3.3",
+    "playwright": "^1.66.1",
     "typescript": "^6.0.3",
     "yaml": "^2.9.0"
   }
