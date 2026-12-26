@@ -1395,14 +1395,10 @@ test('reviewed logos and share images are served locally with the gallery fallba
     const preview = page.locator('#project-preview');
     assert.equal(await preview.isVisible(), id !== 'r9lab');
     if (id !== 'r9lab') {
-      // naturalWidth of a srcset <img> is scaled by its w descriptor, so decode the chosen file on its own.
-      const chosen = await preview.locator('img').evaluate(async (img) => {
-        const file = new Image();
-        file.src = img.currentSrc;
-        await file.decode();
-        return { src: img.currentSrc, complete: img.complete, width: file.naturalWidth };
-      });
-      assert.ok(chosen.complete && chosen.src.endsWith('/preview-800w.webp') && chosen.width === 800, JSON.stringify(chosen));
+      // Synchronous on purpose: this page has JavaScript off, and there Firefox never settles a promise.
+      // naturalWidth is scaled by the srcset w descriptor, so only 0 (a file that does not decode) says anything.
+      const chosen = await preview.locator('img').evaluate((img) => ({ src: img.currentSrc, complete: img.complete, width: img.naturalWidth }));
+      assert.ok(chosen.complete && chosen.src.endsWith('/preview-800w.webp') && chosen.width > 0, JSON.stringify(chosen));
     }
 
     await openIndex(page);
