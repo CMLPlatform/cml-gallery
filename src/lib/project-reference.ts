@@ -10,6 +10,8 @@ function authorName(author: unknown): string | undefined {
   );
 }
 
+const FOUR_DIGITS = /^\d{4}$/;
+
 export function readableCitation(snapshot: Record<string, unknown> | undefined) {
   const title = string(snapshot?.title);
   if (!title) return undefined;
@@ -21,9 +23,11 @@ export function readableCitation(snapshot: Record<string, unknown> | undefined) 
     issued && typeof issued === "object" && "date-parts" in issued
       ? issued["date-parts"]
       : undefined;
+  const first: unknown = Array.isArray(dates) && Array.isArray(dates[0]) ? dates[0][0] : undefined;
+  // CSL-JSON allows date parts as numbers or strings.
   const year =
-    Array.isArray(dates) && Array.isArray(dates[0]) && Number.isInteger(dates[0][0])
-      ? (dates[0][0] as number)
+    Number.isInteger(first) || (typeof first === "string" && FOUR_DIGITS.test(first))
+      ? Number(first)
       : undefined;
   return {
     title,

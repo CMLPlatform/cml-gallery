@@ -5,7 +5,7 @@ import { runInNewContext } from "node:vm";
 
 const source = readFileSync(new URL("../src/scripts/rum.js", import.meta.url), "utf8");
 
-function browser({ endpoint = "https://rum.example.org/", fail = false } = {}) {
+function browser({ endpoint = "https://rum.example.org/", fail = false, onFetch } = {}) {
   const requests = [];
   const events = {};
   const observers = {};
@@ -45,6 +45,7 @@ function browser({ endpoint = "https://rum.example.org/", fail = false } = {}) {
     fetch: (url, options) => {
       if (fail) throw new Error("offline");
       requests.push({ url, options, payload: JSON.parse(options.body) });
+      onFetch?.();
       return Promise.resolve();
     },
   });
@@ -115,4 +116,19 @@ test("missing endpoint and failed telemetry never break the page", () => {
   assert.equal(disabled.requests.length, 0);
   const offline = browser({ fail: true });
   assert.doesNotThrow(() => offline.events.error({ message: "test" }));
+});
+
+test("an error raised while telemetry sends does not send again", () => {
+  let reentered = false;
+  const page = browser({
+    onFetch: () => {
+      if (reentered) return;
+      reentered = true;
+      page.events.error({ filename: "https://example.org/app.js" });
+      throw new Error("offline");
+    },
+  });
+  page.events.error({ filename: "https://example.org/app.js" });
+  assert.equal(reentered, true);
+  assert.equal(page.requests.length, 1);
 });

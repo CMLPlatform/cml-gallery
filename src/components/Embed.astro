@@ -9,12 +9,17 @@
  * The interactive artifact stays hosted wherever it's maintained; the gallery
  * only frames it. `title` is required (screen-reader label for the frame).
  */
+import { embedSrc } from '../lib/embed';
+
 interface Props {
   src: string;
   title: string;
   ratio?: string; // aspect ratio, e.g. "16/9" (default), "4/3", "1/1"
 }
-const { src, title, ratio = '16 / 9' } = Astro.props;
+const { title, ratio = '16 / 9' } = Astro.props;
+const src = embedSrc(Astro.props.src, Astro.site);
+// The site's Content-Security-Policy blocks every frame whose origin the page does not register.
+Astro.csp?.insertDirective(`frame-src ${new URL(src).origin}`);
 ---
 
 <figure class="embed">

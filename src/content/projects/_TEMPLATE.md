@@ -4,7 +4,8 @@
 #
 # HOW TO ADD YOUR PROJECT (see CONTRIBUTING.md for the full walkthrough):
 #   1. Copy this file to a new name, e.g. `my-project.md` (lowercase, dashes).
-#   2. Fill in the fields below. Delete these comment lines as you go.
+#   2. Replace each TODO and uncomment the optional lines you need.
+#      Delete these comment lines as you go.
 #   3. Write a longer description in the body, under the second `---`.
 #   4. Open a pull request. That's it: no site code to touch.
 #
@@ -12,24 +13,30 @@
 # appears on the site. Required fields are marked [required].
 # ─────────────────────────────────────────────────────────────────────────
 
-name: My Project Name                    # [required] shown as the card/page title
-summary: One sentence, ≤160 characters.  # [required] the card subtitle
+name: TODO project name                  # [required] shown as the card/page title
+summary: TODO one line, at most 160 characters  # [required] the card subtitle
 authors:                                 # [required] at least one
-  - Your Name
-  - A Colleague
+  - TODO your name
 department: Industrial Ecology           # [required] "Industrial Ecology" or "Environmental Biology"
 type: software                           # [required] software | data | model | other
 tags:                                    # optional, but they power the tag filter
   - life-cycle-assessment
   - open-data
-license: MIT                             # optional; SPDX licence id, e.g. MIT, Apache-2.0, CC-BY-4.0
-doi: 10.5281/zenodo.1234567              # optional; the project's OWN DOI, bare (e.g. its Zenodo concept DOI)
-links:                                   # all optional, delete any you don't have
-  repo: https://github.com/org/repo
-  demo: https://example.org
-  docs: https://example.org/docs
-  paper: https://doi.org/10.xxxx/xxxxx   # a paper ABOUT the project: paste its DOI URL
-  image: https://example.org/preview.png # remote URL, or a path like /images/my-project.png
+# license: MIT                           # optional; SPDX licence id, e.g. MIT, Apache-2.0, CC-BY-4.0
+# doi: 10.5281/zenodo.1234567            # optional; the project's OWN DOI, bare (e.g. its Zenodo concept DOI)
+# searchAliases:                         # optional; other names people search for, matched as a whole query
+#   - short name
+# links:                                 # all optional, uncomment the ones you have
+#   repo: https://github.com/org/repo
+#   demo: https://example.org
+#   docs: https://example.org/docs
+#   paper: https://doi.org/10.xxxx/xxxxx # a paper ABOUT the project: paste its DOI URL
+#   image: /images/my-project.png        # a file you add under public/images/
+# related:                               # optional; other entries' filenames, without the extension
+#   - another-project
+# resources:                             # optional; labelled links to guides, datasets, etc.
+#   - label: User guide
+#     url: https://example.org/guide
 featured: false                          # optional; featured projects sort first
 ---
 

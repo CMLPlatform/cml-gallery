@@ -1,7 +1,7 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
-import { entrySchema } from './lib/entry.ts';
+import { ENTRY_FILES, entrySchema } from './lib/entry.ts';
 
 /**
  * Every project is one Markdown file in `src/content/projects/`, validated at
@@ -9,12 +9,13 @@ import { entrySchema } from './lib/entry.ts';
  * or malformed, the build fails with a clear message, so a bad PR can't
  * silently ship a broken card.
  *
- * Files whose name starts with `_` (e.g. `_TEMPLATE.md`) are ignored by the
- * glob loader below, so the template is never rendered as a real project.
+ * Files whose name starts with `_` (e.g. `_TEMPLATE.md`) or `.` and files in
+ * subfolders are ignored by the glob loader below, so the template is never
+ * rendered as a real project.
  */
 
 const projects = defineCollection({
-  loader: glob({ pattern: '**/[^_]*.{md,mdx}', base: './src/content/projects' }),
+  loader: glob({ pattern: ENTRY_FILES, base: './src/content/projects' }),
   schema: entrySchema,
 });
 

@@ -1,4 +1,5 @@
 import citations from '../data/project-citations.json' with { type: 'json' };
+import { sameDoi } from './doi.ts';
 import type { ProjectType } from './entry.ts';
 import { projectCitation } from './project-citations.ts';
 import { projectEvidence, projectKind, topicLabel } from './project-presentation.ts';
@@ -33,6 +34,6 @@ export function projectSearchRecord(id: string, project: SearchableProject): Sea
     doi,
     paperUrl: project.links.paper,
     repositoryUrl: project.links.repo,
-    citationDoi: typeof citedDoi === 'string' && citedDoi !== doi ? citedDoi : undefined,
+    citationDoi: typeof citedDoi === 'string' && !sameDoi(citedDoi, doi) ? citedDoi : undefined,
   };
 }

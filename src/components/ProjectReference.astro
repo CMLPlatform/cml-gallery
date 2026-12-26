@@ -1,5 +1,5 @@
 ---
-import { doiResolverUrl } from '../lib/doi';
+import { doiResolverUrl, sameDoi } from '../lib/doi';
 import { href } from '../lib/format';
 import { projectReuseNote, readableCitation } from '../lib/project-reference';
 
@@ -19,7 +19,7 @@ const citationDoi = typeof citation?.DOI === 'string' ? citation.DOI : doi;
 const doiUrl = citationDoi ? doiResolverUrl(citationDoi) : undefined;
 const repository = typeof citation?.URL === 'string' && citation.URL.startsWith('https://github.com/') ? citation.URL : undefined;
 const zenodoDatasetRecord = dataset && reference && doi?.startsWith('10.5281/zenodo.')
-  && citationDoi?.startsWith('10.5281/zenodo.') && citationDoi !== doi
+  && citationDoi?.startsWith('10.5281/zenodo.') && !sameDoi(citationDoi, doi)
   ? doiResolverUrl(doi)
   : undefined;
 ---

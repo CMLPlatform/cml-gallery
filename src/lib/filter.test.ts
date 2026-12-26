@@ -28,6 +28,8 @@ it('filters round-trip through the query string', () => {
   // biome-ignore lint/security/noSecrets: a query string, not a secret
   assert.equal(query, '?q=flow&dept=Industrial+Ecology&type=data&tags=a,open-data&examples=1');
   assert.deepEqual(readFilters(query), filters);
+  assert.equal(filterQuery({ ...none, q: '  flow  ' }), '?q=flow');
+  assert.equal(filterQuery({ ...none, q: '   ' }), '');
   assert.equal(filterQuery(none), '');
   assert.deepEqual(readFilters(''), none);
   // biome-ignore lint/security/noSecrets: a query string, not a secret
