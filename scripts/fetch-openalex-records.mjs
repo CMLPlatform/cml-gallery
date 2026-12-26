@@ -21,7 +21,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { z } from 'astro/zod';
 import { entrySchema } from '../src/lib/entry.ts';
 import { parseSkipList, slugify, truncate, yamlValue } from './fetch-github-projects.mjs';
-import { existingIdentities, normalizeDoi, readOptionalFile } from './ingest-entries.mjs';
+import { escapeMarkdown, existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = join(HERE, '..', 'src', 'content', 'projects');
@@ -59,6 +59,14 @@ export function abstractText(index) {
   return [...words].sort(([a], [b]) => a - b).map(([, word]) => word).join(' ').replace(/\s+/g, ' ').trim();
 }
 
+/**
+ * The `owner/repo` of a Zenodo GitHub release, which Zenodo titles `owner/repo: vX`, else undefined.
+ * Only software records with a version after the colon count, so a dataset titled `A/B: …` is not one.
+ */
+export function releaseRepo(work) {
+  return work?.type === 'software' ? /^([\w.-]+\/[\w.-]+): v?\d/i.exec(work.title?.trim() ?? '')?.[1] : undefined;
+}
+
 /** The draft entry's frontmatter fields, validated against the site's schema. */
 export function toEntryFields(input) {
   const work = workMetadata.parse(input);
@@ -73,6 +81,8 @@ export function toEntryFields(input) {
     links: {},
     draft: true,
   };
+  const release = releaseRepo(work);
+  if (release) fields.links.repo = `https://github.com/${release}`;
   if (!fields.authors.length) fields.authors = ['TODO: add author(s)'];
   entrySchema.parse(fields);
   return fields;
@@ -95,10 +105,11 @@ export function toEntryFile(work) {
     `type: ${yamlValue(f.type)}`,
     'tags: []',
     `doi: ${yamlValue(f.doi)}`,
+    ...(f.links.repo ? ['links:', `  repo: ${yamlValue(f.links.repo)}`] : []),
     'draft: true',
     '---',
     '',
-    body || '_No description available. Add one here._',
+    body ? escapeMarkdown(body) : '_No description available. Add one here._',
     '',
   ].join('\n');
 }
@@ -112,7 +123,12 @@ async function fetchWorks() {
   let count;
   for (let page = 1; count === undefined || works.length < count; page++) {
     url.searchParams.set('page', page);
-    const res = await fetch(url, { headers: { 'User-Agent': 'cml-gallery-ingest (https://github.com/CMLPlatform/cml-gallery)' } });
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'cml-gallery-ingest (https://github.com/CMLPlatform/cml-gallery)' },
+      signal: AbortSignal.timeout(30_000),
+    }).catch((error) => {
+      throw error?.name === 'TimeoutError' ? new Error(`OpenAlex request timed out after 30 s: ${url}`, { cause: error }) : error;
+    });
     if (!res.ok) throw new Error(`OpenAlex ${res.status} on page ${page}: ${await res.text()}`);
     const body = await res.json();
     const pageCount = body?.meta?.count;
@@ -143,7 +159,7 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
     work?.title && work?.doi && typeof work.type === 'string' && Object.hasOwn(TYPES, work.type),
   );
   log(`Found ${found.length} CML dataset or software record(s) on OpenAlex.`);
-  const { dois, slugs } = await existingIdentities(outDir);
+  const { dois, repositories, slugs } = await existingIdentities(outDir);
   const skipList = parseSkipList(await readOptionalFile(skipFile));
   const planned = new Set(); // Zenodo versions share a title, so plan the first valid draft only
 
@@ -156,16 +172,22 @@ export async function main({ outDir = OUT_DIR, skipFile = SKIP_FILE, dryRun = fa
       skipped++;
       continue;
     }
+    // One slug and repo per release series.
+    const release = releaseRepo(work);
     // Zenodo versions have different DOIs. Keep the fallback path tied to the title.
-    const slug = slugify(title) || `openalex-${createHash('sha256').update(title.toLowerCase()).digest('hex').slice(0, 16)}`;
+    const slug = slugify(release ?? title) || `openalex-${createHash('sha256').update(title.toLowerCase()).digest('hex').slice(0, 16)}`;
     const file = join(outDir, `${slug}.md`);
-    const reason = skipList.has(doi)
+    const reason = skipList.has(doi) || skipList.has(release?.toLowerCase())
       ? 'listed in ingest-skip.txt'
       : dois.has(doi)
         ? 'an entry already has this DOI'
-        : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
-          ? 'this project slug or filename is already taken'
-          : null;
+        : release && repositories.has(normalizeRepoUrl(`https://github.com/${release}`))
+          ? 'an entry already links to its repository'
+          : release && planned.has(file)
+            ? `a newer release of ${release} is drafted in this run` // OpenAlex lists newest first
+            : slugs.has(slug) || planned.has(file) || existsSync(file) || existsSync(`${file}x`)
+              ? 'this project slug or filename is already taken'
+              : null;
     if (reason) {
       log(`  skip  ${doi} (${reason})`);
       skipped++;

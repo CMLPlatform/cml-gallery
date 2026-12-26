@@ -552,3 +552,51 @@ test('GitHub drafts only confirmed public repositories', async (t) => {
   assert.deepEqual(result, { written: 1, skipped: 3 });
   assert.deepEqual(await readdir(dir), ['visible.md']);
 });
+
+test('a CITATION.cff DOI given only under identifiers is read', () => {
+  const cff = (identifiers) => `cff-version: 1.2.0\ntitle: x\nidentifiers: ${JSON.stringify(identifiers)}\n`;
+  assert.equal(parseCitationCff(cff([{ type: 'url', value: 'https://x' }, { type: 'doi', value: 'https://doi.org/10.5281/ZENODO.9' }])).doi, '10.5281/zenodo.9');
+  assert.equal(parseCitationCff(cff([{ type: 'doi', value: '10.5281/zenodo.8' }])).doi, '10.5281/zenodo.8');
+  assert.equal(parseCitationCff(`doi: 10.5281/zenodo.1\n${cff([{ type: 'doi', value: '10.5281/zenodo.2' }])}`).doi, '10.5281/zenodo.1');
+  for (const identifiers of [null, 'doi', [null, { type: 'doi' }, { type: 'doi', value: 7 }]]) {
+    assert.equal(parseCitationCff(cff(identifiers)).doi, undefined);
+  }
+});
+
+test('existing identities name an unreadable entry and skip templates for slugs', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'ids-'));
+  t.after(() => rm(dir, { recursive: true }));
+  await writeFile(join(dir, '_TEMPLATE.md'), '---\nname: Template\ndoi: 10.5281/zenodo.1\n---\n');
+  await writeFile(join(dir, 'real.md'), '---\nname: Real\n---\n');
+  const { dois, slugs } = await existingIdentities(dir);
+  assert.deepEqual([...slugs], ['real']);
+  assert.deepEqual([...dois], ['10.5281/zenodo.1']); // a template still claims its DOI
+  await writeFile(join(dir, 'broken.md'), '---\nname: [unclosed\n---\n');
+  await assert.rejects(existingIdentities(dir), /broken\.md/);
+});
+
+test('main drafts a repo through the real GitHub client when its README is absent', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'gh-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const requests = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    const path = new URL(url).pathname;
+    requests.push({ path, signal: opts?.signal });
+    if (path === '/search/repositories') return Response.json({ total_count: 1, incomplete_results: false, items: [repo()] });
+    return new Response('Not Found', { status: 404 });
+  });
+  const result = await main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} });
+  assert.deepEqual(result, { written: 1, skipped: 0 });
+  assert.match(await readFile(join(dir, 'r9lab.md'), 'utf8'), /_No description available/);
+  assert.ok(requests.some(({ path }) => path === '/repos/CMLPlatform/r9lab/readme'));
+  for (const { path, signal } of requests) assert.ok(signal instanceof AbortSignal, path);
+});
+
+test('a timed-out GitHub request names its path', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'gh-'));
+  t.after(() => rm(dir, { recursive: true }));
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  });
+  await assert.rejects(main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} }), /GitHub request timed out after 30 s: \/search\/repositories\?q=/);
+});

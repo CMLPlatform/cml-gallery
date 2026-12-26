@@ -31,7 +31,7 @@ import { dirname, join } from 'node:path';
 import { z } from 'astro/zod';
 import { parse as parseYaml } from 'yaml';
 import { entrySchema, SUMMARY_MAX } from '../src/lib/entry.ts';
-import { existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
+import { escapeMarkdown, existingIdentities, normalizeDoi, normalizeRepoUrl, readOptionalFile } from './ingest-entries.mjs';
 
 const ORG = 'CMLPlatform';
 const TOPIC = 'cml-showcase';
@@ -117,7 +117,7 @@ export function bareDoi(text) {
   return typeof text === 'string' ? /\b(10\.\d{4,9}\/[^\s"'<>]+)/.exec(text)?.[1] : undefined;
 }
 
-/** Authors and DOI from a CITATION.cff: `authors:` names and the top-level `doi:`. */
+/** Authors and DOI from a CITATION.cff: `authors:` names and the top-level `doi:`, else the first DOI under `identifiers:`. */
 export function parseCitationCff(text) {
   let cff;
   try {
@@ -133,7 +133,10 @@ export function parseCitationCff(text) {
           .filter((name) => typeof name === 'string' && name.trim()).join(' '),
     )
     .filter(Boolean);
-  return { authors, doi: bareDoi(cff?.doi) };
+  const doi = bareDoi(cff?.doi) ?? [cff?.identifiers ?? []].flat()
+    .map((id) => id?.type === 'doi' ? bareDoi(id.value) : undefined)
+    .find(Boolean);
+  return { authors, doi };
 }
 
 /** Authors and DOI from CodeMeta; malformed values and contribution roles supply no author name. */
@@ -216,7 +219,7 @@ export function toEntryFile(repo, excerpt, meta) {
     'draft: true',
     '---',
     '',
-    excerpt || '_No description available. Add one here._',
+    excerpt ? escapeMarkdown(excerpt) : '_No description available. Add one here._',
     '',
   ];
   return lines.join('\n');
@@ -227,7 +230,9 @@ export function toEntryFile(repo, excerpt, meta) {
 async function gh(path, accept = 'application/vnd.github+json') {
   const headers = { Accept: accept, 'User-Agent': 'cml-gallery-ingest' };
   if (process.env.GITHUB_TOKEN) headers.Authorization = `Bearer ${process.env.GITHUB_TOKEN}`;
-  const res = await fetch(`https://api.github.com${path}`, { headers });
+  const res = await fetch(`https://api.github.com${path}`, { headers, signal: AbortSignal.timeout(30_000) }).catch((error) => {
+    throw error?.name === 'TimeoutError' ? new Error(`GitHub request timed out after 30 s: ${path}`, { cause: error }) : error;
+  });
   if (!res.ok) {
     const err = new Error(`GitHub ${res.status} for ${path}: ${await res.text()}`);
     err.status = res.status;

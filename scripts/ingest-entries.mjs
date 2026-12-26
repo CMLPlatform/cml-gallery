@@ -17,9 +17,31 @@ export function normalizeDoi(value) {
   return /^10\.\d{4,9}\/\S+$/.test(doi) ? doi.toLowerCase() : null;
 }
 
+/** A repository URL as an identity key: lower case, `https://github.com/` for any GitHub host form, no trailing `/` or `.git`. */
 export function normalizeRepoUrl(value) {
   if (typeof value !== 'string') return null;
-  return value.trim().toLowerCase().replace(/\/+$/, '').replace(/\.git$/, '') || null;
+  return (
+    value
+      .trim()
+      .toLowerCase()
+      .replace(/^https?:\/\/(?:www\.)?github\.com\//, 'https://github.com/')
+      .replace(/\/+$/, '')
+      .replace(/\.git$/, '') || null
+  );
+}
+
+const MARKDOWN_ENTITIES = { '\\': '&#92;', '<': '&lt;', '[': '&#91;' };
+
+/**
+ * Upstream text as inert Markdown in a draft body. Every `<` and `[` becomes an HTML entity, so the
+ * text opens no raw HTML (rendered unsanitised), `<…>` autolink, link or image, which the schema
+ * (front matter only) never checks. Entities, not backslashes: a GFM bare-URL autolink swallows
+ * the backslash and lets the next `<` start live HTML. `\` is encoded too so it cannot escape the
+ * `&` of an entity, and `&` is left alone because an entity in the input decodes to text, never markup.
+ * Not covered: bare `https://…` and `www.…` URLs stay autolinks by design, and emphasis still renders.
+ */
+export function escapeMarkdown(text) {
+  return String(text).replace(/[\\<[]/g, (c) => MARKDOWN_ENTITIES[c]);
 }
 
 export function entryIdentity(text) {
@@ -53,7 +75,15 @@ export async function existingIdentities(outDir) {
   for (const file of files) {
     if (!file.isFile() || !/\.mdx?$/.test(file.name)) continue;
     const path = join(file.parentPath, file.name);
-    const { doi, repo, slug } = entryIdentity(await readFile(path, 'utf8'));
+    const text = await readFile(path, 'utf8');
+    let identity;
+    try {
+      identity = entryIdentity(text);
+    } catch (error) {
+      // The duplicate check needs every identity, so a broken entry stops the run.
+      throw new Error(`Cannot read the front matter of ${path}: ${error.message}`, { cause: error });
+    }
+    const { doi, repo, slug } = identity;
     const segments = relative(outDir, path).replace(/\.mdx?$/, '').split(sep);
     if (!file.name.startsWith('_') && !segments.some((segment) => segment.startsWith('.'))) {
       // Match the default Astro glob loader's ID for entries without an explicit slug.

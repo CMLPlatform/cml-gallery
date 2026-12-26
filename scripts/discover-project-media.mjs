@@ -10,9 +10,10 @@ const githubArt = new Set(['opengraph.githubassets.com', 'repository-images.gith
 const githubAvatars = new Set(['avatars.githubusercontent.com']);
 const named = { amp: '&', apos: "'", gt: '>', lt: '<', quot: '"' };
 const entities = /&(#x[\da-f]+|#\d+|amp|apos|gt|lt|quot);/gi;
-const nonMetadata = /<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi;
-const tags = /<(meta|link)\b((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi;
-const attributes = /([^\s=/"'<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+))/g;
+// NOTE: a failed match must not rescan the rest of the head from every `<`, which made crafted heads quadratic.
+const nonMetadata = /<!--[\s\S]*?(?:-->|$)|<(script|style|template|noscript)\b(?:[^>]*>[\s\S]*?(?:<\/\1\s*>|$)|[^>]*$)/gi;
+const tags = /<(meta|link)\b((?:"[^"]*"|'[^']*'|[^"'<>])*)>/gi;
+const attributes = /(?<![^\s=/"'<>])([^\s=/"'<>]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>\x60]+))/g;
 
 function decode(value) {
   return value.replace(entities, (entity, code) => {
@@ -192,7 +193,9 @@ function imageFormat(data) {
   if (data.subarray(0, 3).toString('hex') === 'ffd8ff') return { extension: 'jpg' };
   if (data.subarray(0, 4).toString('hex') === '00000100') return { extension: 'ico' };
   if (data.subarray(0, 4).toString() === 'RIFF' && data.subarray(8, 12).toString() === 'WEBP') return { extension: 'webp' };
-  if (/^(?:\s|<\?xml[^?]*\?>|<!--[\s\S]*?-->)*<svg[\s>]/i.test(data.subarray(0, 4096).toString())) {
+  // NOTE: unlike `nonMetadata`, an unclosed comment here must fail the match (no `<svg` follows), and the
+  // tempered token keeps the repeated group linear where a lazy `[\s\S]*?` backtracks across comments.
+  if (/^(?:\s|<\?xml[^?]*\?>|<!--(?:(?!-->)[\s\S])*-->)*<svg[\s>]/i.test(data.subarray(0, 4096).toString())) {
     return { extension: 'svg.txt' };
   }
   throw new Error('Response does not contain a supported image');

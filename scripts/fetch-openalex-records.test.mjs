@@ -259,3 +259,77 @@ test('OpenAlex rejects invalid, incomplete, oversized, and repeated pages withou
     await rm(dir, { recursive: true });
   }
 });
+
+test('Zenodo GitHub releases match the listed repo and draft once per unlisted repo', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  try {
+    await writeFile(join(dir, 'tool.md'), '---\nname: Tool\ndoi: 10.5281/zenodo.100\nlinks:\n  repo: https://github.com/CMLPlatform/tool\n---\n');
+    const release = (n, title) => work({ id: `https://openalex.org/W${n}`, doi: `https://doi.org/10.5281/zenodo.${n}`, title, type: 'software' });
+    const listed = await main({
+      outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {},
+      works: async () => [release(101, 'CMLPlatform/tool: v1.0.0'), release(102, 'CMLPlatform/tool: v1.1.0')],
+    });
+    assert.deepEqual(listed, { written: 0, skipped: 2 });
+    const unlisted = await main({
+      outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {},
+      works: async () => [release(201, 'CMLPlatform/other: v2.0.0'), release(202, 'CMLPlatform/other: v1.0.0')],
+    });
+    assert.deepEqual(unlisted, { written: 1, skipped: 1 });
+    assert.deepEqual((await readdir(dir)).sort(), ['cmlplatform-other.md', 'tool.md']);
+    await writeFile(join(dir, 'skip.txt'), 'CMLPlatform/declined\n');
+    const declined = await main({
+      outDir: dir, skipFile: join(dir, 'skip.txt'), log: () => {},
+      works: async () => [release(301, 'CMLPlatform/declined: v1.0.0')],
+    });
+    assert.deepEqual(declined, { written: 0, skipped: 1 });
+  } finally {
+    await rm(dir, { recursive: true });
+  }
+});
+
+test('only versioned software titles count as GitHub releases', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const record = (n, title, type) => work({ id: `https://openalex.org/W${n}`, doi: `https://doi.org/10.5281/zenodo.${n}`, title, type });
+  const lines = [];
+  const result = await main({
+    outDir: dir, skipFile: join(dir, 'none.txt'), log: (line) => lines.push(line),
+    works: async () => [
+      record(401, 'A/B: something', 'dataset'),
+      record(402, 'A/B: something else', 'dataset'),
+      record(403, 'Owner/tool: v2.0.0', 'software'),
+      record(404, 'Owner/tool: v1.0.0', 'software'),
+      record(405, 'Owner/notes: draft', 'software'),
+    ],
+  });
+  assert.deepEqual(result, { written: 4, skipped: 1 });
+  assert.deepEqual((await readdir(dir)).sort(), ['a-b-something-else.md', 'a-b-something.md', 'owner-notes-draft.md', 'owner-tool.md']);
+  const tool = parseYaml((await readFile(join(dir, 'owner-tool.md'), 'utf8')).split('---\n')[1]);
+  assert.equal(tool.doi, '10.5281/zenodo.403'); // the first listed, newest, wins
+  assert.deepEqual(tool.links, { repo: 'https://github.com/Owner/tool' });
+  assert.equal(parseYaml((await readFile(join(dir, 'a-b-something.md'), 'utf8')).split('---\n')[1]).links, undefined);
+  assert.ok(lines.includes('  skip  10.5281/zenodo.404 (a newer release of Owner/tool is drafted in this run)'), lines.join('\n'));
+});
+
+test('main pages OpenAlex with a request timeout', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  t.after(() => rm(dir, { recursive: true }));
+  const signals = [];
+  t.mock.method(globalThis, 'fetch', async (url, opts) => {
+    assert.equal(new URL(url).hostname, 'api.openalex.org');
+    signals.push(opts?.signal);
+    return Response.json({ meta: { count: 1 }, results: [work()] });
+  });
+  assert.deepEqual(await main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} }), { written: 1, skipped: 0 });
+  assert.equal(signals.length, 1);
+  assert.ok(signals[0] instanceof AbortSignal);
+});
+
+test('a timed-out OpenAlex request names its URL', async (t) => {
+  const dir = await mkdtemp(join(tmpdir(), 'oa-'));
+  t.after(() => rm(dir, { recursive: true }));
+  t.mock.method(globalThis, 'fetch', async () => {
+    throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+  });
+  await assert.rejects(main({ outDir: dir, skipFile: join(dir, 'none.txt'), log: () => {} }), /OpenAlex request timed out after 30 s: https:\/\/api\.openalex\.org\/works\?.*page=1/);
+});
