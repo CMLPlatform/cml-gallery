@@ -1,0 +1,43 @@
+name: Correct or remove a listing
+description: Ask for a listed project's entry to be corrected or taken down
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Use this form if you are on a listed project's team, or if a listing is wrong.
+        You can also edit or delete the entry's file yourself in a pull request, as
+        [CONTRIBUTING.md](https://github.com/CMLPlatform/cml-gallery/blob/main/CONTRIBUTING.md#editing-or-removing-a-project)
+        explains. A question about credit or authorship of the project itself goes
+        to the project's team.
+  - type: input
+    id: url
+    attributes:
+      label: Listing URL
+      description: The project's page in the gallery, for example https://cmlplatform.github.io/cml-gallery/projects/r9lab/.
+    validations:
+      required: true
+  - type: dropdown
+    id: request
+    attributes:
+      label: What should happen?
+      options:
+        - Correct the listing
+        - Take the listing down
+    validations:
+      required: true
+  - type: textarea
+    id: details
+    attributes:
+      label: Details
+      description: >-
+        What is wrong and what it should say, or why the listing should go.
+        Link a source for a correction where you can.
+    validations:
+      required: true
+  - type: input
+    id: role
+    attributes:
+      label: Your role in the project
+      description: For example "a maintainer of the project" or "not on the team". No email address, please.
+    validations:
+      required: true
