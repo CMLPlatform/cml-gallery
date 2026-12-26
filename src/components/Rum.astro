@@ -1,4 +1,5 @@
 ---
+import { cspHash } from '../lib/csp.ts';
 import script from '../scripts/rum.js?raw';
 
 const endpoint = import.meta.env.PUBLIC_RUM_ENDPOINT?.trim();
@@ -7,6 +8,8 @@ if (endpoint) {
   if (url.protocol !== 'https:' || url.username || url.password || url.search || url.hash) {
     throw new Error('PUBLIC_RUM_ENDPOINT must be an HTTPS proxy URL without credentials, query or fragment.');
   }
+  Astro.csp?.insertScriptHash(cspHash(script));
+  Astro.csp?.insertDirective(`connect-src ${url.origin}`);
 }
 ---
 

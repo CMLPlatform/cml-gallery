@@ -4,8 +4,12 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import Rum from '../components/Rum.astro';
 import ThemeControl from '../components/ThemeControl.astro';
+import { cspHash } from '../lib/csp.ts';
 import { contributionGuide, href } from '../lib/format';
 import themeScript from '../scripts/theme.js?raw';
+
+// Astro emits the policy meta after this script today; the hash keeps it allowed if that changes.
+Astro.csp?.insertScriptHash(cspHash(themeScript));
 
 interface Props {
   title: string;
@@ -24,6 +28,8 @@ const image = shareImage ?? {
 // Sharing services cache the image by URL even when the file is replaced.
 const ogHash = createHash('sha256').update(readFileSync(`public/${image.path}`)).digest('hex').slice(0, 8);
 const ogImage = new URL(`${href(image.path)}?v=${ogHash}`, Astro.site).href;
+// The 404 page is served at every missing URL, so it has no address of its own.
+const pageUrl = Astro.routePattern === '/404' ? undefined : new URL(Astro.url.pathname, Astro.site).href;
 ---
 
 <!doctype html>
@@ -38,7 +44,7 @@ const ogImage = new URL(`${href(image.path)}?v=${ogHash}`, Astro.site).href;
     <meta property="og:site_name" content="CML Project Gallery" />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
-    <meta property="og:url" content={new URL(Astro.url.pathname, Astro.site).href} />
+    {pageUrl && <meta property="og:url" content={pageUrl} />}
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content={String(image.width)} />
     <meta property="og:image:height" content={String(image.height)} />
@@ -47,6 +53,7 @@ const ogImage = new URL(`${href(image.path)}?v=${ogHash}`, Astro.site).href;
     <meta name="twitter:image" content={ogImage} />
     <meta name="twitter:image:alt" content={image.alt} />
     <link rel="icon" href={href('favicon.svg')} type="image/svg+xml" sizes="any" />
+    {pageUrl && <link rel="canonical" href={pageUrl} />}
     <title>{title}</title>
     <Rum />
   </head>

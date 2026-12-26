@@ -2,9 +2,13 @@
 import FilterBar from "../components/FilterBar.astro";
 import ProjectCard from "../components/ProjectCard.astro";
 import Base from "../layouts/Base.astro";
+import { cspHash } from "../lib/csp.ts";
 import { projectEvidence, projectKindLabels } from "../lib/project-presentation.ts";
 import { publishedProjects } from "../lib/projects.ts";
+import loadingScript from "../scripts/catalogue-loading.js?raw";
 import "../styles/catalogue.css";
+
+Astro.csp?.insertScriptHash(cspHash(loadingScript));
 
 const projects = await publishedProjects();
 const types = Object.entries(projectKindLabels)
@@ -32,16 +36,7 @@ const catalogueCount = `${projects.length} ${projects.length === 1 ? 'project' :
     </header>
 
     <div class="catalogue-controls">
-      <script is:inline>
-        const catalogueControls = document.currentScript.parentElement;
-        catalogueControls.dataset.loading = "";
-        const saved = new URLSearchParams(location.search);
-        const secondaryFacets = saved.get("dept") || saved.get("tags")?.split(",").some(Boolean);
-        if (secondaryFacets || saved.get("type") || saved.get("examples") === "1") catalogueControls.dataset.savedFacets = "";
-        if (secondaryFacets) catalogueControls.dataset.savedSecondary = "";
-        // Release the reserved space if the filter script fails to load.
-        addEventListener("load", () => delete catalogueControls.dataset.loading, { once: true });
-      </script>
+      <script is:inline set:html={loadingScript} />
       <form class="catalogue-search" id="catalogue-search" role="search" aria-label="Projects" hidden>
         <label for="q">Search projects</label>
         <div class="catalogue-search-row">
