@@ -26,6 +26,9 @@ jobs:
           node-version: 26
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The license of each package that ships (not dev tooling); fails on one MIT
+      # cannot take. The allow-list is in scripts/check-licenses.mjs.
+      - run: pnpm run licenses
       - run: pnpm run lint
       - run: pnpm run check
       - run: pnpm run test:coverage

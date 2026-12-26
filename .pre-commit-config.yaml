@@ -61,12 +61,14 @@ repos:
     hooks:
       - id: jactionlint
 
-  # Misspelt words in code, comments and docs. It fixes the ones it is sure of and
-  # fails, so you review the fix. List a word it must leave alone in _typos.toml.
+  # Misspelt words in code, comments and docs. It reports and fails; it never writes a
+  # fix, because its fixes changed place names, URLs, data and short flag bundles.
+  # Fix the word, or list one it must leave alone in _typos.toml.
   - repo: https://github.com/crate-ci/typos
     rev: b859c0df7f391deba73030f79b957e62b4d81dc6 # frozen: varcon-core-v5.0.7
     hooks:
       - id: typos
+        args: [--force-exclude]
         # Copier writes the template's commit id here, and a hex id can spell a word
         # typos rejects. typos knows English only, so it would rewrite valid words in
         # translation catalogs: gettext .po files and anything in a locales/ directory.

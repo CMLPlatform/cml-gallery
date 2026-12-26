@@ -6,6 +6,9 @@ lcov.info
 # dependencies
 node_modules/
 
+# Agent instructions are part of the repo, even where a global git ignore lists AGENTS.md.
+!AGENTS.md
+
 # logs & env
 npm-debug.log*
 .env

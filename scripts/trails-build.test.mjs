@@ -37,7 +37,7 @@ test('Astro builds and validates research trails', async (t) => {
       cwd: project,
       env: { ...process.env, PUBLIC_RUM_ENDPOINT: '', ASTRO_TELEMETRY_DISABLED: '1' },
       encoding: 'utf8',
-      timeout: 30_000,
+      timeout: 120_000, // catches a hung build only; a loaded host takes well over 30 s
     });
     if (result.error) throw result.error;
     return { status: result.status, output: result.stdout + result.stderr };

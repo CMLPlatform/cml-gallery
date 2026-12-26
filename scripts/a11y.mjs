@@ -9,12 +9,36 @@
  * Needs a Chromium for Playwright: `pnpm exec playwright install chromium`.
  */
 
+import { readdirSync, statSync } from 'node:fs';
 import { readdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import AxeBuilder from '@axe-core/playwright';
 import { chromium } from 'playwright';
 import { assertTrailStops, verifySteelTrail } from './steel-trail-browser.mjs';
 
 const root = process.argv[2] ?? 'http://localhost:4321/cml-gallery/';
+
+// The page list comes from the local dist/ whatever URL is passed, so a stale build would
+// pass. Dotfiles (editor swap files, .DS_Store) and directories are ignored. CI builds in
+// the step before.
+if (!process.env.CI) {
+  const built = statSync('dist/index.html', { throwIfNoEntry: false })?.mtimeMs;
+  if (built === undefined) {
+    console.error('dist/ is missing. Run pnpm run build first.');
+    process.exit(1);
+  }
+  for (const dir of ['src', 'public']) {
+    const stale = readdirSync(dir, { recursive: true, withFileTypes: true })
+      .filter((f) => f.isFile() && !f.name.startsWith('.'))
+      .map((f) => join(f.parentPath, f.name))
+      .find((f) => (statSync(f, { throwIfNoEntry: false })?.mtimeMs ?? 0) > built);
+    if (stale) {
+      console.error(`${stale} is newer than dist/. Run pnpm run build first.`);
+      process.exit(1);
+    }
+  }
+}
+
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
 // Every built page, as a path relative to the site root ('' is the home page).

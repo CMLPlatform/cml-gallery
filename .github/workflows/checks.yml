@@ -12,12 +12,6 @@ on:
 permissions:
   contents: read
 
-env:
-  # The action installs the newest prek unless told otherwise.
-
-  # Dependabot cannot read this pin; template updates refresh it.
-  PREK_VERSION: 0.5.7
-
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
@@ -32,6 +26,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+
+      # The action installs the newest prek unless told otherwise. Pin it to the
+      # @j178/prek version in pnpm-lock.yaml, which `just hooks` runs and Dependabot bumps.
+      - id: prek
+        shell: bash
+        run: |
+          version=$(sed -n "s/^  '@j178\/prek@\([0-9][^']*\)':$/\1/p" pnpm-lock.yaml | sort -u)
+          if [ "$(echo "$version" | wc -w)" -ne 1 ]; then
+            echo "::error::Expected one @j178/prek version in pnpm-lock.yaml, found: $version"
+            exit 1
+          fi
+          echo "version=$version" >>"$GITHUB_OUTPUT"
 
       # The hook environments are cached by hand: prek-action's cache saves on any run
       # that changes .pre-commit-config.yaml, pull requests included, and has no switch
@@ -48,7 +54,7 @@ jobs:
       # Hook revs are pinned in .pre-commit-config.yaml.
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with:
-          prek-version: ${{ env.PREK_VERSION }}
+          prek-version: ${{ steps.prek.outputs.version }}
           cache: false
         env:
           # betterleaks scans staged changes only and CI stages nothing. GitHub secret
@@ -61,7 +67,7 @@ jobs:
       # It is read-only, and only this hook sees it, not every third-party hook above.
       - uses: j178/prek-action@ffc18817213fd6a7359ef0c4a8f3bcbc1590bee2 # v3.1.2
         with:
-          prek-version: ${{ env.PREK_VERSION }}
+          prek-version: ${{ steps.prek.outputs.version }}
           extra-args: zizmor --all-files
           cache: false
         env:
@@ -84,4 +90,24 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
+      # A public repo can still have the dependency graph off (Settings > Code security).
+      # Until it is on, this skips with a notice instead of failing every PR.
+      - name: Check the dependency graph is on
+        id: graph
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if gh api "repos/$REPO/dependency-graph/compare/$BASE...$HEAD" --silent 2>err.txt; then
+            echo "on=true" >>"$GITHUB_OUTPUT"
+          elif grep -q 'not supported on this repository' err.txt; then
+            echo "::notice::Dependency review skipped: the dependency graph is off. Enable it under Settings > Code security."
+            echo "on=false" >>"$GITHUB_OUTPUT"
+          else
+            cat err.txt >&2
+            exit 1
+          fi
+      - if: steps.graph.outputs.on == 'true'
+        uses: actions/dependency-review-action@bbc44d14a204704ccc493733616cd1e93a0321ec # v5.0.1
