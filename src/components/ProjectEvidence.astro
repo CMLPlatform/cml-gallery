@@ -15,6 +15,11 @@ const { anchor, evidence, preview } = Astro.props;
 const figures = { teardown: R9labTeardown, scenario: RaMaSceneSteel };
 const WorkedFigure = evidence?.previewKind ? figures[evidence.previewKind] : undefined;
 const cropStart = evidence?.imageCropStart;
+// WebP siblings come from scripts/preview-webp.mjs.
+const webp = preview && href(preview.path.replace(/\.png$/, ''));
+const webpSrcset = webp && `${webp}-800w.webp 800w, ${webp}.webp ${preview.width}w`;
+// Rendered widths: about 90vw below 60rem, then the evidence column (41vw, at most 513px).
+const previewSizes = '(min-width: 60rem) min(41vw, 33rem), 90vw';
 ---
 
 {(evidence || preview) && (
@@ -24,14 +29,17 @@ const cropStart = evidence?.imageCropStart;
     {WorkedFigure && evidence ? <WorkedFigure sourceUrl={evidence.sourceUrl} sourceLabel={evidence.sourceLabel} /> : preview ? (
       <figure>
         <div class="record-evidence-image" data-record-preview>
-          <img
-            src={href(preview.path)}
-            width={preview.width}
-            height={preview.height}
-            style={cropStart ? `margin-block-start: -${(cropStart / preview.width) * 100}%` : undefined}
-            alt={preview.alt}
-            decoding="async"
-          />
+          <picture>
+            <source type="image/webp" srcset={webpSrcset} sizes={previewSizes} />
+            <img
+              src={href(preview.path)}
+              width={preview.width}
+              height={preview.height}
+              style={cropStart ? `margin-block-start: -${(cropStart / preview.width) * 100}%` : undefined}
+              alt={preview.alt}
+              decoding="async"
+            />
+          </picture>
           <p class="record-preview-unavailable" hidden>Preview unavailable.</p>
         </div>
         <figcaption>

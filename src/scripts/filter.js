@@ -292,7 +292,7 @@ function updateTopicCounts(inputs, ranked, type) {
     const available = counts.get(input.value) ?? 0;
     if (total.textContent === String(available)) continue;
     total.textContent = available;
-    input.setAttribute("aria-description", projectCount(available));
+    input.labels[0].querySelector(".topic-count").textContent = projectCount(available);
   }
 }
 
@@ -343,7 +343,7 @@ function apply({ deferUrl = false, syncUrl = true } = {}) {
     if (total) {
       const available = matchingTopics.filter(({ data }) => data.type === type).length;
       total.textContent = available;
-      button.setAttribute("aria-description", projectCount(available));
+      button.querySelector(".type-count").textContent = projectCount(available);
     }
   }
 
